@@ -33,7 +33,10 @@ export default function FacultyDashboard() {
   const approvedCount = bookings.filter(b => b.status === 'APPROVED').length;
   const totalCount = bookings.length;
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  }, []);
   const upcomingBookings = bookings
     .filter(b => b.status === 'APPROVED' && b.eventDate >= todayStr)
     .sort((a, b) => a.eventDate.localeCompare(b.eventDate) || a.startTime.localeCompare(b.startTime));
@@ -68,7 +71,7 @@ export default function FacultyDashboard() {
           </div>
           <h2>Welcome, {user?.fullName || 'Faculty Member'}</h2>
           <p>
-            {user?.designation || 'Faculty'} • {user?.departmentName || 'Academic Department'} {user?.staffId ? `• Staff ID: ${user.staffId}` : ''}
+            {user?.designation || 'Faculty'} • {user?.department || user?.departmentName || 'Academic Department'} {user?.staffId ? `• Staff ID: ${user.staffId}` : ''}
           </p>
         </div>
 
