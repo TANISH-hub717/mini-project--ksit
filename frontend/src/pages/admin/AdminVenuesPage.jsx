@@ -150,7 +150,7 @@ export default function AdminVenuesPage() {
       const res = await api.toggleActiveVenue(venue.id);
       if (res.success && res.data) {
         setVenues(prev => prev.map(v => v.id === venue.id ? res.data : v));
-        setSuccess(`Venue "${venue.name}" is now ${res.data.active ? 'Active' : 'Inactive'}.`);
+        setSuccess(`Venue "${venue.name}" is now ${(res.data.isActive ?? res.data.active) ? 'Active' : 'Inactive'}.`);
       }
     } catch (err) {
       setError(err.message || 'Failed to update venue status.');
@@ -267,7 +267,7 @@ export default function AdminVenuesPage() {
             </thead>
             <tbody>
               {filteredVenues.map(venue => (
-                <tr key={venue.id} style={{ opacity: venue.active ? 1 : 0.65 }}>
+                <tr key={venue.id} style={{ opacity: (venue.isActive ?? venue.active) ? 1 : 0.65 }}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <Building2 size={16} style={{ color: 'var(--color-primary)' }} />
@@ -302,8 +302,8 @@ export default function AdminVenuesPage() {
                     </div>
                   </td>
                   <td>
-                    <span className={`status-badge ${venue.active ? 'confirmed' : 'cancelled'}`}>
-                      {venue.active ? 'Active' : 'Deactivated'}
+                    <span className={`status-badge ${(venue.isActive ?? venue.active) ? 'confirmed' : 'cancelled'}`}>
+                      {(venue.isActive ?? venue.active) ? 'Active' : 'Deactivated'}
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
@@ -317,9 +317,9 @@ export default function AdminVenuesPage() {
                       </button>
 
                       <button 
-                        className={`btn btn-sm ${venue.active ? 'btn-secondary' : 'btn-primary'}`}
+                        className={`btn btn-sm ${(venue.isActive ?? venue.active) ? 'btn-secondary' : 'btn-primary'}`}
                         onClick={() => handleToggleActive(venue)}
-                        title={venue.active ? "Deactivate venue" : "Activate venue"}
+                        title={(venue.isActive ?? venue.active) ? "Deactivate venue" : "Activate venue"}
                       >
                         <Power size={14} />
                       </button>

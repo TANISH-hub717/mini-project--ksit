@@ -109,7 +109,7 @@ export default function AdminDepartmentsPage() {
       const res = await api.toggleActiveDepartment(dept.id);
       if (res.success && res.data) {
         setDepartments(prev => prev.map(d => d.id === dept.id ? res.data : d));
-        setSuccess(`"${dept.name}" is now ${res.data.active ? 'Active' : 'Inactive'}.`);
+        setSuccess(`"${dept.name}" is now ${(res.data.isActive ?? res.data.active) ? 'Active' : 'Inactive'}.`);
       }
     } catch (err) {
       setError(err.message || 'Failed to toggle status.');
@@ -224,7 +224,7 @@ export default function AdminDepartmentsPage() {
             </thead>
             <tbody>
               {filteredDepts.map(dept => (
-                <tr key={dept.id} style={{ opacity: dept.active ? 1 : 0.65 }}>
+                <tr key={dept.id} style={{ opacity: (dept.isActive ?? dept.active) ? 1 : 0.65 }}>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <Building2 size={15} style={{ color: 'var(--color-primary)' }} />
@@ -242,8 +242,8 @@ export default function AdminDepartmentsPage() {
                     </span>
                   </td>
                   <td>
-                    <span className={`status-badge ${dept.active ? 'confirmed' : 'cancelled'}`}>
-                      {dept.active ? 'Active' : 'Deactivated'}
+                    <span className={`status-badge ${(dept.isActive ?? dept.active) ? 'confirmed' : 'cancelled'}`}>
+                      {(dept.isActive ?? dept.active) ? 'Active' : 'Deactivated'}
                     </span>
                   </td>
                   <td style={{ textAlign: 'right' }}>
@@ -257,9 +257,9 @@ export default function AdminDepartmentsPage() {
                       </button>
 
                       <button 
-                        className={`btn btn-sm ${dept.active ? 'btn-secondary' : 'btn-primary'}`}
+                        className={`btn btn-sm ${(dept.isActive ?? dept.active) ? 'btn-secondary' : 'btn-primary'}`}
                         onClick={() => handleToggleActive(dept)}
-                        title={dept.active ? "Deactivate" : "Activate"}
+                        title={(dept.isActive ?? dept.active) ? "Deactivate" : "Activate"}
                       >
                         <Power size={14} />
                       </button>
