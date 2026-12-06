@@ -11,9 +11,10 @@ import {
   Search, 
   ArrowRight, 
   Layers, 
-  Sparkles, 
-  Award 
+  Award,
+  FileCheck
 } from 'lucide-react';
+import heroCampusImg from '../assets/ksit/Slide1.jpg';
 
 export default function LandingPage() {
   const { isAuthenticated, isAdmin } = useAuth();
@@ -41,7 +42,7 @@ export default function LandingPage() {
     const q = searchQuery.toLowerCase();
     const matchesSearch = !q || 
       v.name.toLowerCase().includes(q) || 
-      v.location.toLowerCase().includes(q) ||
+      (v.location && v.location.toLowerCase().includes(q)) ||
       (v.amenities && v.amenities.toLowerCase().includes(q));
     return matchesType && matchesSearch;
   });
@@ -57,172 +58,252 @@ export default function LandingPage() {
   };
 
   return (
-    <div className="landing-page">
-      {/* Hero Section */}
-      <section className="hero-section">
-        <div className="hero-content">
-          <div className="institution-pill">
-            <Award size={16} />
-            <span>Official College Facility Scheduling Portal</span>
+    <div className="ksit-landing-page">
+      {/* 1. Official KSIT Hero Section */}
+      <section className="ksit-hero-section">
+        <div className="ksit-hero-backdrop" style={{ backgroundImage: `url(${heroCampusImg})` }}></div>
+        <div className="ksit-hero-overlay"></div>
+        
+        <div className="ksit-hero-content">
+          <div className="ksit-hero-badges-row">
+            <div className="ksit-hero-pill">
+              <Award size={15} className="hero-pill-icon" />
+              <span>Kammavari Sangham (R) 1952 • K.S. Group of Institutions</span>
+            </div>
+            <div className="ksit-hero-pill pill-gold">
+              <span>Autonomous VTU • NAAC A+ • NBA</span>
+            </div>
           </div>
 
-          <h1 className="hero-title">
-            Campus Resource Booking & Venue Management
+          <h1 className="ksit-hero-title">
+            Campus Venue Reservation & Institutional Resource Portal
           </h1>
 
-          <p className="hero-subtitle">
-            A centralized reservation platform for college faculty, academic departments, student societies, and institutional cells. Request auditoriums, seminar halls, conference halls, and laboratories with conflict-free scheduling and verified approvals.
+          <p className="ksit-hero-subtitle">
+            The official scheduling and venue management platform for <strong>K. S. Institute of Technology</strong>. Facilitating seamless, conflict-free reservations of campus auditoriums, department seminar halls, smart conference suites, and research laboratories for academic symposiums, technical fests, guest lectures, and institutional assemblies.
           </p>
 
-          <div className="hero-actions">
-            <Link to={isAuthenticated ? (isAdmin ? "/admin" : "/book") : "/login"} className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', fontSize: '1rem' }}>
-              <span>{isAuthenticated ? (isAdmin ? "Go to Admin Suite" : "Book a Facility") : "Sign In to Reserve"}</span>
+          <div className="ksit-hero-actions">
+            <Link 
+              to={isAuthenticated ? (isAdmin ? "/admin" : "/book") : "/login"} 
+              className="ksit-btn ksit-btn-gold ksit-btn-lg"
+            >
+              <span>{isAuthenticated ? (isAdmin ? "Go to Admin Suite" : "Reserve a Facility") : "Sign In to Reserve"}</span>
               <ArrowRight size={18} />
             </Link>
 
-            <Link to="/calendar" className="btn btn-secondary" style={{ padding: '0.75rem 1.5rem', fontSize: '1rem' }}>
+            <Link 
+              to="/calendar" 
+              className="ksit-btn ksit-btn-outline-white ksit-btn-lg"
+            >
               <Calendar size={18} />
-              <span>Campus Calendar</span>
+              <span>Campus Master Schedule</span>
             </Link>
 
-            <a href="#facilities" className="btn btn-secondary" style={{ padding: '0.75rem 1.5rem', fontSize: '1rem' }}>
-              <span>Explore Venues</span>
+            <a 
+              href="#facilities" 
+              className="ksit-btn ksit-btn-ghost-white ksit-btn-lg"
+            >
+              <span>Browse Facilities</span>
             </a>
           </div>
-        </div>
-      </section>
 
-      {/* Feature Highlights Grid */}
-      <section className="features-ribbon">
-        <div className="feature-item">
-          <div className="feature-icon-wrapper">
-            <ShieldCheck size={22} />
-          </div>
-          <div>
-            <h4>Conflict-Free Booking</h4>
-            <p>Automated schedule validation prevents double-booking across venues.</p>
-          </div>
-        </div>
-
-        <div className="feature-item">
-          <div className="feature-icon-wrapper">
-            <Layers size={22} />
-          </div>
-          <div>
-            <h4>Shared Dept & Club Catalog</h4>
-            <p>Unified catalog for academic departments, clubs, and cells.</p>
-          </div>
-        </div>
-
-        <div className="feature-item">
-          <div className="feature-icon-wrapper">
-            <Clock size={22} />
-          </div>
-          <div>
-            <h4>Approval Governance</h4>
-            <p>Admin oversight ensures appropriate resource allocation and readiness.</p>
+          {/* Quick Stats Strip */}
+          <div className="ksit-hero-stats">
+            <div className="hero-stat-card">
+              <span className="hero-stat-number">{venues.length > 0 ? venues.length : '12+'}</span>
+              <span className="hero-stat-label">Campus Venues & Halls</span>
+            </div>
+            <div className="hero-stat-divider"></div>
+            <div className="hero-stat-card">
+              <span className="hero-stat-number">100%</span>
+              <span className="hero-stat-label">Conflict-Free Schedule</span>
+            </div>
+            <div className="hero-stat-divider"></div>
+            <div className="hero-stat-card">
+              <span className="hero-stat-number">9</span>
+              <span className="hero-stat-label">Academic Departments</span>
+            </div>
+            <div className="hero-stat-divider"></div>
+            <div className="hero-stat-card">
+              <span className="hero-stat-number">25 Yrs</span>
+              <span className="hero-stat-label">Institutional Excellence</span>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 4-Step Booking Workflow */}
-      <section className="workflow-section">
-        <div className="section-header">
-          <h2 className="section-title">How Venue Reservation Works</h2>
-          <p className="section-subtitle">A straightforward 4-step workflow designed for college governance and seamless coordination</p>
-        </div>
-
-        <div className="workflow-steps">
-          <div className="workflow-card">
-            <div className="step-number">01</div>
-            <h3>Explore Facilities</h3>
-            <p>Browse college auditoriums, seminar halls, and labs with verified seat counts and AV equipment.</p>
-          </div>
-
-          <div className="workflow-card">
-            <div className="step-number">02</div>
-            <h3>Check Availability</h3>
-            <p>Verify live slot availability before requesting. Back-to-back scheduling is supported without overlaps.</p>
-          </div>
-
-          <div className="workflow-card">
-            <div className="step-number">03</div>
-            <h3>Submit Request</h3>
-            <p>Specify event title, purpose, hosting department/club, expected attendees, and technical needs.</p>
-          </div>
-
-          <div className="workflow-card">
-            <div className="step-number">04</div>
-            <h3>Admin Approval</h3>
-            <p>Administrators review and confirm the booking. Approved events instantly appear on the master calendar.</p>
+      {/* 2. KSIT Academic Departments Supported Ribbon */}
+      <section className="ksit-dept-ribbon">
+        <div className="dept-ribbon-inner">
+          <span className="dept-ribbon-tag">Participating Departments & Cells:</span>
+          <div className="dept-tags-scroll">
+            <span className="dept-tag">CSE</span>
+            <span className="dept-tag">AI & ML</span>
+            <span className="dept-tag">ECE</span>
+            <span className="dept-tag">CSD</span>
+            <span className="dept-tag">CCE</span>
+            <span className="dept-tag">Mechanical</span>
+            <span className="dept-tag">Science & Humanities</span>
+            <span className="dept-tag">MCA</span>
+            <span className="dept-tag">M.Tech</span>
+            <span className="dept-tag">KS-RIF</span>
+            <span className="dept-tag">Training & Placements</span>
           </div>
         </div>
       </section>
 
-      {/* Facility Catalog Section */}
-      <section id="facilities" className="catalog-section">
-        <div className="section-header" style={{ marginBottom: '1.5rem' }}>
-          <h2 className="section-title">Campus Facilities & Halls</h2>
-          <p className="section-subtitle">Verified venues available for academic symposiums, department seminars, club events, and guest lectures</p>
+      {/* 3. Feature Highlights Grid */}
+      <section className="ksit-features-section">
+        <div className="ksit-section-header">
+          <span className="ksit-section-pretitle">INSTITUTIONAL GOVERNANCE</span>
+          <h2 className="ksit-section-title">Built for KSIT Academic Excellence</h2>
+          <div className="ksit-title-underline"></div>
+          <p className="ksit-section-subtitle">
+            Ensuring high-stakes institutional events run smoothly with robust scheduling safeguards and administrative oversight.
+          </p>
         </div>
 
-        {/* Filter Bar */}
-        <div className="catalog-filter-bar">
-          <div className="filter-pills">
+        <div className="ksit-features-grid">
+          <div className="ksit-feature-card">
+            <div className="feature-icon-box">
+              <ShieldCheck size={26} />
+            </div>
+            <h3>Conflict-Free Booking Engine</h3>
+            <p>
+              Automated timestamp and date overlap validation prevents simultaneous double-booking across all auditoriums and seminar halls.
+            </p>
+          </div>
+
+          <div className="ksit-feature-card">
+            <div className="feature-icon-box icon-gold">
+              <Layers size={26} />
+            </div>
+            <h3>Department & Society Catalog</h3>
+            <p>
+              Unified facility registry catering to academic branches, research foundations, student technical clubs, and cultural forums.
+            </p>
+          </div>
+
+          <div className="ksit-feature-card">
+            <div className="feature-icon-box icon-navy">
+              <Clock size={26} />
+            </div>
+            <h3>Administrative Approval Workflow</h3>
+            <p>
+              Two-tier verification allows estate officers and college authorities to review AV equipment, attendee limits, and venue preparedness.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. 4-Step Booking Workflow */}
+      <section className="ksit-workflow-section">
+        <div className="ksit-section-header">
+          <span className="ksit-section-pretitle">RESERVATION PROTOCOL</span>
+          <h2 className="ksit-section-title">How Venue Reservation Works</h2>
+          <div className="ksit-title-underline"></div>
+          <p className="ksit-section-subtitle">
+            A standardized 4-stage governance procedure aligned with KSIT campus administrative policies
+          </p>
+        </div>
+
+        <div className="ksit-workflow-steps">
+          <div className="ksit-step-card">
+            <div className="step-badge">STEP 01</div>
+            <h3>Select Venue</h3>
+            <p>Browse college auditoriums, seminar halls, and smart labs with verified seating capacity and AV gear.</p>
+          </div>
+
+          <div className="ksit-step-card">
+            <div className="step-badge">STEP 02</div>
+            <h3>Check Live Availability</h3>
+            <p>Test your target date and time window with our real-time availability checker to guarantee zero conflicts.</p>
+          </div>
+
+          <div className="ksit-step-card">
+            <div className="step-badge">STEP 03</div>
+            <h3>Submit Requisition</h3>
+            <p>Specify event title, purpose, hosting department/club, expected attendee volume, and technical requirements.</p>
+          </div>
+
+          <div className="ksit-step-card">
+            <div className="step-badge">STEP 04</div>
+            <h3>Institutional Approval</h3>
+            <p>Administration reviews and approves your requisition. Confirmed events automatically update the campus schedule.</p>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Facility Catalog Section */}
+      <section id="facilities" className="ksit-catalog-section">
+        <div className="ksit-section-header">
+          <span className="ksit-section-pretitle">CAMPUS INFRASTRUCTURE</span>
+          <h2 className="ksit-section-title">Campus Venues & Seminar Halls</h2>
+          <div className="ksit-title-underline"></div>
+          <p className="ksit-section-subtitle">
+            Auditoriums, conference facilities, and specialized department halls available for academic and institutional events
+          </p>
+        </div>
+
+        {/* Filter and Search Bar */}
+        <div className="ksit-catalog-filter-bar">
+          <div className="filter-pill-group">
             <button 
-              className={`btn btn-sm ${filterType === 'ALL' ? 'btn-primary' : 'btn-secondary'}`}
+              className={`filter-pill ${filterType === 'ALL' ? 'active' : ''}`}
               onClick={() => setFilterType('ALL')}
             >
               All Venues ({venues.length})
             </button>
             <button 
-              className={`btn btn-sm ${filterType === 'AUDITORIUM' ? 'btn-primary' : 'btn-secondary'}`}
+              className={`filter-pill ${filterType === 'AUDITORIUM' ? 'active' : ''}`}
               onClick={() => setFilterType('AUDITORIUM')}
             >
               Auditoriums
             </button>
             <button 
-              className={`btn btn-sm ${filterType === 'SEMINAR_HALL' ? 'btn-primary' : 'btn-secondary'}`}
+              className={`filter-pill ${filterType === 'SEMINAR_HALL' ? 'active' : ''}`}
               onClick={() => setFilterType('SEMINAR_HALL')}
             >
               Seminar Halls
             </button>
             <button 
-              className={`btn btn-sm ${filterType === 'CONFERENCE_HALL' ? 'btn-primary' : 'btn-secondary'}`}
+              className={`filter-pill ${filterType === 'CONFERENCE_HALL' ? 'active' : ''}`}
               onClick={() => setFilterType('CONFERENCE_HALL')}
             >
               Conference Halls
             </button>
             <button 
-              className={`btn btn-sm ${filterType === 'LABORATORY' ? 'btn-primary' : 'btn-secondary'}`}
+              className={`filter-pill ${filterType === 'LABORATORY' ? 'active' : ''}`}
               onClick={() => setFilterType('LABORATORY')}
             >
               Laboratories
             </button>
           </div>
 
-          <div style={{ position: 'relative', width: '280px' }}>
-            <Search size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
+          <div className="catalog-search-wrapper">
+            <Search size={16} className="search-icon-inside" />
             <input 
               type="text"
-              className="form-control"
-              placeholder="Search by venue or amenity..."
+              className="ksit-search-input"
+              placeholder="Search by venue name, block, or equipment..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{ paddingLeft: '2.25rem', width: '100%' }}
             />
           </div>
         </div>
 
+        {/* Venues Grid */}
         {loading ? (
-          <div className="empty-state">
-            <p>Loading campus venues...</p>
+          <div className="ksit-empty-state">
+            <div className="loading-spinner-institution"></div>
+            <p>Retrieving KSIT campus facilities directory...</p>
           </div>
         ) : filteredVenues.length === 0 ? (
-          <div className="empty-state">
+          <div className="ksit-empty-state">
             <Building2 className="empty-state-icon" />
             <h3 className="empty-state-title">
-              {venues.length === 0 ? 'No Venues Registered Yet' : 'No Matching Venues Found'}
+              {venues.length === 0 ? 'No Campus Venues Registered Yet' : 'No Matching Venues Found'}
             </h3>
             <p className="empty-state-desc">
               {venues.length === 0 
@@ -230,13 +311,13 @@ export default function LandingPage() {
                 : 'Try adjusting your search terms or classification filter.'}
             </p>
             {isAdmin && venues.length === 0 && (
-              <Link to="/admin/venues" className="btn btn-primary" style={{ display: 'inline-flex' }}>
+              <Link to="/admin/venues" className="ksit-btn ksit-btn-navy" style={{ display: 'inline-flex', marginTop: '1rem' }}>
                 Add First Campus Venue
               </Link>
             )}
           </div>
         ) : (
-          <div className="facilities-grid">
+          <div className="ksit-facilities-grid">
             {filteredVenues.map(venue => (
               <FacilityCard 
                 key={venue.id}
@@ -248,19 +329,34 @@ export default function LandingPage() {
         )}
       </section>
 
-      {/* Booking Guidelines & Policy */}
-      <section className="policy-section">
-        <div className="policy-box">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.75rem' }}>
-            <Sparkles size={20} style={{ color: 'var(--color-primary)' }} />
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 700 }}>Campus Venue Reservation Guidelines</h3>
+      {/* 6. Institutional Guidelines & Policy Section */}
+      <section className="ksit-policy-section">
+        <div className="ksit-policy-card">
+          <div className="policy-card-header">
+            <div className="policy-icon-badge">
+              <FileCheck size={22} />
+            </div>
+            <div>
+              <h3>KSIT Campus Venue Reservation & Code of Conduct Guidelines</h3>
+              <p>Estate & Facilities Management Office • Academic Affairs Committee</p>
+            </div>
           </div>
-          <ul style={{ paddingLeft: '1.25rem', color: 'var(--color-text-secondary)', fontSize: '0.9rem', lineHeight: 1.6 }}>
-            <li>Reservations must be submitted by an authorized faculty member or faculty club advisor.</li>
-            <li>Requests are placed in <strong>Pending Review</strong> until vetted by the campus administration.</li>
-            <li>Equipment requirements (podium mics, projection, stage lighting) should be specified in the booking form.</li>
-            <li>If an event is cancelled, please cancel the reservation promptly to release the hall for other academic departments.</li>
-          </ul>
+          <div className="policy-card-body">
+            <ul className="policy-list">
+              <li>
+                <strong>Authorized Requisitions:</strong> Venue requests must be initiated by recognized KSIT faculty members, HODs, or designated faculty coordinators for student clubs.
+              </li>
+              <li>
+                <strong>Advance Notice Requirement:</strong> Major auditoriums and seminar halls must be reserved at least <strong>48 hours</strong> prior to event commencement to facilitate AV and seating setup.
+              </li>
+              <li>
+                <strong>Equipment & Support:</strong> Specify AV requirements (wireless microphones, podium, high-definition projector, air-conditioning) during booking submission.
+              </li>
+              <li>
+                <strong>Cleanliness & Security:</strong> Organizers are responsible for maintaining venue decorum, timely conclusion of events, and ensuring all electrical equipment is powered down post-event.
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
     </div>

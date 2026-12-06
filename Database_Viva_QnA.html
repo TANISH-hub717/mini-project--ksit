@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Database Architecture & Viva Q&A - Campus Booking System</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+    
+    @page {
+      margin: 1.5cm;
+      size: A4 portrait;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      line-height: 1.6;
+      color: #1f2937;
+      background: #ffffff;
+      margin: 0;
+      padding: 2.5rem;
+    }
+
+    .header {
+      border-bottom: 3px solid #2563eb;
+      padding-bottom: 1.25rem;
+      margin-bottom: 2rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      border: 1px solid #bfdbfe;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    h1 {
+      font-size: 2rem;
+      color: #0f172a;
+      margin: 0.25rem 0 0.5rem 0;
+      font-weight: 800;
+    }
+
+    .subtitle {
+      color: #4b5563;
+      font-size: 1rem;
+      margin: 0;
+    }
+
+    .meta-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 2rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      font-size: 0.875rem;
+    }
+
+    .meta-item strong {
+      display: block;
+      color: #64748b;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.2rem;
+    }
+
+    .meta-item span {
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .qa-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      page-break-inside: avoid;
+    }
+
+    .qa-question {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #1e40af;
+      margin: 0 0 0.75rem 0;
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+    }
+
+    .q-tag {
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.8rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-weight: 800;
+    }
+
+    .qa-answer {
+      font-size: 0.95rem;
+      color: #374151;
+      margin: 0;
+    }
+
+    .speech-box {
+      background: #f0fdf4;
+      border-left: 4px solid #16a34a;
+      padding: 0.85rem 1.15rem;
+      border-radius: 0 6px 6px 0;
+      font-style: italic;
+      color: #166534;
+      margin: 0.75rem 0;
+      font-size: 0.95rem;
+      line-height: 1.55;
+    }
+
+    .speech-label {
+      display: block;
+      font-weight: 700;
+      font-style: normal;
+      color: #15803d;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.35rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.75rem 0;
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      border: 1px solid #e5e7eb;
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+    }
+
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    code {
+      font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
+      font-size: 0.85rem;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 0.15rem 0.35rem;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+    }
+
+    pre {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 0.85rem 1rem;
+      border-radius: 6px;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', Consolas, Monaco, monospace;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      margin: 0.6rem 0;
+    }
+
+    .highlight-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 6px;
+      padding: 0.75rem 1rem;
+      margin: 0.6rem 0;
+      font-size: 0.875rem;
+      color: #92400e;
+    }
+
+    .footer {
+      margin-top: 3rem;
+      padding-top: 1rem;
+      border-top: 1px solid #e5e7eb;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+
+    @media print {
+      body {
+        padding: 0;
+      }
+      .qa-card {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <span class="badge">Zeroth Phase / Final Viva Preparation</span>
+    <h1>Database Architecture & Viva Q&A Guide</h1>
+    <p class="subtitle">Campus Resource Booking and Venue Management System | Full-Stack Spring Boot + React Architecture</p>
+  </div>
+
+  <div class="meta-box">
+    <div class="meta-item">
+      <strong>Primary Production Database</strong>
+      <span>PostgreSQL 15+ (Relational SQL)</span>
+    </div>
+    <div class="meta-item">
+      <strong>Development / Demo Profile</strong>
+      <span>Embedded H2 (In-Memory Engine)</span>
+    </div>
+    <div class="meta-item">
+      <strong>ORM & Persistence Layer</strong>
+      <span>Spring Data JPA / Hibernate 6 + Flyway</span>
+    </div>
+  </div>
+
+  <!-- Executive Pitch -->
+  <div class="qa-card" style="border-left: 5px solid #2563eb;">
+    <div class="qa-question">
+      <span class="q-tag">Summary</span> 10-Second Executive Pitch (Memorize This)
+    </div>
+    <div class="speech-box">
+      <span class="speech-label">What to Say:</span>
+      "We are using a <strong>Relational SQL Database</strong> managed via <strong>Spring Data JPA and Hibernate ORM</strong>, with <strong>Flyway</strong> for automated, version-controlled schema migrations. For this demonstration, we run an in-memory <strong>H2 SQL engine</strong> for complete portability, while our production environment is fully configured for institutional <strong>PostgreSQL</strong> with zero code changes required."
+    </div>
+  </div>
+
+  <!-- Q1 -->
+  <div class="qa-card">
+    <div class="qa-question">
+      <span class="q-tag">Q1</span> Which database are you using, and why?
+    </div>
+    <div class="qa-answer">
+      <div class="speech-box">
+        <span class="speech-label">What to Say:</span>
+        "Our system is built on a <strong>Relational SQL Database (PostgreSQL / H2)</strong>. We selected a relational architecture because venue reservation demands strict <strong>ACID transactional guarantees</strong> (Atomicity, Consistency, Isolation, Durability) to ensure that reservation states, approvals, and schedules remain 100% consistent across departments without data corruption."
+      </div>
+      <p><strong>Technical Rationale:</strong></p>
+      <ul>
+        <li><strong>Referential Integrity:</strong> Bookings have hard foreign-key dependencies on authenticated faculty users and specific venue facilities.</li>
+        <li><strong>Zero Data Loss:</strong> Transactions roll back automatically if any stage of the reservation verification fails.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Q2 -->
+  <div class="qa-card">
+    <div class="qa-question">
+      <span class="q-tag">Q2</span> Why SQL instead of NoSQL (such as MongoDB)?
+    </div>
+    <div class="qa-answer">
+      <div class="speech-box">
+        <span class="speech-label">What to Say:</span>
+        "NoSQL databases like MongoDB are document-based and optimized for unstructured, append-only logs. However, venue scheduling is deeply relational: bookings belong to venues, venues belong to campus buildings, and requests belong to verified faculty departments. A relational SQL engine prevents orphan records, enforces foreign-key validation, and allows us to perform high-speed interval queries to avoid double-booking."
+      </div>
+    </div>
+  </div>
+
+  <!-- Q3 -->
+  <div class="qa-card">
+    <div class="qa-question">
+      <span class="q-tag">Q3</span> What are your primary database tables / entities?
+    </div>
+    <div class="qa-answer">
+      <p>The schema consists of <strong>5 core normalized tables</strong>:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Table Name</th>
+            <th>Primary Keys & References</th>
+            <th>Core Attributes & Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>users</code></td>
+            <td><code>id</code> (PK, Auto-increment)</td>
+            <td><code>email</code> (unique), <code>password_hash</code> (BCrypt), <code>full_name</code>, <code>staff_id</code>, <code>phone</code>, <code>role</code> (<code>ROLE_ADMIN</code>, <code>ROLE_FACULTY</code>).</td>
+          </tr>
+          <tr>
+            <td><code>venues</code></td>
+            <td><code>id</code> (PK, Auto-increment)</td>
+            <td><code>name</code>, <code>type</code> (<code>AUDITORIUM</code>, <code>SEMINAR_HALL</code>, <code>CONFERENCE_HALL</code>, <code>LABORATORY</code>), <code>building</code>, <code>floor</code>, <code>room_number</code>, <code>capacity</code>, <code>equipment</code>, <code>is_active</code>.</td>
+          </tr>
+          <tr>
+            <td><code>bookings</code></td>
+            <td><code>id</code> (PK), FK: <code>user_id</code>, FK: <code>venue_id</code>, FK: <code>department_id</code></td>
+            <td><code>booking_reference</code> (CRB-YYYY-XXX), <code>event_date</code>, <code>start_time</code>, <code>end_time</code>, <code>attendees</code>, <code>title</code>, <code>purpose</code>, <code>equipment_reqs</code>, <code>status</code> (<code>PENDING</code>, <code>APPROVED</code>, <code>REJECTED</code>, <code>CANCELLED</code>), <code>rejection_reason</code>.</td>
+          </tr>
+          <tr>
+            <td><code>departments</code></td>
+            <td><code>id</code> (PK)</td>
+            <td><code>name</code>, <code>code</code>, <code>type</code> (Academic Dept, Club, Cell), <code>contact_email</code>, <code>is_active</code>.</td>
+          </tr>
+          <tr>
+            <td><code>designations</code></td>
+            <td><code>id</code> (PK)</td>
+            <td><code>name</code>, <code>code</code>, <code>level</code> (Professor, Assistant Professor, HOD, Dean).</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Q4 -->
+  <div class="qa-card">
+    <div class="qa-question">
+      <span class="q-tag">Q4</span> How does the database prevent double-booking and slot collisions?
+    </div>
+    <div class="qa-answer">
+      <div class="speech-box">
+        <span class="speech-label">What to Say:</span>
+        "We implement collision detection directly at the database query layer. Before any reservation is accepted or approved, the backend executes an overlapping interval check against active bookings."
+      </div>
+      <p><strong>The SQL Conflict Detection Query:</strong></p>
+      <pre>SELECT COUNT(b) FROM bookings b 
+WHERE b.venue_id = :venueId 
+  AND b.event_date = :eventDate 
+  AND b.status IN ('PENDING', 'APPROVED')
+  AND (b.start_time &lt; :requestedEndTime AND b.end_time &gt; :requestedStartTime);</pre>
+      <p>If the result count is greater than <code>0</code>, the transaction immediately throws a <code>ConflictException</code>, protecting the schedule from overlapping bookings.</p>
+    </div>
+  </div>
+
+  <!-- Q5 -->
+  <div class="qa-card">
+    <div class="qa-question">
+      <span class="q-tag">Q5</span> "Why is PostgreSQL not running right now?" / "Where is PostgreSQL?"
+    </div>
+    <div class="qa-answer">
+      <div class="speech-box">
+        <span class="speech-label">What to Say:</span>
+        "For this <strong>Zeroth Phase evaluation</strong>, we deliberately activate Spring Boot's <strong>h2 profile</strong> so the project is completely portable. Anyone evaluating the project can run and test it immediately without needing to set up a local PostgreSQL service, port forwarding, or database users.<br><br>
+        However, our production configuration is <strong>already 100% prepared for PostgreSQL</strong> in <code>application.properties</code>. Switching to PostgreSQL requires zero code changes — only supplying the institutional database URL."
+      </div>
+      <div class="highlight-box">
+        <strong>Show the mentor these 3 code files as proof:</strong>
+        <ol style="margin: 0.35rem 0 0 1rem; padding: 0;">
+          <li><code>application.properties</code>: Points to <code>org.postgresql.Driver</code> and <code>PostgreSQLDialect</code>.</li>
+          <li><code>pom.xml</code>: Contains the official <code>postgresql</code> runtime driver dependency.</li>
+          <li><code>db/migration/</code>: Contains versioned Flyway SQL scripts written in standard SQL.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- Q6 -->
+  <div class="qa-card">
+    <div class="qa-question">
+      <span class="q-tag">Q6</span> How does the backend connect to the database?
+    </div>
+    <div class="qa-answer">
+      <div class="speech-box">
+        <span class="speech-label">What to Say:</span>
+        "We use <strong>Spring Data JPA</strong> with <strong>Hibernate</strong> as our Object-Relational Mapper, connected through <strong>HikariCP</strong> (the industry-standard high-performance connection pool). We follow the <strong>Repository Pattern</strong> with <code>BookingRepository</code>, <code>VenueRepository</code>, and <code>UserRepository</code>, which provide type-safe queries and automatic transaction management."
+      </div>
+    </div>
+  </div>
+
+  <!-- Q7 -->
+  <div class="qa-card">
+    <div class="qa-question">
+      <span class="q-tag">Q7</span> How will the college use and manage the database after handover?
+    </div>
+    <div class="qa-answer">
+      <p><strong>1. Everyday College Users (Principals, Estate Office, Faculty):</strong></p>
+      <ul>
+        <li>They never touch raw SQL. They log into the <strong>Admin Dashboard</strong> (<code>/admin</code>) or <strong>Faculty Portal</strong> (<code>/dashboard</code>).</li>
+        <li>Adding venues, approving bookings, or modifying capacities updates the database rows automatically in real time through authenticated REST APIs.</li>
+      </ul>
+      <p><strong>2. College IT Department (Server Administration):</strong></p>
+      <ul>
+        <li>They host the backend with a permanent <strong>PostgreSQL</strong> instance.</li>
+        <li><strong>Flyway</strong> automatically initializes all tables on first startup.</li>
+        <li>They can run daily automated SQL backups (`pg_dump`) to ensure data preservation across academic years.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="footer">
+    Campus Resource Booking & Venue Management System &copy; 2026 | Prepared for Project Viva & Evaluation
+  </div>
+
+</body>
+</html>

@@ -6,8 +6,9 @@ import { firebaseAuthService } from '../config/firebase';
 import PasswordField from '../components/PasswordField';
 import InlineDepartmentModal from '../components/InlineDepartmentModal';
 import InlineDesignationModal from '../components/InlineDesignationModal';
+import leftLogo from '../assets/ksit/leftlogo.png';
+import sangamLogo from '../assets/ksit/sangam.jpeg';
 import {
-  Building2,
   Mail,
   User as UserIcon,
   Phone,
@@ -170,13 +171,14 @@ export default function RegisterPage() {
 
   return (
     <div className="auth-container">
-      <div className="auth-card" style={{ maxWidth: '600px' }}>
+      <div className="auth-card" style={{ maxWidth: '640px' }}>
         <div className="auth-header">
-          <div className="brand-badge" style={{ margin: '0 auto 0.75rem', width: '44px', height: '44px' }}>
-            <Building2 size={24} />
+          <div className="auth-brand-logos">
+            <img src={sangamLogo} alt="Kammavari Sangham" className="auth-emblem" />
+            <img src={leftLogo} alt="KSIT Crest" className="auth-emblem" />
           </div>
           <h2 className="auth-title">Faculty Registration</h2>
-          <p className="auth-subtitle">Create an authorized account to request campus venue reservations</p>
+          <p className="auth-subtitle">K. S. Institute of Technology • Create Faculty Account</p>
         </div>
 
         {error && (

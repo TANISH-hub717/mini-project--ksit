@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
 
@@ -37,16 +38,7 @@ function AppLayout({ children }) {
           {children}
         </ErrorBoundary>
       </main>
-      <footer className="app-footer">
-        <div className="footer-inner">
-          <div className="footer-left">
-            <span>&copy; {new Date().getFullYear()} Campus Resource Booking & Venue Management System</span>
-          </div>
-          <div className="footer-right">
-            <span>Institutional Facility Reservation Portal</span>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

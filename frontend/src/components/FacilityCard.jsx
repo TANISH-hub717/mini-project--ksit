@@ -1,5 +1,9 @@
 import React from 'react';
 import { MapPin, Users, CalendarCheck } from 'lucide-react';
+import aimlImg from '../assets/ksit/ksit_aiml.jpg';
+import cseImg from '../assets/ksit/ksit_cse.jpg';
+import eceImg from '../assets/ksit/ksit_ece.jpg';
+import campusImg from '../assets/ksit/Slide1.jpg';
 
 export default function FacilityCard({ facility, onBook }) {
   const amenitiesList = facility.amenities 
@@ -11,27 +15,27 @@ export default function FacilityCard({ facility, onBook }) {
       case 'AUDITORIUM': return 'Auditorium';
       case 'SEMINAR_HALL': return 'Seminar Hall';
       case 'CONFERENCE_HALL': return 'Conference Hall';
-      case 'LABORATORY': return 'Laboratory';
-      default: return type || 'Venue';
+      case 'LABORATORY': return 'Laboratory / Center';
+      default: return type || 'Campus Venue';
     }
   };
 
   const getDefaultImage = (type) => {
     switch (type) {
       case 'AUDITORIUM':
-        return 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=800&q=80';
+        return campusImg;
       case 'SEMINAR_HALL':
-        return 'https://images.unsplash.com/photo-1577495508048-b635879837f1?auto=format&fit=crop&w=800&q=80';
+        return aimlImg;
       case 'LABORATORY':
-        return 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80';
+        return cseImg;
       case 'CONFERENCE_HALL':
       default:
-        return 'https://images.unsplash.com/photo-1431540015161-0bf868a2d407?auto=format&fit=crop&w=800&q=80';
+        return eceImg;
     }
   };
 
   return (
-    <div className="facility-card">
+    <div className="ksit-facility-card">
       <div className="facility-image-wrapper">
         <img 
           src={facility.imageUrl || getDefaultImage(facility.type)} 
@@ -42,26 +46,26 @@ export default function FacilityCard({ facility, onBook }) {
         <div className="facility-badge-type">
           {getTypeName(facility.type)}
         </div>
+        {facility.code && (
+          <div className="facility-code-pill">
+            {facility.code}
+          </div>
+        )}
       </div>
 
       <div className="facility-card-body">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+        <div className="facility-header-row">
           <h3 className="facility-title">{facility.name}</h3>
-          {facility.code && (
-            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--color-text-muted)', background: 'var(--color-bg-subtle)', padding: '0.15rem 0.45rem', borderRadius: '4px' }}>
-              {facility.code}
-            </span>
-          )}
         </div>
         
         <div className="facility-meta">
           <div className="meta-item">
-            <MapPin size={15} style={{ color: 'var(--color-primary)' }} />
-            <span>{facility.location}</span>
+            <MapPin size={14} className="meta-icon-pin" />
+            <span>{facility.location || 'KSIT Campus Block'}</span>
           </div>
           <div className="meta-item">
-            <Users size={15} style={{ color: 'var(--color-accent-terracotta)' }} />
-            <span>Capacity: {facility.capacity} seats</span>
+            <Users size={14} className="meta-icon-users" />
+            <span>Capacity: <strong>{facility.capacity}</strong> seats</span>
           </div>
         </div>
 
@@ -83,15 +87,16 @@ export default function FacilityCard({ facility, onBook }) {
         )}
 
         <div className="facility-card-footer">
-          <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
-            Available for booking
-          </span>
+          <div className="facility-status-indicator">
+            <span className="status-dot"></span>
+            <span>Available for Requisition</span>
+          </div>
           <button 
-            className="btn btn-primary btn-sm"
+            className="ksit-btn ksit-btn-navy ksit-btn-sm"
             onClick={() => onBook(facility)}
           >
-            <CalendarCheck size={15} />
-            <span>Book Venue</span>
+            <CalendarCheck size={14} />
+            <span>Book Facility</span>
           </button>
         </div>
       </div>

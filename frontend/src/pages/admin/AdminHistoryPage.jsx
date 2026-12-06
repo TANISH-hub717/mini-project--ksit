@@ -104,8 +104,14 @@ export default function AdminHistoryPage() {
   return (
     <div className="admin-history-page">
       <div className="page-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+          <span className="role-tag admin" style={{ background: '#fee2e2', color: 'var(--color-ksit-maroon)', border: '1px solid #fca5a5', fontWeight: 700 }}>
+            KSIT AUDIT & RECORDS
+          </span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
+        </div>
         <h1 className="page-title">Campus Booking Audit & Records</h1>
-        <p className="page-subtitle">Examine cumulative reservation logs, audit timestamps, equipment requirements, and administrative decisions.</p>
+        <p className="page-subtitle">Examine cumulative reservation logs, audit timestamps, equipment requirements, and administrative decisions at KSIT.</p>
       </div>
 
       {error && (

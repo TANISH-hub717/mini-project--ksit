@@ -194,8 +194,14 @@ export default function ProfilePage() {
   return (
     <div className="profile-page">
       <div className="page-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+          <span className="role-tag user" style={{ background: 'var(--color-primary-light)', color: 'var(--color-ksit-navy)', fontWeight: 700 }}>
+            KSIT FACULTY IDENTITY
+          </span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
+        </div>
         <h1 className="page-title">Account & Profile Settings</h1>
-        <p className="page-subtitle">Manage your institutional credentials, department affiliation, and access security.</p>
+        <p className="page-subtitle">Manage your institutional credentials, department affiliation, and access security at KSIT.</p>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>

@@ -82,8 +82,14 @@ export default function MyBookingsPage() {
     <div className="my-bookings-page">
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+            <span className="role-tag user" style={{ background: 'var(--color-primary-light)', color: 'var(--color-ksit-navy)', fontWeight: 700 }}>
+              KSIT REQUISITIONS
+            </span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• Faculty Portal</span>
+          </div>
           <h1 className="page-title">My Venue Reservations</h1>
-          <p className="page-subtitle">Track the status of your facility booking requests, view confirmation details, or cancel eligible slots.</p>
+          <p className="page-subtitle">Track the status of your facility booking requests, view confirmation details, or cancel eligible slots at KSIT.</p>
         </div>
 
         <Link to="/book" className="btn btn-primary">

@@ -187,6 +187,12 @@ export default function AdminVenuesPage() {
     <div className="admin-venues-page">
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+            <span className="role-tag admin" style={{ background: '#fee2e2', color: 'var(--color-ksit-maroon)', border: '1px solid #fca5a5', fontWeight: 700 }}>
+              KSIT VENUE REGISTRY
+            </span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
+          </div>
           <h1 className="page-title">Facility Registry & Venues</h1>
           <p className="page-subtitle">Configure campus auditoriums, seminar halls, conference halls, and laboratories.</p>
         </div>

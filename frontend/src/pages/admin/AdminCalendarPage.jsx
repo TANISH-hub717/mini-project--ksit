@@ -64,10 +64,13 @@ export default function AdminCalendarPage() {
     <div className="admin-calendar-page">
       <div className="page-header">
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-          <span className="role-tag admin">Master Scheduling</span>
+          <span className="role-tag admin" style={{ background: '#fee2e2', color: 'var(--color-ksit-maroon)', border: '1px solid #fca5a5', fontWeight: 700 }}>
+            KSIT MASTER SCHEDULING
+          </span>
+          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
         </div>
         <h1 className="page-title">Master Campus Facilities Calendar</h1>
-        <p className="page-subtitle">View and oversee all scheduled events across every auditorium, seminar hall, and laboratory. Click any booking to review, approve, or cancel.</p>
+        <p className="page-subtitle">View and oversee all scheduled events across every KSIT auditorium, seminar hall, and laboratory. Click any booking to review, approve, or cancel.</p>
       </div>
 
       {error && (

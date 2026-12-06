@@ -137,10 +137,13 @@ export default function AdminDashboard() {
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-            <span className="role-tag admin">Administrator Control Suite</span>
+            <span className="role-tag admin" style={{ background: '#fee2e2', color: 'var(--color-ksit-maroon)', border: '1px solid #fca5a5', fontWeight: 700 }}>
+              KSIT ADMINISTRATION CONTROL SUITE
+            </span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
           </div>
           <h1 className="page-title">Campus Facility Governance</h1>
-          <p className="page-subtitle">Oversee university venues, verify faculty reservations, and manage institutional faculty registrations.</p>
+          <p className="page-subtitle">Oversee KSIT campus venues, verify faculty event requisitions, and maintain institutional facility schedules.</p>
         </div>
 
         <div style={{ display: 'flex', gap: '0.75rem' }}>

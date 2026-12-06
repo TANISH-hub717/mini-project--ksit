@@ -4,6 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import PasswordField from '../components/PasswordField';
 import { ShieldCheck, Mail, User as UserIcon, Phone, IdCard, AlertCircle } from 'lucide-react';
+import leftLogo from '../assets/ksit/leftlogo.png';
+import sangamLogo from '../assets/ksit/sangam.jpeg';
 
 export default function SetupAdminPage() {
   const { bootstrapAdmin } = useAuth();
@@ -92,13 +94,14 @@ export default function SetupAdminPage() {
 
   return (
     <div className="auth-container">
-      <div className="auth-card" style={{ maxWidth: '520px' }}>
+      <div className="auth-card" style={{ maxWidth: '540px' }}>
         <div className="auth-header">
-          <div className="brand-badge" style={{ margin: '0 auto 0.75rem', width: '44px', height: '44px', backgroundColor: 'var(--color-accent-terracotta)' }}>
-            <ShieldCheck size={24} />
+          <div className="auth-brand-logos">
+            <img src={sangamLogo} alt="Kammavari Sangham" className="auth-emblem" />
+            <img src={leftLogo} alt="KSIT Crest" className="auth-emblem" />
           </div>
-          <h2 className="auth-title">Initial Admin Setup</h2>
-          <p className="auth-subtitle">Configure the root administrator account for your campus</p>
+          <h2 className="auth-title">KSIT Root Administration Setup</h2>
+          <p className="auth-subtitle">Configure primary administrative authority for KSIT Facilities</p>
         </div>
 
         {error && (

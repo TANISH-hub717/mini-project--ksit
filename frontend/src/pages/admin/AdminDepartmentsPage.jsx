@@ -146,6 +146,12 @@ export default function AdminDepartmentsPage() {
     <div className="admin-departments-page">
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
+            <span className="role-tag admin" style={{ background: '#fee2e2', color: 'var(--color-ksit-maroon)', border: '1px solid #fca5a5', fontWeight: 700 }}>
+              KSIT ACADEMIC CATALOG
+            </span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
+          </div>
           <h1 className="page-title">Departments, Clubs & Institutional Cells</h1>
           <p className="page-subtitle">Maintain the shared university catalog of academic departments, clubs, and administrative cells.</p>
         </div>

@@ -309,9 +309,14 @@ export default function BookVenuePage() {
   return (
     <div className="book-venue-page">
       <div className="page-header">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+          <span className="role-tag user" style={{ background: 'var(--color-primary-light)', color: 'var(--color-ksit-navy)', fontWeight: 700 }}>
+            KSIT FACULTY REQUISITION
+          </span>
+        </div>
         <h1 className="page-title">Reserve Campus Facility</h1>
         <p className="page-subtitle">
-          Submit an official reservation request for academic auditoriums, seminar halls, conference halls, and laboratories.
+          Submit an official reservation request for academic auditoriums, seminar halls, conference halls, and laboratories at K.S. Institute of Technology.
         </p>
       </div>
 

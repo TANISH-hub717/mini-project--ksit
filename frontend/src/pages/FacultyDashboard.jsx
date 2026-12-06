@@ -60,6 +60,12 @@ export default function FacultyDashboard() {
       {/* Welcome Banner */}
       <div className="dashboard-welcome-banner">
         <div className="welcome-info">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+            <span className="role-tag user" style={{ background: 'var(--color-primary-light)', color: 'var(--color-ksit-navy)', fontWeight: 700 }}>
+              KSIT FACULTY PORTAL
+            </span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
+          </div>
           <h2>Welcome, {user?.fullName || 'Faculty Member'}</h2>
           <p>
             {user?.designation || 'Faculty'} • {user?.departmentName || 'Academic Department'} {user?.staffId ? `• Staff ID: ${user.staffId}` : ''}

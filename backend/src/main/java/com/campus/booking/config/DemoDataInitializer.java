@@ -48,7 +48,7 @@ public class DemoDataInitializer {
                             "ADM-001",
                             "Administration",
                             "System Administrator",
-                            "+91 9876543200",
+                            "+91 0000000000",
                             "ROLE_ADMIN"
                     );
                     log.info("Created Demo Admin: admin@campus.edu / Admin@123");
@@ -61,7 +61,6 @@ public class DemoDataInitializer {
             cseDept = getOrCreateDepartment("Computer Science & Engineering", DepartmentType.DEPARTMENT, "Department of Computer Science & Engineering", admin);
             getOrCreateDepartment("Electronics & Communication", DepartmentType.DEPARTMENT, "Department of Electronics & Communication", admin);
             getOrCreateDepartment("Mechanical Engineering", DepartmentType.DEPARTMENT, "Department of Mechanical Engineering", admin);
-            getOrCreateDepartment("Student Affairs & Cultural Cell", DepartmentType.CELL, "Institutional Student Affairs & Cultural Events Hub", admin);
         } else {
             cseDept = departmentCellRepository.findAll().stream().findFirst().orElse(null);
         }

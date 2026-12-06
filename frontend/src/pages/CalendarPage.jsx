@@ -79,8 +79,14 @@ export default function CalendarPage() {
     <div className="calendar-page-container">
       <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
+            <span className="role-tag user" style={{ background: 'var(--color-primary-light)', color: 'var(--color-ksit-navy)', fontWeight: 700 }}>
+              KSIT MASTER SCHEDULE
+            </span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
+          </div>
           <h1 className="page-title">Campus Facilities Schedule</h1>
-          <p className="page-subtitle">Inspect scheduled university events, seminar hall availability, and approved bookings across all campus venues.</p>
+          <p className="page-subtitle">Inspect scheduled university events, seminar hall availability, and approved bookings across all KSIT campus venues.</p>
         </div>
 
         {isAuthenticated && !isAdmin && (

@@ -4,7 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { firebaseAuthService } from '../config/firebase';
 import PasswordField from '../components/PasswordField';
-import { Building2, Mail, AlertCircle, ArrowRight, ShieldCheck, CheckCircle2, X } from 'lucide-react';
+import { Mail, AlertCircle, ArrowRight, ShieldCheck, CheckCircle2, X } from 'lucide-react';
+import leftLogo from '../assets/ksit/leftlogo.png';
+import sangamLogo from '../assets/ksit/sangam.jpeg';
 
 export default function LoginPage() {
   const { login, loginWithFirebaseToken, isAuthenticated, isAdmin } = useAuth();
@@ -127,11 +129,12 @@ export default function LoginPage() {
     <div className="auth-container">
       <div className="auth-card">
         <div className="auth-header">
-          <div className="brand-badge" style={{ margin: '0 auto 0.75rem', width: '44px', height: '44px' }}>
-            <Building2 size={24} />
+          <div className="auth-brand-logos">
+            <img src={sangamLogo} alt="Kammavari Sangham" className="auth-emblem" />
+            <img src={leftLogo} alt="KSIT Crest" className="auth-emblem" />
           </div>
-          <h2 className="auth-title">Welcome Back</h2>
-          <p className="auth-subtitle">Sign in to your college faculty or administrative account</p>
+          <h2 className="auth-title">KSIT Faculty Portal</h2>
+          <p className="auth-subtitle">K. S. Institute of Technology • Campus Facilities Sign In</p>
         </div>
 
         {!systemInitialized && (
