@@ -12,6 +12,7 @@ import java.util.Optional;
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByEmailIgnoreCase(String email);
+    Optional<User> findByFirebaseUid(String firebaseUid);
     boolean existsByEmailIgnoreCase(String email);
     boolean existsByStaffIdIgnoreCase(String staffId);
     long countByRole(String role);

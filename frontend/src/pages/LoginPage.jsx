@@ -9,7 +9,7 @@ import leftLogo from '../assets/ksit/leftlogo.png';
 import sangamLogo from '../assets/ksit/sangam.jpeg';
 
 export default function LoginPage() {
-  const { login, loginWithFirebaseToken, loginWithFirebasePasswordSync, isAuthenticated, isAdmin } = useAuth();
+  const { login, loginWithFirebaseToken, isAuthenticated, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -68,11 +68,11 @@ export default function LoginPage() {
           console.info('Firebase client sync optional status:', fbErr.message);
         }
       } catch (backendErr) {
-        // 3. If backend login failed (e.g. after a Firebase password reset), verify via Firebase and sync backend password hash
+        // 3. If backend login failed (e.g. after a Firebase password reset), authenticate with Firebase and exchange ID token for backend JWT
         if (backendErr.status === 400 || backendErr.status === 401) {
           try {
             const fbRes = await firebaseAuthService.loginWithEmail(cleanEmail, password);
-            userProfile = await loginWithFirebasePasswordSync(fbRes.idToken, password);
+            userProfile = await loginWithFirebaseToken(fbRes.idToken);
           } catch {
             throw backendErr;
           }

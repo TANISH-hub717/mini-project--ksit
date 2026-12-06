@@ -79,12 +79,6 @@ public class AuthController {
         return ResponseEntity.ok(ApiResponse.ok("Firebase authentication synchronized", response));
     }
 
-    @PostMapping("/firebase-password-sync")
-    public ResponseEntity<ApiResponse<AuthResponse>> firebasePasswordSync(@Valid @RequestBody FirebasePasswordSyncRequest request) {
-        AuthResponse response = authService.syncPasswordWithFirebase(request);
-        return ResponseEntity.ok(ApiResponse.ok("Password synchronized with Firebase authentication", response));
-    }
-
     @DeleteMapping("/account")
     public ResponseEntity<ApiResponse<Void>> deleteAccount(@AuthenticationPrincipal UserPrincipal principal) {
         if (principal == null || principal.getUser() == null) {

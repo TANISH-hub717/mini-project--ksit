@@ -108,19 +108,6 @@ export function AuthProvider({ children }) {
     throw new Error(res.message || 'Firebase synchronization failed');
   };
 
-  const loginWithFirebasePasswordSync = async (idToken, newPassword) => {
-    const res = await api.syncFirebasePassword(idToken, newPassword);
-    if (res.success && res.data) {
-      const { token: jwtToken, user: userProfile } = res.data;
-      setToken(jwtToken);
-      setUser(userProfile);
-      localStorage.setItem(TOKEN_KEY, jwtToken);
-      localStorage.setItem(USER_KEY, JSON.stringify(userProfile));
-      return userProfile;
-    }
-    throw new Error(res.message || 'Password synchronization failed');
-  };
-
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -141,7 +128,6 @@ export function AuthProvider({ children }) {
     isFaculty,
     login,
     loginWithFirebaseToken,
-    loginWithFirebasePasswordSync,
     register,
     bootstrapAdmin,
     updateProfile,

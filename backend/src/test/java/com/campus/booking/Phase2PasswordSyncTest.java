@@ -1,6 +1,6 @@
 package com.campus.booking;
 
-import com.campus.booking.dto.FirebasePasswordSyncRequest;
+import com.campus.booking.dto.FirebaseSyncRequest;
 import com.campus.booking.dto.LoginRequest;
 import com.campus.booking.entity.User;
 import com.campus.booking.exception.BadRequestException;
@@ -14,22 +14,32 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
+@AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
 @SuppressWarnings("null")
 public class Phase2PasswordSyncTest {
+
+    @Autowired
+    private MockMvc mockMvc;
 
     @Autowired
     private AuthService authService;
@@ -53,6 +63,7 @@ public class Phase2PasswordSyncTest {
     private FirebaseTokenService firebaseTokenService;
 
     private User facultyUser;
+    private String originalHash;
 
     @BeforeEach
     void setUp() {
@@ -61,9 +72,10 @@ public class Phase2PasswordSyncTest {
         departmentCellRepository.deleteAll();
         userRepository.deleteAll();
 
+        originalHash = passwordEncoder.encode("OldPassword@123");
         facultyUser = userRepository.save(new User(
                 "reset.faculty@campus.edu",
-                passwordEncoder.encode("OldPassword@123"),
+                originalHash,
                 "Reset Test Faculty",
                 "FAC-RST-01",
                 "Computer Science",
@@ -74,70 +86,89 @@ public class Phase2PasswordSyncTest {
     }
 
     @Test
-    @DisplayName("Synchronizes backend password hash when Firebase token is recent and valid")
-    void testSyncPasswordWithRecentFirebaseToken() {
-        when(firebaseTokenService.verifyToken("valid-recent-token"))
+    @DisplayName("Unsafe firebase-password-sync endpoint is removed and cannot overwrite password_hash")
+    void testPasswordHashOverwriteEndpointRemoved() throws Exception {
+        mockMvc.perform(post("/api/auth/firebase-password-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"any-token\",\"newPassword\":\"Hijacked@123\"}"))
+                .andExpect(status().is4xxClientError());
+
+        User reloaded = userRepository.findById(facultyUser.getId()).orElseThrow();
+        assertEquals(originalHash, reloaded.getPasswordHash());
+    }
+
+    @Test
+    @DisplayName("Verified Firebase sign-in binds firebaseUid and issues backend JWT without overwriting passwordHash")
+    void testVerifiedFirebaseSyncBindsUidAndDoesNotOverwritePasswordHash() throws Exception {
+        when(firebaseTokenService.verifyToken("valid-fb-token"))
                 .thenReturn(new FirebaseTokenService.FirebaseUserData(
-                        "fb-uid-1", "reset.faculty@campus.edu", "Reset Test Faculty", Instant.now()));
+                        "fb-uid-1", "reset.faculty@campus.edu", "Reset Test Faculty", true, Instant.now()));
 
-        FirebasePasswordSyncRequest req = new FirebasePasswordSyncRequest();
-        req.setIdToken("valid-recent-token");
-        req.setNewPassword("NewPassword@456");
-
-        var res = authService.syncPasswordWithFirebase(req);
-        assertNotNull(res);
+        var res = authService.syncWithFirebase(new FirebaseSyncRequest("valid-fb-token"));
         assertNotNull(res.getToken());
-        assertEquals("reset.faculty@campus.edu", res.getUser().getEmail());
 
-        // Subsequent normal login with new password must succeed
-        var loginRes = authService.login(new LoginRequest("reset.faculty@campus.edu", "NewPassword@456"));
+        User updated = userRepository.findById(facultyUser.getId()).orElseThrow();
+        assertEquals("fb-uid-1", updated.getFirebaseUid());
+        assertEquals(originalHash, updated.getPasswordHash());
+
+        // Issued JWT works against protected endpoint
+        mockMvc.perform(get("/api/auth/profile")
+                        .header("Authorization", "Bearer " + res.getToken()))
+                .andExpect(status().isOk());
+
+        // Existing local login remains functional
+        var loginRes = authService.login(new LoginRequest("reset.faculty@campus.edu", "OldPassword@123"));
         assertNotNull(loginRes.getToken());
     }
 
     @Test
-    @DisplayName("Rejects stale Firebase token older than 5 minutes for password synchronization")
-    void testRejectsStaleFirebaseTokenForPasswordSync() {
-        when(firebaseTokenService.verifyToken("stale-token"))
+    @DisplayName("Rejects Firebase UID mismatch for an already-bound account")
+    void testRejectsFirebaseUidMismatch() {
+        facultyUser.setFirebaseUid("fb-uid-legit");
+        userRepository.save(facultyUser);
+
+        when(firebaseTokenService.verifyToken("mismatched-uid-token"))
                 .thenReturn(new FirebaseTokenService.FirebaseUserData(
-                        "fb-uid-1", "reset.faculty@campus.edu", "Reset Test Faculty", Instant.now().minusSeconds(600)));
+                        "fb-uid-attacker", "reset.faculty@campus.edu", "Attacker", true, Instant.now()));
 
-        FirebasePasswordSyncRequest req = new FirebasePasswordSyncRequest();
-        req.setIdToken("stale-token");
-        req.setNewPassword("NewPassword@456");
-
-        assertThrows(BadRequestException.class, () -> authService.syncPasswordWithFirebase(req));
+        assertThrows(BadRequestException.class,
+                () -> authService.syncWithFirebase(new FirebaseSyncRequest("mismatched-uid-token")));
     }
 
     @Test
-    @DisplayName("Rejects password synchronization for deactivated user")
-    void testRejectsPasswordSyncForDeactivatedUser() {
+    @DisplayName("Rejects Firebase sign-in when email is not verified")
+    void testRejectsUnverifiedFirebaseEmail() {
+        when(firebaseTokenService.verifyToken("unverified-email-token"))
+                .thenReturn(new FirebaseTokenService.FirebaseUserData(
+                        "fb-uid-unverified", "reset.faculty@campus.edu", "Unverified", false, Instant.now()));
+
+        assertThrows(BadRequestException.class,
+                () -> authService.syncWithFirebase(new FirebaseSyncRequest("unverified-email-token")));
+    }
+
+    @Test
+    @DisplayName("Rejects Firebase sign-in for deactivated user")
+    void testRejectsInactiveUserOnFirebaseSync() {
         facultyUser.setIsActive(false);
         userRepository.save(facultyUser);
 
-        when(firebaseTokenService.verifyToken("valid-recent-token"))
+        when(firebaseTokenService.verifyToken("valid-fb-token"))
                 .thenReturn(new FirebaseTokenService.FirebaseUserData(
-                        "fb-uid-1", "reset.faculty@campus.edu", "Reset Test Faculty", Instant.now()));
+                        "fb-uid-1", "reset.faculty@campus.edu", "Reset Test Faculty", true, Instant.now()));
 
-        FirebasePasswordSyncRequest req = new FirebasePasswordSyncRequest();
-        req.setIdToken("valid-recent-token");
-        req.setNewPassword("NewPassword@456");
-
-        assertThrows(BadRequestException.class, () -> authService.syncPasswordWithFirebase(req));
+        assertThrows(BadRequestException.class,
+                () -> authService.syncWithFirebase(new FirebaseSyncRequest("valid-fb-token")));
     }
 
     @Test
-    @DisplayName("Returns generic error without leaking existence when email is not registered")
-    void testRejectsUnknownEmailWithGenericError() {
-        when(firebaseTokenService.verifyToken("unknown-user-token"))
-                .thenReturn(new FirebaseTokenService.FirebaseUserData(
-                        "fb-uid-99", "nobody@campus.edu", "Nobody", Instant.now()));
+    @DisplayName("Rejects invalid or expired token via MockMvc /api/auth/firebase-sync")
+    void testRejectsInvalidTokenAtHttpBoundary() throws Exception {
+        when(firebaseTokenService.verifyToken("expired-or-bad-token"))
+                .thenThrow(new BadRequestException("Invalid or expired Firebase ID token"));
 
-        FirebasePasswordSyncRequest req = new FirebasePasswordSyncRequest();
-        req.setIdToken("unknown-user-token");
-        req.setNewPassword("NewPassword@456");
-
-        BadRequestException ex = assertThrows(BadRequestException.class,
-                () -> authService.syncPasswordWithFirebase(req));
-        assertEquals("Invalid email or password", ex.getMessage());
+        mockMvc.perform(post("/api/auth/firebase-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"expired-or-bad-token\"}"))
+                .andExpect(status().isBadRequest());
     }
 }

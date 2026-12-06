@@ -84,11 +84,18 @@ public class FirebaseTokenService {
                 String email = token.getEmail();
                 String name = token.getName();
                 String uid = token.getUid();
+                boolean emailVerified = token.isEmailVerified();
+                if (uid == null || uid.isBlank()) {
+                    throw new BadRequestException("Firebase token does not contain a valid subject");
+                }
                 if (email == null || email.isBlank()) {
                     throw new BadRequestException("Firebase token does not contain a verified email address");
                 }
+                if (!emailVerified) {
+                    throw new BadRequestException("Firebase account email address is not verified");
+                }
                 Instant issuedAt = extractIssuedAtFromClaims(token.getClaims());
-                return new FirebaseUserData(uid, email, name, issuedAt);
+                return new FirebaseUserData(uid, email, name, true, issuedAt);
             } catch (BadRequestException ex) {
                 throw ex;
             } catch (Exception e) {
@@ -134,6 +141,8 @@ public class FirebaseTokenService {
             String uid = claims.getSubject();
             String email = claims.get("email", String.class);
             String name = claims.get("name", String.class);
+            Boolean emailVerifiedClaim = claims.get("email_verified", Boolean.class);
+            boolean emailVerified = Boolean.TRUE.equals(emailVerifiedClaim);
             Instant issuedAt = claims.getIssuedAt() != null ? claims.getIssuedAt().toInstant() : null;
 
             if (uid == null || uid.isBlank()) {
@@ -142,8 +151,11 @@ public class FirebaseTokenService {
             if (email == null || email.isBlank()) {
                 throw new BadRequestException("Firebase token does not contain a verified email address");
             }
+            if (!emailVerified) {
+                throw new BadRequestException("Firebase account email address is not verified");
+            }
 
-            return new FirebaseUserData(uid, email, name, issuedAt);
+            return new FirebaseUserData(uid, email, name, true, issuedAt);
         } catch (BadRequestException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -238,16 +250,22 @@ public class FirebaseTokenService {
         private final String uid;
         private final String email;
         private final String name;
+        private final boolean emailVerified;
         private final Instant issuedAt;
 
         public FirebaseUserData(String uid, String email, String name) {
-            this(uid, email, name, null);
+            this(uid, email, name, true, null);
         }
 
         public FirebaseUserData(String uid, String email, String name, Instant issuedAt) {
+            this(uid, email, name, true, issuedAt);
+        }
+
+        public FirebaseUserData(String uid, String email, String name, boolean emailVerified, Instant issuedAt) {
             this.uid = uid;
             this.email = email;
             this.name = name;
+            this.emailVerified = emailVerified;
             this.issuedAt = issuedAt;
         }
 
@@ -261,6 +279,10 @@ public class FirebaseTokenService {
 
         public String getName() {
             return name;
+        }
+
+        public boolean isEmailVerified() {
+            return emailVerified;
         }
 
         public Instant getIssuedAt() {

@@ -172,9 +172,33 @@ public class AuthService {
     @Transactional
     public AuthResponse syncWithFirebase(FirebaseSyncRequest req) {
         FirebaseTokenService.FirebaseUserData fbData = firebaseTokenService.verifyToken(req.getIdToken());
-        String cleanEmail = fbData.getEmail().trim().toLowerCase();
+        if (!fbData.isEmailVerified()) {
+            throw new BadRequestException("Firebase account email address is not verified");
+        }
+        if (fbData.getUid() == null || fbData.getUid().isBlank()) {
+            throw new BadRequestException("Firebase token does not contain a valid subject");
+        }
 
-        User user = userRepository.findByEmailIgnoreCase(cleanEmail).orElse(null);
+        String cleanEmail = fbData.getEmail().trim().toLowerCase();
+        String firebaseUid = fbData.getUid().trim();
+
+        User user = userRepository.findByFirebaseUid(firebaseUid).orElse(null);
+        if (user == null) {
+            user = userRepository.findByEmailIgnoreCase(cleanEmail).orElse(null);
+            if (user != null) {
+                if (user.getFirebaseUid() != null && !user.getFirebaseUid().isBlank()
+                        && !user.getFirebaseUid().equals(firebaseUid)) {
+                    throw new BadRequestException("Authentication failed: account identity mismatch");
+                }
+                if (!Boolean.TRUE.equals(user.getIsActive())) {
+                    throw new BadRequestException("This account is currently deactivated. Please contact the administrator.");
+                }
+                if (user.getFirebaseUid() == null || user.getFirebaseUid().isBlank()) {
+                    user.setFirebaseUid(firebaseUid);
+                    user = userRepository.save(user);
+                }
+            }
+        }
 
         if (user != null) {
             if (!Boolean.TRUE.equals(user.getIsActive())) {
@@ -203,37 +227,13 @@ public class AuthService {
                     null,
                     assignedRole
             );
+            user.setFirebaseUid(firebaseUid);
             user = userRepository.save(user);
         }
 
         UserPrincipal principal = new UserPrincipal(user);
         String token = jwtService.generateToken(principal);
         return new AuthResponse(token, UserProfileResponse.fromEntity(user));
-    }
-
-    @Transactional
-    public AuthResponse syncPasswordWithFirebase(FirebasePasswordSyncRequest req) {
-        FirebaseTokenService.FirebaseUserData fbData = firebaseTokenService.verifyToken(req.getIdToken());
-
-        java.time.Instant issuedAt = fbData.getIssuedAt();
-        if (issuedAt == null || java.time.Duration.between(issuedAt, java.time.Instant.now()).abs().toMinutes() > 5) {
-            throw new BadRequestException("Firebase session token is not recent enough for password synchronization. Please sign in again.");
-        }
-
-        String cleanEmail = fbData.getEmail().trim().toLowerCase();
-        User user = userRepository.findByEmailIgnoreCase(cleanEmail)
-                .orElseThrow(() -> new BadRequestException("Invalid email or password"));
-
-        if (!Boolean.TRUE.equals(user.getIsActive())) {
-            throw new BadRequestException("This account is currently deactivated. Please contact the administrator.");
-        }
-
-        user.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
-        User saved = userRepository.save(user);
-
-        UserPrincipal principal = new UserPrincipal(saved);
-        String token = jwtService.generateToken(principal);
-        return new AuthResponse(token, UserProfileResponse.fromEntity(saved));
     }
 
     @Transactional
