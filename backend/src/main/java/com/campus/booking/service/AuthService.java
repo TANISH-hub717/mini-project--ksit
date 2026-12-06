@@ -194,6 +194,9 @@ public class AuthService {
                     throw new BadRequestException("This account is currently deactivated. Please contact the administrator.");
                 }
                 if (user.getFirebaseUid() == null || user.getFirebaseUid().isBlank()) {
+                    if ("ROLE_ADMIN".equalsIgnoreCase(user.getRole())) {
+                        throw new BadRequestException("Administrator accounts cannot be automatically linked via Firebase email matching. Please sign in with your administrator credentials.");
+                    }
                     user.setFirebaseUid(firebaseUid);
                     user = userRepository.save(user);
                 }

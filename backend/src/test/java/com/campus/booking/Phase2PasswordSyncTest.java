@@ -1,6 +1,5 @@
 package com.campus.booking;
 
-import com.campus.booking.dto.FirebaseSyncRequest;
 import com.campus.booking.dto.LoginRequest;
 import com.campus.booking.entity.User;
 import com.campus.booking.exception.BadRequestException;
@@ -29,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -63,7 +63,9 @@ public class Phase2PasswordSyncTest {
     private FirebaseTokenService firebaseTokenService;
 
     private User facultyUser;
-    private String originalHash;
+    private User adminUser;
+    private String facultyOriginalHash;
+    private String adminOriginalHash;
 
     @BeforeEach
     void setUp() {
@@ -72,16 +74,28 @@ public class Phase2PasswordSyncTest {
         departmentCellRepository.deleteAll();
         userRepository.deleteAll();
 
-        originalHash = passwordEncoder.encode("OldPassword@123");
+        facultyOriginalHash = passwordEncoder.encode("OldPassword@123");
         facultyUser = userRepository.save(new User(
                 "reset.faculty@campus.edu",
-                originalHash,
+                facultyOriginalHash,
                 "Reset Test Faculty",
                 "FAC-RST-01",
                 "Computer Science",
                 "Professor",
                 "9876543210",
                 "ROLE_FACULTY"
+        ));
+
+        adminOriginalHash = passwordEncoder.encode("AdminPass@123");
+        adminUser = userRepository.save(new User(
+                "admin.sec@campus.edu",
+                adminOriginalHash,
+                "Security Admin",
+                "ADM-SEC-01",
+                "Administration",
+                "System Administrator",
+                "9876543299",
+                "ROLE_ADMIN"
         ));
     }
 
@@ -94,36 +108,91 @@ public class Phase2PasswordSyncTest {
                 .andExpect(status().is4xxClientError());
 
         User reloaded = userRepository.findById(facultyUser.getId()).orElseThrow();
-        assertEquals(originalHash, reloaded.getPasswordHash());
+        assertEquals(facultyOriginalHash, reloaded.getPasswordHash());
     }
 
     @Test
-    @DisplayName("Verified Firebase sign-in binds firebaseUid and issues backend JWT without overwriting passwordHash")
+    @DisplayName("Unbound ROLE_ADMIN account cannot be auto-linked via Firebase email matching")
+    void testUnboundAdminCannotBeAutoLinkedViaFirebaseEmail() throws Exception {
+        when(firebaseTokenService.verifyToken("admin-email-claim-token"))
+                .thenReturn(new FirebaseTokenService.FirebaseUserData(
+                        "fb-uid-untrusted", "admin.sec@campus.edu", "Untrusted Caller", true, Instant.now()));
+
+        mockMvc.perform(post("/api/auth/firebase-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"admin-email-claim-token\"}"))
+                .andExpect(status().isBadRequest());
+
+        User reloadedAdmin = userRepository.findById(adminUser.getId()).orElseThrow();
+        assertNull(reloadedAdmin.getFirebaseUid());
+        assertEquals("ROLE_ADMIN", reloadedAdmin.getRole());
+        assertEquals("admin.sec@campus.edu", reloadedAdmin.getEmail());
+        assertEquals(adminOriginalHash, reloadedAdmin.getPasswordHash());
+    }
+
+    @Test
+    @DisplayName("Explicitly bound ROLE_ADMIN account can authenticate with matching Firebase UID")
+    void testBoundAdminCanAuthenticateWithMatchingFirebaseUid() throws Exception {
+        adminUser.setFirebaseUid("fb-uid-bound-admin");
+        userRepository.save(adminUser);
+
+        when(firebaseTokenService.verifyToken("bound-admin-token"))
+                .thenReturn(new FirebaseTokenService.FirebaseUserData(
+                        "fb-uid-bound-admin", "admin.sec@campus.edu", "Security Admin", true, Instant.now()));
+
+        mockMvc.perform(post("/api/auth/firebase-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"bound-admin-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.token").isNotEmpty())
+                .andExpect(jsonPath("$.data.user.role").value("ROLE_ADMIN"));
+    }
+
+    @Test
+    @DisplayName("Inactive ROLE_ADMIN cannot authenticate even when Firebase UID is bound")
+    void testInactiveAdminCannotAuthenticateViaFirebase() throws Exception {
+        adminUser.setFirebaseUid("fb-uid-bound-admin");
+        adminUser.setIsActive(false);
+        userRepository.save(adminUser);
+
+        when(firebaseTokenService.verifyToken("inactive-admin-token"))
+                .thenReturn(new FirebaseTokenService.FirebaseUserData(
+                        "fb-uid-bound-admin", "admin.sec@campus.edu", "Security Admin", true, Instant.now()));
+
+        mockMvc.perform(post("/api/auth/firebase-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"inactive-admin-token\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    @DisplayName("Verified Firebase sign-in binds non-admin firebaseUid and preserves passwordHash")
     void testVerifiedFirebaseSyncBindsUidAndDoesNotOverwritePasswordHash() throws Exception {
         when(firebaseTokenService.verifyToken("valid-fb-token"))
                 .thenReturn(new FirebaseTokenService.FirebaseUserData(
                         "fb-uid-1", "reset.faculty@campus.edu", "Reset Test Faculty", true, Instant.now()));
 
-        var res = authService.syncWithFirebase(new FirebaseSyncRequest("valid-fb-token"));
-        assertNotNull(res.getToken());
+        mockMvc.perform(post("/api/auth/firebase-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"valid-fb-token\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.token").isNotEmpty());
 
         User updated = userRepository.findById(facultyUser.getId()).orElseThrow();
         assertEquals("fb-uid-1", updated.getFirebaseUid());
-        assertEquals(originalHash, updated.getPasswordHash());
+        assertEquals(facultyOriginalHash, updated.getPasswordHash());
 
-        // Issued JWT works against protected endpoint
-        mockMvc.perform(get("/api/auth/profile")
-                        .header("Authorization", "Bearer " + res.getToken()))
-                .andExpect(status().isOk());
-
-        // Existing local login remains functional
         var loginRes = authService.login(new LoginRequest("reset.faculty@campus.edu", "OldPassword@123"));
         assertNotNull(loginRes.getToken());
+
+        mockMvc.perform(get("/api/auth/profile")
+                        .header("Authorization", "Bearer " + loginRes.getToken()))
+                .andExpect(status().isOk());
     }
 
     @Test
-    @DisplayName("Rejects Firebase UID mismatch for an already-bound account")
-    void testRejectsFirebaseUidMismatch() {
+    @DisplayName("Rejects Firebase UID mismatch and leaves account state unmodified")
+    void testRejectsFirebaseUidMismatch() throws Exception {
         facultyUser.setFirebaseUid("fb-uid-legit");
         userRepository.save(facultyUser);
 
@@ -131,33 +200,53 @@ public class Phase2PasswordSyncTest {
                 .thenReturn(new FirebaseTokenService.FirebaseUserData(
                         "fb-uid-attacker", "reset.faculty@campus.edu", "Attacker", true, Instant.now()));
 
-        assertThrows(BadRequestException.class,
-                () -> authService.syncWithFirebase(new FirebaseSyncRequest("mismatched-uid-token")));
+        mockMvc.perform(post("/api/auth/firebase-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"mismatched-uid-token\"}"))
+                .andExpect(status().isBadRequest());
+
+        User reloaded = userRepository.findById(facultyUser.getId()).orElseThrow();
+        assertEquals("fb-uid-legit", reloaded.getFirebaseUid());
+        assertEquals("ROLE_FACULTY", reloaded.getRole());
+        assertEquals("reset.faculty@campus.edu", reloaded.getEmail());
+        assertEquals(facultyOriginalHash, reloaded.getPasswordHash());
     }
 
     @Test
     @DisplayName("Rejects Firebase sign-in when email is not verified")
-    void testRejectsUnverifiedFirebaseEmail() {
+    void testRejectsUnverifiedFirebaseEmail() throws Exception {
         when(firebaseTokenService.verifyToken("unverified-email-token"))
                 .thenReturn(new FirebaseTokenService.FirebaseUserData(
                         "fb-uid-unverified", "reset.faculty@campus.edu", "Unverified", false, Instant.now()));
 
-        assertThrows(BadRequestException.class,
-                () -> authService.syncWithFirebase(new FirebaseSyncRequest("unverified-email-token")));
+        mockMvc.perform(post("/api/auth/firebase-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"unverified-email-token\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
-    @DisplayName("Rejects Firebase sign-in for deactivated user")
-    void testRejectsInactiveUserOnFirebaseSync() {
-        facultyUser.setIsActive(false);
+    @DisplayName("Soft-deleted account retains firebase_uid and blocks recreation/login")
+    void testSoftDeletedAccountRetainsFirebaseUidAndRemainsBlocked() throws Exception {
+        facultyUser.setFirebaseUid("fb-uid-deleted");
         userRepository.save(facultyUser);
+        long countBefore = userRepository.count();
 
-        when(firebaseTokenService.verifyToken("valid-fb-token"))
+        authService.deleteAccount(facultyUser);
+
+        when(firebaseTokenService.verifyToken("deleted-user-token"))
                 .thenReturn(new FirebaseTokenService.FirebaseUserData(
-                        "fb-uid-1", "reset.faculty@campus.edu", "Reset Test Faculty", true, Instant.now()));
+                        "fb-uid-deleted", "reset.faculty@campus.edu", "Reset Test Faculty", true, Instant.now()));
 
-        assertThrows(BadRequestException.class,
-                () -> authService.syncWithFirebase(new FirebaseSyncRequest("valid-fb-token")));
+        mockMvc.perform(post("/api/auth/firebase-sync")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idToken\":\"deleted-user-token\"}"))
+                .andExpect(status().isBadRequest());
+
+        assertEquals(countBefore, userRepository.count());
+        User deleted = userRepository.findById(facultyUser.getId()).orElseThrow();
+        assertFalse(deleted.getIsActive());
+        assertEquals("fb-uid-deleted", deleted.getFirebaseUid());
     }
 
     @Test
