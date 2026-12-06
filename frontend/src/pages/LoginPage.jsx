@@ -9,7 +9,7 @@ import leftLogo from '../assets/ksit/leftlogo.png';
 import sangamLogo from '../assets/ksit/sangam.jpeg';
 
 export default function LoginPage() {
-  const { login, loginWithFirebaseToken, isAuthenticated, isAdmin } = useAuth();
+  const { login, loginWithFirebaseToken, loginWithFirebasePasswordSync, isAuthenticated, isAdmin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -54,15 +54,31 @@ export default function LoginPage() {
     }
 
     setLoading(true);
+    const cleanEmail = email.trim().toLowerCase();
     try {
-      // 1. Authenticate with backend / PostgreSQL
-      const userProfile = await login(email.trim().toLowerCase(), password);
-
-      // 2. Also authenticate/sync session with Firebase client SDK if available
+      let userProfile = null;
       try {
-        await firebaseAuthService.loginWithEmail(email.trim().toLowerCase(), password);
-      } catch (fbErr) {
-        console.info('Firebase client sync optional status:', fbErr.message);
+        // 1. Authenticate with backend / PostgreSQL
+        userProfile = await login(cleanEmail, password);
+
+        // 2. Also authenticate/sync session with Firebase client SDK if available
+        try {
+          await firebaseAuthService.loginWithEmail(cleanEmail, password);
+        } catch (fbErr) {
+          console.info('Firebase client sync optional status:', fbErr.message);
+        }
+      } catch (backendErr) {
+        // 3. If backend login failed (e.g. after a Firebase password reset), verify via Firebase and sync backend password hash
+        if (backendErr.status === 400 || backendErr.status === 401) {
+          try {
+            const fbRes = await firebaseAuthService.loginWithEmail(cleanEmail, password);
+            userProfile = await loginWithFirebasePasswordSync(fbRes.idToken, password);
+          } catch {
+            throw backendErr;
+          }
+        } else {
+          throw backendErr;
+        }
       }
 
       const destination = userProfile.role === 'ROLE_ADMIN' ? '/admin' : '/dashboard';

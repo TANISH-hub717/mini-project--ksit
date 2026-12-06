@@ -70,6 +70,10 @@ export const api = {
     method: 'POST',
     body: JSON.stringify({ idToken })
   }),
+  syncFirebasePassword: (idToken, newPassword) => request('/auth/firebase-password-sync', {
+    method: 'POST',
+    body: JSON.stringify({ idToken, newPassword })
+  }),
   deleteAccount: () => request('/auth/account', {
     method: 'DELETE'
   }),

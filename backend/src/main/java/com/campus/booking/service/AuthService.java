@@ -212,6 +212,31 @@ public class AuthService {
     }
 
     @Transactional
+    public AuthResponse syncPasswordWithFirebase(FirebasePasswordSyncRequest req) {
+        FirebaseTokenService.FirebaseUserData fbData = firebaseTokenService.verifyToken(req.getIdToken());
+
+        java.time.Instant issuedAt = fbData.getIssuedAt();
+        if (issuedAt == null || java.time.Duration.between(issuedAt, java.time.Instant.now()).abs().toMinutes() > 5) {
+            throw new BadRequestException("Firebase session token is not recent enough for password synchronization. Please sign in again.");
+        }
+
+        String cleanEmail = fbData.getEmail().trim().toLowerCase();
+        User user = userRepository.findByEmailIgnoreCase(cleanEmail)
+                .orElseThrow(() -> new BadRequestException("Invalid email or password"));
+
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new BadRequestException("This account is currently deactivated. Please contact the administrator.");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
+        User saved = userRepository.save(user);
+
+        UserPrincipal principal = new UserPrincipal(saved);
+        String token = jwtService.generateToken(principal);
+        return new AuthResponse(token, UserProfileResponse.fromEntity(saved));
+    }
+
+    @Transactional
     public void deleteAccount(User currentUser) {
         User user = userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));

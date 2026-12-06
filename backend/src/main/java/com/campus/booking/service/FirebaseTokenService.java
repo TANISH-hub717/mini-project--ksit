@@ -87,7 +87,8 @@ public class FirebaseTokenService {
                 if (email == null || email.isBlank()) {
                     throw new BadRequestException("Firebase token does not contain a verified email address");
                 }
-                return new FirebaseUserData(uid, email, name);
+                Instant issuedAt = extractIssuedAtFromClaims(token.getClaims());
+                return new FirebaseUserData(uid, email, name, issuedAt);
             } catch (BadRequestException ex) {
                 throw ex;
             } catch (Exception e) {
@@ -133,6 +134,7 @@ public class FirebaseTokenService {
             String uid = claims.getSubject();
             String email = claims.get("email", String.class);
             String name = claims.get("name", String.class);
+            Instant issuedAt = claims.getIssuedAt() != null ? claims.getIssuedAt().toInstant() : null;
 
             if (uid == null || uid.isBlank()) {
                 throw new BadRequestException("Firebase token does not contain a valid subject");
@@ -141,7 +143,7 @@ public class FirebaseTokenService {
                 throw new BadRequestException("Firebase token does not contain a verified email address");
             }
 
-            return new FirebaseUserData(uid, email, name);
+            return new FirebaseUserData(uid, email, name, issuedAt);
         } catch (BadRequestException ex) {
             throw ex;
         } catch (Exception ex) {
@@ -223,15 +225,30 @@ public class FirebaseTokenService {
         return 3600;
     }
 
+    private Instant extractIssuedAtFromClaims(Map<String, Object> claims) {
+        if (claims == null) return null;
+        Object iat = claims.get("iat");
+        if (iat instanceof Number num) {
+            return Instant.ofEpochSecond(num.longValue());
+        }
+        return null;
+    }
+
     public static class FirebaseUserData {
         private final String uid;
         private final String email;
         private final String name;
+        private final Instant issuedAt;
 
         public FirebaseUserData(String uid, String email, String name) {
+            this(uid, email, name, null);
+        }
+
+        public FirebaseUserData(String uid, String email, String name, Instant issuedAt) {
             this.uid = uid;
             this.email = email;
             this.name = name;
+            this.issuedAt = issuedAt;
         }
 
         public String getUid() {
@@ -244,6 +261,10 @@ public class FirebaseTokenService {
 
         public String getName() {
             return name;
+        }
+
+        public Instant getIssuedAt() {
+            return issuedAt;
         }
     }
 }
