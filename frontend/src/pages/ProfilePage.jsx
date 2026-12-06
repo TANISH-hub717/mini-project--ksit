@@ -142,7 +142,14 @@ export default function ProfilePage() {
       setNewPassword('');
       setConfirmPassword('');
     } catch (err) {
-      setPasswordError(err.message || 'Failed to update password. Please check your current password.');
+      const msg = err.message || 'Failed to update password. Please check your current password.';
+      if (msg.toLowerCase().includes('incorrect current password') && auth?.currentUser) {
+        setPasswordError(
+          'Incorrect current local password. If you previously reset your password via Email Reset Link, use "Email Reset Link" below to manage your Firebase password.'
+        );
+      } else {
+        setPasswordError(msg);
+      }
     } finally {
       setSavingPassword(false);
     }
@@ -204,7 +211,7 @@ export default function ProfilePage() {
         <p className="page-subtitle">Manage your institutional credentials, department affiliation, and access security at KSIT.</p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2rem' }}>
+      <div className="profile-layout-grid">
         {/* Profile Details Card */}
         <div className="form-card">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.25rem' }}>
@@ -388,6 +395,13 @@ export default function ProfilePage() {
               </div>
             ) : (
               <>
+                <div className="alert alert-info" style={{ marginBottom: '1rem', fontSize: '0.825rem' }}>
+                  <HelpCircle size={16} style={{ flexShrink: 0 }} />
+                  <span>
+                    Use the form below to change your local portal password. If you previously reset your password via <strong>Email Reset Link</strong>, use <strong>Email Reset Link</strong> below to manage your Firebase password.
+                  </span>
+                </div>
+
                 {passwordSuccess && (
                   <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
                     <CheckCircle2 size={16} />

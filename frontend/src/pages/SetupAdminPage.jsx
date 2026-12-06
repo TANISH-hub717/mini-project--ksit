@@ -142,7 +142,7 @@ export default function SetupAdminPage() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-grid-2 form-grid-2-compact">
             <div className="form-group">
               <label className="form-label">Admin Staff ID</label>
               <div className="input-with-icon">

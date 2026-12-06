@@ -66,8 +66,8 @@ export default function BookVenuePage() {
 
       if (venueRes.success && venueRes.data) {
         setVenues(venueRes.data);
-        if (!venueId && venueRes.data.length > 0) {
-          setVenueId(String(venueRes.data[0].id));
+        if (venueRes.data.length > 0) {
+          setVenueId(prev => prev || String(venueRes.data[0].id));
         }
       }
 
@@ -76,7 +76,7 @@ export default function BookVenuePage() {
         if (user?.departmentCellId) {
           setDepartmentCellId(String(user.departmentCellId));
         } else if (deptRes.data.length > 0) {
-          setDepartmentCellId(String(deptRes.data[0].id));
+          setDepartmentCellId(prev => prev || String(deptRes.data[0].id));
         }
       }
     } catch (err) {
@@ -84,7 +84,7 @@ export default function BookVenuePage() {
     } finally {
       setLoadingInitial(false);
     }
-  }, [user, venueId]);
+  }, [user]);
 
   useEffect(() => {
     loadInitialData();

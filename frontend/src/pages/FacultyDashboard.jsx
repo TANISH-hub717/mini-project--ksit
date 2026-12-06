@@ -124,7 +124,7 @@ export default function FacultyDashboard() {
       </div>
 
       {/* Main Content Split: Upcoming Events & Recent Requests */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginTop: '2rem' }}>
+      <div className="dashboard-split-grid">
         {/* Upcoming Confirmed Events */}
         <div className="dashboard-panel">
           <div className="panel-header">

@@ -1,9 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import InteractiveCalendar from '../components/InteractiveCalendar';
 import { PlusCircle, AlertCircle } from 'lucide-react';
+
+function getInitialMonthRange() {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = now.getMonth();
+  const pad = (n) => String(n).padStart(2, '0');
+  const lastDay = new Date(y, m + 1, 0).getDate();
+  return {
+    fromDate: `${y}-${pad(m + 1)}-01`,
+    toDate: `${y}-${pad(m + 1)}-${pad(lastDay)}`
+  };
+}
 
 export default function CalendarPage() {
   const { user, isAdmin, isAuthenticated } = useAuth();
@@ -15,15 +27,37 @@ export default function CalendarPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadData = async () => {
+  const activeRangeRef = useRef(getInitialMonthRange());
+  const requestIdRef = useRef(0);
+
+  const fetchMonthBookings = useCallback(async (fromDate, toDate) => {
+    const reqId = ++requestIdRef.current;
+    activeRangeRef.current = { fromDate, toDate };
+    setError('');
+    try {
+      const bookingsRes = await api.getCalendarBookings({ fromDate, toDate });
+      if (reqId === requestIdRef.current && bookingsRes.success && bookingsRes.data) {
+        setBookings(bookingsRes.data);
+      }
+    } catch (err) {
+      if (reqId === requestIdRef.current) {
+        setError(err.message || 'Failed to load calendar schedule.');
+      }
+    }
+  }, []);
+
+  const loadData = useCallback(async () => {
+    const reqId = ++requestIdRef.current;
+    const { fromDate, toDate } = activeRangeRef.current;
+    setError('');
     try {
       const [bookingsRes, venuesRes, deptsRes] = await Promise.all([
-        api.getCalendarBookings(),
+        api.getCalendarBookings({ fromDate, toDate }),
         api.getVenues(),
         api.getDepartments()
       ]);
 
-      if (bookingsRes.success && bookingsRes.data) {
+      if (reqId === requestIdRef.current && bookingsRes.success && bookingsRes.data) {
         setBookings(bookingsRes.data);
       }
       if (venuesRes.success && venuesRes.data) {
@@ -33,15 +67,17 @@ export default function CalendarPage() {
         setDepartments(deptsRes.data);
       }
     } catch (err) {
-      setError(err.message || 'Failed to load calendar schedule.');
+      if (reqId === requestIdRef.current) {
+        setError(err.message || 'Failed to load calendar schedule.');
+      }
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData]);
 
   const handleSelectSlotToBook = (dateStr) => {
     if (!isAuthenticated) {
@@ -121,6 +157,7 @@ export default function CalendarPage() {
           onSelectSlotToBook={handleSelectSlotToBook}
           onReviewBooking={handleReviewBooking}
           onCancelBooking={handleCancelBooking}
+          onMonthChange={fetchMonthBookings}
         />
       )}
     </div>

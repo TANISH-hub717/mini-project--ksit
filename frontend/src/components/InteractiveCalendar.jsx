@@ -12,6 +12,21 @@ import {
   X
 } from 'lucide-react';
 
+function formatLocalIsoDate(date) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getMonthBounds(date) {
+  const y = date.getFullYear();
+  const m = date.getMonth();
+  const fromDate = formatLocalIsoDate(new Date(y, m, 1));
+  const toDate = formatLocalIsoDate(new Date(y, m + 1, 0));
+  return { fromDate, toDate };
+}
+
 export default function InteractiveCalendar({ 
   bookings = [], 
   venues = [], 
@@ -20,10 +35,11 @@ export default function InteractiveCalendar({
   currentUserId = null,
   onSelectSlotToBook,
   onReviewBooking,
-  onCancelBooking
+  onCancelBooking,
+  onMonthChange
 }) {
   const [currentDate, setCurrentDate] = useState(() => new Date());
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  const todayStr = useMemo(() => formatLocalIsoDate(new Date()), []);
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
@@ -34,20 +50,28 @@ export default function InteractiveCalendar({
   const [filterStatus, setFilterStatus] = useState('');
 
   // Navigation handlers
+  const navigateToMonth = (targetDate) => {
+    const changed =
+      targetDate.getFullYear() !== currentDate.getFullYear() ||
+      targetDate.getMonth() !== currentDate.getMonth();
+    if (!changed) return;
+    setCurrentDate(targetDate);
+    if (onMonthChange) {
+      const { fromDate, toDate } = getMonthBounds(targetDate);
+      onMonthChange(fromDate, toDate);
+    }
+  };
+
   const handlePrev = () => {
-    const d = new Date(currentDate);
-    d.setMonth(d.getMonth() - 1);
-    setCurrentDate(d);
+    navigateToMonth(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
   };
 
   const handleNext = () => {
-    const d = new Date(currentDate);
-    d.setMonth(d.getMonth() + 1);
-    setCurrentDate(d);
+    navigateToMonth(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
   };
 
   const handleToday = () => {
-    setCurrentDate(new Date());
+    navigateToMonth(new Date());
   };
 
   // Filter bookings

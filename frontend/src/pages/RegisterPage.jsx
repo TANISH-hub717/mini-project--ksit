@@ -220,7 +220,7 @@ export default function RegisterPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="auth-form">
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div className="form-grid-2 form-grid-2-compact">
             <div className="form-group" style={{ gridColumn: 'span 2' }}>
               <label className="form-label">Full Name *</label>
               <div className="input-with-icon">
