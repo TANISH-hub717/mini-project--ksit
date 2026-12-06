@@ -21,6 +21,20 @@ export default function InlineDesignationModal({ isOpen, onClose, onCreated }) {
 
     setLoading(true);
     try {
+      const hasToken = Boolean(localStorage.getItem('college_venue_token'));
+      if (!hasToken) {
+        if (onCreated) {
+          onCreated({
+            id: `custom-${Date.now()}`,
+            title: title.trim(),
+            category: category || 'FACULTY'
+          });
+        }
+        onClose();
+        setTitle('');
+        return;
+      }
+
       const res = await api.createDesignation({
         title: title.trim(),
         category: category || 'FACULTY'

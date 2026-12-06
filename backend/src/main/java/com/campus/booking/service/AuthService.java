@@ -277,11 +277,15 @@ public class AuthService {
             throw new BadRequestException("Email already in use");
         }
 
+        String cleanStaffId = (req.getStaffId() != null && !req.getStaffId().trim().isBlank())
+                ? req.getStaffId().trim()
+                : null;
+
         User admin = new User(
                 cleanEmail,
                 passwordEncoder.encode(req.getPassword()),
                 req.getFullName().trim(),
-                req.getStaffId().trim(),
+                cleanStaffId,
                 "Administration",
                 "System Administrator",
                 req.getPhone() != null ? req.getPhone().trim() : null,

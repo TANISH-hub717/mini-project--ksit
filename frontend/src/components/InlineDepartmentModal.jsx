@@ -22,6 +22,22 @@ export default function InlineDepartmentModal({ isOpen, onClose, onCreated }) {
 
     setLoading(true);
     try {
+      const hasToken = Boolean(localStorage.getItem('college_venue_token'));
+      if (!hasToken) {
+        if (onCreated) {
+          onCreated({
+            id: `custom-${Date.now()}`,
+            name: name.trim(),
+            code: code.trim() ? code.trim().toUpperCase() : null,
+            type: type || 'DEPARTMENT'
+          });
+        }
+        onClose();
+        setName('');
+        setCode('');
+        return;
+      }
+
       const res = await api.createDepartment({
         name: name.trim(),
         code: code.trim() ? code.trim().toUpperCase() : null,

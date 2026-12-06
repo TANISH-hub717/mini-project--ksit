@@ -56,7 +56,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     User user = userOpt.get();
                     UserPrincipal principal = new UserPrincipal(user);
 
-                    if (jwtService.validateToken(jwt, principal)) {
+                    if (principal.isEnabled() && jwtService.validateToken(jwt, principal)) {
                         UsernamePasswordAuthenticationToken authToken =
                                 new UsernamePasswordAuthenticationToken(principal, null, principal.getAuthorities());
                         authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

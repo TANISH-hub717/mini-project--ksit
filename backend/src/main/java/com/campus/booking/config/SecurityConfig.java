@@ -80,9 +80,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/venues/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/venues/check-availability").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/departments").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/departments").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/departments").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/designations").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/designations").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/designations").authenticated()
                         .requestMatchers(HttpMethod.GET, "/api/bookings/calendar").permitAll()
                         .requestMatchers("/error").permitAll()
 
