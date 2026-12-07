@@ -3,6 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import PasswordField from '../components/PasswordField';
+import PasswordInfoButton from '../components/PasswordInfoButton';
+import PasswordRequirementsChecklist from '../components/PasswordRequirementsChecklist';
+import { evaluatePasswordPolicy, getPasswordValidationError } from '../utils/passwordPolicy';
 import { ShieldCheck, Mail, User as UserIcon, Phone, IdCard, AlertCircle } from 'lucide-react';
 import leftLogo from '../assets/ksit/leftlogo.png';
 import sangamLogo from '../assets/ksit/sangam.jpeg';
@@ -39,13 +42,14 @@ export default function SetupAdminPage() {
     e.preventDefault();
     setError('');
 
-    if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+    const policyErr = getPasswordValidationError(password);
+    if (policyErr) {
+      setError(policyErr);
       return;
     }
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters.');
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
       return;
     }
 
@@ -172,14 +176,18 @@ export default function SetupAdminPage() {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Admin Password *</label>
+              <div className="password-label-row">
+                <label className="form-label">Admin Password *</label>
+                <PasswordInfoButton />
+              </div>
               <PasswordField 
-                placeholder="Min 6 characters"
+                placeholder="Min 8 chars, upper, lower, number"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="new-password"
                 required
               />
+              <PasswordRequirementsChecklist password={password} />
             </div>
 
             <div className="form-group">
@@ -191,13 +199,22 @@ export default function SetupAdminPage() {
                 autoComplete="new-password"
                 required
               />
+              {confirmPassword && password !== confirmPassword && (
+                <p className="password-mismatch-msg" role="alert">
+                  Passwords do not match.
+                </p>
+              )}
             </div>
           </div>
 
           <button 
             type="submit" 
             className="btn btn-primary btn-block"
-            disabled={loading}
+            disabled={
+              loading ||
+              !evaluatePasswordPolicy(password).isValid ||
+              password !== confirmPassword
+            }
             style={{ marginTop: '1.25rem', width: '100%', backgroundColor: 'var(--color-accent-terracotta)' }}
           >
             <span>{loading ? 'Bootstrapping Admin...' : 'Bootstrap Administrator Account'}</span>

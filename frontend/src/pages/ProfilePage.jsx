@@ -4,6 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { auth, firebaseAuthService } from '../config/firebase';
 import PasswordField from '../components/PasswordField';
+import PasswordInfoButton from '../components/PasswordInfoButton';
+import PasswordRequirementsChecklist from '../components/PasswordRequirementsChecklist';
+import { evaluatePasswordPolicy, getPasswordValidationError } from '../utils/passwordPolicy';
 import InlineDepartmentModal from '../components/InlineDepartmentModal';
 import InlineDesignationModal from '../components/InlineDesignationModal';
 import {
@@ -115,13 +118,14 @@ export default function ProfilePage() {
       return;
     }
 
-    if (newPassword !== confirmPassword) {
-      setPasswordError('New passwords do not match.');
+    const policyErr = getPasswordValidationError(newPassword);
+    if (policyErr) {
+      setPasswordError(policyErr);
       return;
     }
 
-    if (newPassword.length < 6) {
-      setPasswordError('New password must be at least 6 characters.');
+    if (newPassword !== confirmPassword) {
+      setPasswordError('New passwords do not match.');
       return;
     }
 
@@ -287,7 +291,7 @@ export default function ProfilePage() {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="Optional (e.g. FAC-2024)"
+                  placeholder="Optional"
                   value={staffId}
                   onChange={(e) => setStaffId(e.target.value)}
                 />
@@ -356,7 +360,7 @@ export default function ProfilePage() {
                 <input
                   type="tel"
                   className="form-control"
-                  placeholder="+91 9876543210"
+
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                 />
@@ -429,14 +433,18 @@ export default function ProfilePage() {
                   </div>
 
                   <div className="form-group" style={{ marginBottom: '1rem' }}>
-                    <label className="form-label">New Password *</label>
+                    <div className="password-label-row">
+                      <label className="form-label">New Password *</label>
+                      <PasswordInfoButton />
+                    </div>
                     <PasswordField
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Min 6 characters"
+                      placeholder="Min 8 chars, upper, lower, number"
                       autoComplete="new-password"
                       required
                     />
+                    <PasswordRequirementsChecklist password={newPassword} />
                   </div>
 
                   <div className="form-group" style={{ marginBottom: '1.25rem' }}>
@@ -448,13 +456,23 @@ export default function ProfilePage() {
                       autoComplete="new-password"
                       required
                     />
+                    {confirmPassword && newPassword !== confirmPassword && (
+                      <p className="password-mismatch-msg" role="alert">
+                        New passwords do not match.
+                      </p>
+                    )}
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <button
                       type="submit"
                       className="btn btn-secondary"
-                      disabled={savingPassword}
+                      disabled={
+                        savingPassword ||
+                        !currentPassword ||
+                        !evaluatePasswordPolicy(newPassword).isValid ||
+                        newPassword !== confirmPassword
+                      }
                     >
                       <Lock size={16} />
                       <span>{savingPassword ? 'Updating Password...' : 'Change Password'}</span>
