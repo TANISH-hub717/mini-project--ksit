@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
-import { 
-  Building2, 
-  Plus, 
-  Edit, 
-  Power, 
-  Trash2, 
-  Users, 
-  MapPin, 
-  AlertCircle, 
+import {
+  Building2,
+  Plus,
+  Edit,
+  Power,
+  Trash2,
+  Users,
+  MapPin,
+  AlertCircle,
   X,
   Search
 } from 'lucide-react';
@@ -177,8 +177,8 @@ export default function AdminVenuesPage() {
   const filteredVenues = venues.filter(v => {
     const q = searchQuery.toLowerCase();
     const loc = v.location || `${v.building || ''} ${v.floor || ''}`;
-    return !q || 
-      v.name.toLowerCase().includes(q) || 
+    return !q ||
+      v.name.toLowerCase().includes(q) ||
       loc.toLowerCase().includes(q) ||
       (v.code && v.code.toLowerCase().includes(q));
   });
@@ -224,10 +224,10 @@ export default function AdminVenuesPage() {
 
         <div style={{ position: 'relative', width: '280px' }}>
           <Search size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
-          <input 
+          <input
             type="text"
             className="form-control"
-            placeholder="Search venue or location..."
+            placeholder="Search venue..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{ paddingLeft: '2.25rem', width: '100%' }}
@@ -308,7 +308,7 @@ export default function AdminVenuesPage() {
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
-                      <button 
+                      <button
                         className="btn btn-secondary btn-sm"
                         onClick={() => openEditModal(venue)}
                         title="Edit venue details"
@@ -316,7 +316,7 @@ export default function AdminVenuesPage() {
                         <Edit size={14} />
                       </button>
 
-                      <button 
+                      <button
                         className={`btn btn-sm ${(venue.isActive ?? venue.active) ? 'btn-secondary' : 'btn-primary'}`}
                         onClick={() => handleToggleActive(venue)}
                         title={(venue.isActive ?? venue.active) ? "Deactivate venue" : "Activate venue"}
@@ -324,7 +324,7 @@ export default function AdminVenuesPage() {
                         <Power size={14} />
                       </button>
 
-                      <button 
+                      <button
                         className="btn btn-outline-danger btn-sm"
                         onClick={() => setVenueToDelete(venue)}
                         title="Delete venue"
@@ -361,10 +361,9 @@ export default function AdminVenuesPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
                     <label className="form-label">Venue / Hall Name *</label>
-                    <input 
+                    <input
                       type="text"
                       className="form-control"
-                      placeholder="e.g. Sir C.V. Raman Auditorium"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
@@ -373,10 +372,9 @@ export default function AdminVenuesPage() {
 
                   <div className="form-group">
                     <label className="form-label">Code / Acronym</label>
-                    <input 
+                    <input
                       type="text"
                       className="form-control"
-                      placeholder="e.g. AUD-RAMAN"
                       value={code}
                       onChange={(e) => setCode(e.target.value)}
                     />
@@ -386,7 +384,7 @@ export default function AdminVenuesPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                   <div className="form-group">
                     <label className="form-label">Venue Classification *</label>
-                    <select 
+                    <select
                       className="form-control"
                       value={type}
                       onChange={(e) => setType(e.target.value)}
@@ -401,7 +399,7 @@ export default function AdminVenuesPage() {
 
                   <div className="form-group">
                     <label className="form-label">Seating Capacity *</label>
-                    <input 
+                    <input
                       type="number"
                       className="form-control"
                       min="1"
@@ -416,10 +414,9 @@ export default function AdminVenuesPage() {
                 <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 0.8fr', gap: '0.75rem' }}>
                   <div className="form-group">
                     <label className="form-label">Building / Block *</label>
-                    <input 
+                    <input
                       type="text"
                       className="form-control"
-                      placeholder="e.g. Science & Tech Complex"
                       value={building}
                       onChange={(e) => setBuilding(e.target.value)}
                       required
@@ -428,10 +425,10 @@ export default function AdminVenuesPage() {
 
                   <div className="form-group">
                     <label className="form-label">Floor *</label>
-                    <input 
+                    <input
                       type="text"
                       className="form-control"
-                      placeholder="e.g. Ground Floor, 1st Floor"
+
                       value={floor}
                       onChange={(e) => setFloor(e.target.value)}
                       required
@@ -440,10 +437,10 @@ export default function AdminVenuesPage() {
 
                   <div className="form-group">
                     <label className="form-label">Room No.</label>
-                    <input 
+                    <input
                       type="text"
                       className="form-control"
-                      placeholder="e.g. AUD-01"
+
                       value={roomNumber}
                       onChange={(e) => setRoomNumber(e.target.value)}
                     />
@@ -452,10 +449,9 @@ export default function AdminVenuesPage() {
 
                 <div className="form-group">
                   <label className="form-label">Standard Amenities / Equipment</label>
-                  <input 
+                  <input
                     type="text"
                     className="form-control"
-                    placeholder="e.g. Dual HD Projectors, Dolby Sound, Stage Spotlights, Central AC, Wi-Fi"
                     value={amenities}
                     onChange={(e) => setAmenities(e.target.value)}
                   />
@@ -463,10 +459,10 @@ export default function AdminVenuesPage() {
 
                 <div className="form-group">
                   <label className="form-label">Description / Acoustic Specifications</label>
-                  <textarea 
+                  <textarea
                     className="form-control"
                     rows="2"
-                    placeholder="Suitable for conferences, guest lectures, convocations, and technical fests."
+
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                   />
@@ -474,10 +470,10 @@ export default function AdminVenuesPage() {
 
                 <div className="form-group">
                   <label className="form-label">Preview Image URL (Optional)</label>
-                  <input 
+                  <input
                     type="url"
                     className="form-control"
-                    placeholder="https://images.unsplash.com/..."
+
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
                   />
@@ -485,16 +481,16 @@ export default function AdminVenuesPage() {
               </div>
 
               <div className="modal-footer">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   className="btn btn-secondary btn-sm"
                   onClick={() => setShowModal(false)}
                   disabled={modalLoading}
                 >
                   Cancel
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   className="btn btn-primary btn-sm"
                   disabled={modalLoading}
                 >
@@ -507,7 +503,7 @@ export default function AdminVenuesPage() {
       )}
 
       {/* Delete Confirmation Dialog */}
-      <ConfirmationDialog 
+      <ConfirmationDialog
         isOpen={!!venueToDelete}
         title="Decommission & Delete Venue"
         message={`Are you sure you want to delete "${venueToDelete?.name}"? Any pending reservation requests for this venue will be automatically cancelled with administrative notice, while historical booking records will be safely preserved for institutional audits.`}

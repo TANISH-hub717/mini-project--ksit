@@ -70,9 +70,6 @@ export default function LandingPage() {
               <Award size={15} className="hero-pill-icon" />
               <span>Kammavari Sangham (R) 1952 • K.S. Group of Institutions</span>
             </div>
-            <div className="ksit-hero-pill pill-gold">
-              <span>Autonomous VTU • NAAC A+ • NBA</span>
-            </div>
           </div>
 
           <h1 className="ksit-hero-title">
@@ -133,26 +130,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 2. KSIT Academic Departments Supported Ribbon */}
-      <section className="ksit-dept-ribbon">
-        <div className="dept-ribbon-inner">
-          <span className="dept-ribbon-tag">Participating Departments & Cells:</span>
-          <div className="dept-tags-scroll">
-            <span className="dept-tag">CSE</span>
-            <span className="dept-tag">AI & ML</span>
-            <span className="dept-tag">ECE</span>
-            <span className="dept-tag">CSD</span>
-            <span className="dept-tag">CCE</span>
-            <span className="dept-tag">Mechanical</span>
-            <span className="dept-tag">Science & Humanities</span>
-            <span className="dept-tag">MCA</span>
-            <span className="dept-tag">M.Tech</span>
-            <span className="dept-tag">KS-RIF</span>
-            <span className="dept-tag">Training & Placements</span>
-          </div>
-        </div>
-      </section>
-
       {/* 3. Feature Highlights Grid */}
       <section className="ksit-features-section">
         <div className="ksit-section-header">
@@ -193,44 +170,6 @@ export default function LandingPage() {
             <p>
               Two-tier verification allows estate officers and college authorities to review AV equipment, attendee limits, and venue preparedness.
             </p>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. 4-Step Booking Workflow */}
-      <section className="ksit-workflow-section">
-        <div className="ksit-section-header">
-          <span className="ksit-section-pretitle">RESERVATION PROTOCOL</span>
-          <h2 className="ksit-section-title">How Venue Reservation Works</h2>
-          <div className="ksit-title-underline"></div>
-          <p className="ksit-section-subtitle">
-            A standardized 4-stage governance procedure aligned with KSIT campus administrative policies
-          </p>
-        </div>
-
-        <div className="ksit-workflow-steps">
-          <div className="ksit-step-card">
-            <div className="step-badge">STEP 01</div>
-            <h3>Select Venue</h3>
-            <p>Browse college auditoriums, seminar halls, and smart labs with verified seating capacity and AV gear.</p>
-          </div>
-
-          <div className="ksit-step-card">
-            <div className="step-badge">STEP 02</div>
-            <h3>Check Live Availability</h3>
-            <p>Test your target date and time window with our real-time availability checker to guarantee zero conflicts.</p>
-          </div>
-
-          <div className="ksit-step-card">
-            <div className="step-badge">STEP 03</div>
-            <h3>Submit Requisition</h3>
-            <p>Specify event title, purpose, hosting department/club, expected attendee volume, and technical requirements.</p>
-          </div>
-
-          <div className="ksit-step-card">
-            <div className="step-badge">STEP 04</div>
-            <h3>Institutional Approval</h3>
-            <p>Administration reviews and approves your requisition. Confirmed events automatically update the campus schedule.</p>
           </div>
         </div>
       </section>

@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
-import { 
-  Layers, 
-  Plus, 
-  Edit, 
-  Power, 
-  AlertCircle, 
-  X, 
+import {
+  Layers,
+  Plus,
+  Edit,
+  Power,
+  AlertCircle,
+  X,
   Search,
   Building2
 } from 'lucide-react';
@@ -118,8 +118,8 @@ export default function AdminDepartmentsPage() {
 
   const filteredDepts = departments.filter(d => {
     const q = searchQuery.toLowerCase();
-    return !q || 
-      d.name.toLowerCase().includes(q) || 
+    return !q ||
+      d.name.toLowerCase().includes(q) ||
       (d.code && d.code.toLowerCase().includes(q));
   });
 
@@ -183,7 +183,7 @@ export default function AdminDepartmentsPage() {
 
         <div style={{ position: 'relative', width: '280px' }}>
           <Search size={16} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
-          <input 
+          <input
             type="text"
             className="form-control"
             placeholder="Search catalog by name or code..."
@@ -248,7 +248,7 @@ export default function AdminDepartmentsPage() {
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
-                      <button 
+                      <button
                         className="btn btn-secondary btn-sm"
                         onClick={() => openEditModal(dept)}
                         title="Edit entry"
@@ -256,7 +256,7 @@ export default function AdminDepartmentsPage() {
                         <Edit size={14} />
                       </button>
 
-                      <button 
+                      <button
                         className={`btn btn-sm ${(dept.isActive ?? dept.active) ? 'btn-secondary' : 'btn-primary'}`}
                         onClick={() => handleToggleActive(dept)}
                         title={(dept.isActive ?? dept.active) ? "Deactivate" : "Activate"}
@@ -292,7 +292,7 @@ export default function AdminDepartmentsPage() {
               <div className="modal-body">
                 <div className="form-group">
                   <label className="form-label">Classification Type *</label>
-                  <select 
+                  <select
                     className="form-control"
                     value={type}
                     onChange={(e) => setType(e.target.value)}
@@ -308,7 +308,7 @@ export default function AdminDepartmentsPage() {
 
                 <div className="form-group">
                   <label className="form-label">Full Entity Name *</label>
-                  <input 
+                  <input
                     type="text"
                     className="form-control"
                     placeholder="e.g. Department of Computer Science & Engineering"
@@ -320,10 +320,10 @@ export default function AdminDepartmentsPage() {
 
                 <div className="form-group">
                   <label className="form-label">Short Code / Acronym (Optional)</label>
-                  <input 
+                  <input
                     type="text"
                     className="form-control"
-                    placeholder="e.g. CSE"
+
                     value={code}
                     onChange={(e) => setCode(e.target.value)}
                   />
@@ -331,16 +331,16 @@ export default function AdminDepartmentsPage() {
               </div>
 
               <div className="modal-footer">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   className="btn btn-secondary btn-sm"
                   onClick={() => setShowModal(false)}
                   disabled={modalLoading}
                 >
                   Cancel
                 </button>
-                <button 
-                  type="submit" 
+                <button
+                  type="submit"
                   className="btn btn-primary btn-sm"
                   disabled={modalLoading}
                 >

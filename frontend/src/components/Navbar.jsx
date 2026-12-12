@@ -2,15 +2,15 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import { 
-  Building2, 
-  Calendar, 
-  PlusCircle, 
-  Clock, 
-  ShieldCheck, 
-  User as UserIcon, 
-  LogOut, 
-  Layers, 
+import {
+  Building2,
+  Calendar,
+  PlusCircle,
+  Clock,
+  ShieldCheck,
+  User as UserIcon,
+  LogOut,
+  Layers,
   Archive,
   Phone,
   Bell,
@@ -39,7 +39,7 @@ export default function Navbar() {
         if (res.success && res.data) {
           setSystemInitialized(Boolean(res.data.hasAdmin ?? res.data.isInitialized));
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [isAuthenticated]);
 
@@ -50,7 +50,7 @@ export default function Navbar() {
         if (res.success && res.data) {
           setPendingCount(res.data.pendingRequests ?? res.data.pendingApprovals ?? 0);
         }
-      }).catch(() => {});
+      }).catch(() => { });
     }
   }, [isAdmin]);
 
@@ -70,12 +70,7 @@ export default function Navbar() {
       <div className="ksit-top-bar">
         <div className="ksit-header-container">
           <div className="ksit-top-inner">
-            <div className="ksit-codes">
-              <span className="code-label">College Code:</span>
-              <span className="code-item">CET: <strong>E091</strong></span>
-              <span className="code-separator">|</span>
-              <span className="code-item">COMED-K: <strong>E068</strong></span>
-            </div>
+
 
             <div className="ksit-news-ticker">
               <div className="ticker-label">
@@ -90,22 +85,12 @@ export default function Navbar() {
             </div>
 
             <div className="ksit-top-links">
-              <a 
-                href="https://easypay.axisbank.co.in/easyPay/makePayment?mid=MjYyODM%3D" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="top-pill-link"
-              >
-                Online Fee Payment
-              </a>
-              <a href="tel:+919900710055" className="top-phone-link" title="Contact KSIT Facilities">
-                <Phone size={12} />
-                <span>+91 9900710055</span>
-              </a>
-              <a 
-                href="https://www.ksit.ac.in/" 
-                target="_blank" 
-                rel="noopener noreferrer" 
+
+
+              <a
+                href="https://www.ksit.ac.in/"
+                target="_blank"
+                rel="noopener noreferrer"
                 className="top-portal-link"
                 title="Official College Website"
               >
@@ -153,19 +138,15 @@ export default function Navbar() {
 
             {/* Right Badges */}
             <div className="masthead-right">
-              <div className="masthead-portal-badge">
-                <span className="badge-title">FACILITY RESERVATION PORTAL</span>
-                <span className="badge-sub">Internal Campus Scheduling</span>
-              </div>
-              <img 
-                src={rightLogo} 
-                alt="AICTE VTU NBA NAAC Accredited" 
-                className="masthead-logo-accred" 
+              <img
+                src={rightLogo}
+                alt="AICTE VTU NBA NAAC Accredited"
+                className="masthead-logo-accred"
               />
-              <img 
-                src={anniversaryLogo} 
-                alt="25 Years of Excellence" 
-                className="masthead-logo-anniv" 
+              <img
+                src={anniversaryLogo}
+                alt="25 Years of Excellence"
+                className="masthead-logo-anniv"
               />
             </div>
           </div>
@@ -177,7 +158,7 @@ export default function Navbar() {
         <div className="ksit-header-container">
           <div className="ksit-nav-inner">
             {/* Mobile Menu Button */}
-            <button 
+            <button
               className="ksit-mobile-toggle"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle Navigation Menu"
@@ -195,33 +176,33 @@ export default function Navbar() {
             <div className={`ksit-nav-menu ${mobileMenuOpen ? 'mobile-open' : ''}`}>
               {!isAuthenticated ? (
                 <>
-                  <NavLink 
-                    to="/" 
-                    end 
+                  <NavLink
+                    to="/"
+                    end
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     Home
                   </NavLink>
-                  <NavLink 
-                    to="/venues" 
+                  <NavLink
+                    to="/venues"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     Browse Venues
                   </NavLink>
-                  <NavLink 
-                    to="/calendar" 
+                  <NavLink
+                    to="/calendar"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     <Calendar size={14} />
                     <span>Campus Schedule</span>
                   </NavLink>
-                  <a 
-                    href="https://www.ksit.ac.in/about.html" 
-                    target="_blank" 
-                    rel="noopener noreferrer" 
+                  <a
+                    href="https://www.ksit.ac.in/about.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="ksit-nav-item ksit-nav-external"
                     onClick={closeMobile}
                   >
@@ -231,25 +212,25 @@ export default function Navbar() {
                 </>
               ) : isAdmin ? (
                 <>
-                  <NavLink 
-                    to="/admin" 
-                    end 
+                  <NavLink
+                    to="/admin"
+                    end
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     <ShieldCheck size={14} />
                     <span>Overview</span>
                   </NavLink>
-                  <NavLink 
-                    to="/admin/venues" 
+                  <NavLink
+                    to="/admin/venues"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     <Building2 size={14} />
                     <span>Venue Catalog</span>
                   </NavLink>
-                  <NavLink 
-                    to="/admin/requests" 
+                  <NavLink
+                    to="/admin/requests"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
@@ -257,24 +238,24 @@ export default function Navbar() {
                     <span>Requisitions</span>
                     {pendingCount > 0 && <span className="nav-badge-count">{pendingCount}</span>}
                   </NavLink>
-                  <NavLink 
-                    to="/admin/calendar" 
+                  <NavLink
+                    to="/admin/calendar"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     <Calendar size={14} />
                     <span>Master Calendar</span>
                   </NavLink>
-                  <NavLink 
-                    to="/admin/departments" 
+                  <NavLink
+                    to="/admin/departments"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     <Layers size={14} />
                     <span>Depts & Cells</span>
                   </NavLink>
-                  <NavLink 
-                    to="/admin/history" 
+                  <NavLink
+                    to="/admin/history"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
@@ -284,31 +265,31 @@ export default function Navbar() {
                 </>
               ) : (
                 <>
-                  <NavLink 
-                    to="/dashboard" 
+                  <NavLink
+                    to="/dashboard"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     Faculty Dashboard
                   </NavLink>
-                  <NavLink 
-                    to="/book" 
+                  <NavLink
+                    to="/book"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     <PlusCircle size={14} />
                     <span>Reserve Facility</span>
                   </NavLink>
-                  <NavLink 
-                    to="/bookings" 
+                  <NavLink
+                    to="/bookings"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
                     <Clock size={14} />
                     <span>My Requisitions</span>
                   </NavLink>
-                  <NavLink 
-                    to="/calendar" 
+                  <NavLink
+                    to="/calendar"
                     onClick={closeMobile}
                     className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
                   >
@@ -324,23 +305,23 @@ export default function Navbar() {
               {!isAuthenticated ? (
                 <div className="auth-button-group">
                   {!systemInitialized && (
-                    <Link 
-                      to="/setup" 
+                    <Link
+                      to="/setup"
                       onClick={closeMobile}
                       className="ksit-btn ksit-btn-amber ksit-btn-sm"
                     >
                       Initialize Admin
                     </Link>
                   )}
-                  <Link 
-                    to="/login" 
+                  <Link
+                    to="/login"
                     onClick={closeMobile}
                     className="ksit-btn ksit-btn-outline-gold ksit-btn-sm"
                   >
                     Faculty Sign In
                   </Link>
-                  <Link 
-                    to="/register" 
+                  <Link
+                    to="/register"
                     onClick={closeMobile}
                     className="ksit-btn ksit-btn-gold ksit-btn-sm"
                   >
@@ -349,8 +330,8 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div className="user-profile-widget">
-                  <Link 
-                    to="/profile" 
+                  <Link
+                    to="/profile"
                     onClick={closeMobile}
                     className="ksit-user-pill"
                     title="Faculty Profile & Preferences"
@@ -366,9 +347,9 @@ export default function Navbar() {
                     </div>
                   </Link>
 
-                  <button 
-                    onClick={handleLogout} 
-                    className="ksit-logout-btn" 
+                  <button
+                    onClick={handleLogout}
+                    className="ksit-logout-btn"
                     title="Sign Out of KSIT Portal"
                     aria-label="Logout"
                   >

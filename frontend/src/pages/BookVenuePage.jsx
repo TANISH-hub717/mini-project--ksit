@@ -38,15 +38,16 @@ export default function BookVenuePage() {
   const [loadingInitial, setLoadingInitial] = useState(true);
 
   // Form Fields
-  const [venueId, setVenueId] = useState(initialVenueId ? String(initialVenueId) : '');
+  const [venueId, setVenueId] = useState('');
   const [departmentCellId, setDepartmentCellId] = useState('');
   const [title, setTitle] = useState('');
   const [purpose, setPurpose] = useState('');
-  const [eventDate, setEventDate] = useState(defaultDate);
-  const [startTime, setStartTime] = useState('10:00');
-  const [endTime, setEndTime] = useState('12:00');
-  const [attendees, setAttendees] = useState(50);
+  const [eventDate, setEventDate] = useState('');
+  const [startTime, setStartTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [attendees, setAttendees] = useState('');
   const [equipmentRequirements, setEquipmentRequirements] = useState('');
+
 
   // Modals & UI States
   const [showDeptModal, setShowDeptModal] = useState(false);
@@ -462,8 +463,7 @@ export default function BookVenuePage() {
               <input
                 type="text"
                 className="form-control"
-                placeholder="e.g. National Conference on Quantum Computing & Cyber Systems"
-                value={title}
+
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
@@ -474,8 +474,6 @@ export default function BookVenuePage() {
               <textarea
                 className="form-control"
                 rows="3"
-                placeholder="Target audience, guest speaker details, schedule overview..."
-                value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
               />
             </div>
@@ -504,7 +502,6 @@ export default function BookVenuePage() {
                 <input
                   type="text"
                   className="form-control"
-                  placeholder="e.g. 2 collar mics, projector, podium, audio recording"
                   value={equipmentRequirements}
                   onChange={(e) => setEquipmentRequirements(e.target.value)}
                 />
