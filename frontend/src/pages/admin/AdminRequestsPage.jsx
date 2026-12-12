@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
+import EventManagementModal from '../../components/EventManagementModal';
+import EventTimelineModal from '../../components/EventTimelineModal';
 import { 
   Clock, 
   CheckCircle, 
@@ -10,7 +12,9 @@ import {
   User as UserIcon, 
   AlertCircle, 
   X,
-  Search
+  Search,
+  SlidersHorizontal,
+  History
 } from 'lucide-react';
 
 export default function AdminRequestsPage() {
@@ -20,6 +24,8 @@ export default function AdminRequestsPage() {
   const [success, setSuccess] = useState('');
   const [statusFilter, setStatusFilter] = useState('PENDING'); // 'PENDING' | 'ALL'
   const [searchQuery, setSearchQuery] = useState('');
+  const [managedBooking, setManagedBooking] = useState(null);
+  const [timelineBooking, setTimelineBooking] = useState(null);
 
   // Reject modal
   const [bookingToReject, setBookingToReject] = useState(null);
@@ -203,29 +209,47 @@ export default function AdminRequestsPage() {
                   </span>
                 </div>
 
-                {booking.status === 'PENDING' && (
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button 
-                      className="btn btn-outline-danger btn-sm"
-                      onClick={() => {
-                        setBookingToReject(booking);
-                        setRejectionReason('');
-                      }}
-                      disabled={actionLoading}
-                    >
-                      <XCircle size={15} />
-                      <span>Reject</span>
-                    </button>
-                    <button 
-                      className="btn btn-primary btn-sm"
-                      onClick={() => handleApprove(booking.id, booking.title)}
-                      disabled={actionLoading}
-                    >
-                      <CheckCircle size={15} />
-                      <span>Approve Request</span>
-                    </button>
-                  </div>
-                )}
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setTimelineBooking(booking)}
+                  >
+                    <History size={14} />
+                    <span>History</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setManagedBooking(booking)}
+                  >
+                    <SlidersHorizontal size={14} />
+                    <span>Manage Event</span>
+                  </button>
+                  {booking.status === 'PENDING' && (
+                    <>
+                      <button 
+                        className="btn btn-outline-danger btn-sm"
+                        onClick={() => {
+                          setBookingToReject(booking);
+                          setRejectionReason('');
+                        }}
+                        disabled={actionLoading}
+                      >
+                        <XCircle size={15} />
+                        <span>Reject</span>
+                      </button>
+                      <button 
+                        className="btn btn-primary btn-sm"
+                        onClick={() => handleApprove(booking.id, booking.title)}
+                        disabled={actionLoading}
+                      >
+                        <CheckCircle size={15} />
+                        <span>Approve Request</span>
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -350,6 +374,20 @@ export default function AdminRequestsPage() {
           </div>
         </div>
       )}
+
+      <EventManagementModal
+        isOpen={Boolean(managedBooking)}
+        booking={managedBooking}
+        mode="admin"
+        onClose={() => setManagedBooking(null)}
+        onUpdated={() => loadRequests()}
+      />
+
+      <EventTimelineModal
+        isOpen={Boolean(timelineBooking)}
+        booking={timelineBooking}
+        onClose={() => setTimelineBooking(null)}
+      />
     </div>
   );
 }

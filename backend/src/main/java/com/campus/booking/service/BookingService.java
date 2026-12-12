@@ -10,6 +10,7 @@ import com.campus.booking.exception.BookingConflictException;
 import com.campus.booking.exception.ResourceNotFoundException;
 import com.campus.booking.repository.BookingRepository;
 import com.campus.booking.repository.DepartmentCellRepository;
+import com.campus.booking.repository.EventChangeRequestRepository;
 import com.campus.booking.repository.UserRepository;
 import com.campus.booking.repository.VenueRepository;
 import org.springframework.security.access.AccessDeniedException;
@@ -33,6 +34,9 @@ public class BookingService {
     private final DepartmentCellRepository departmentCellRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final EventHistoryService eventHistoryService;
+    private final NotificationService notificationService;
+    private final EventChangeRequestRepository changeRequestRepository;
 
     private static final List<BookingStatus> BLOCKING_STATUSES =
             Arrays.asList(BookingStatus.PENDING, BookingStatus.APPROVED);
@@ -41,12 +45,18 @@ public class BookingService {
                           VenueRepository venueRepository,
                           DepartmentCellRepository departmentCellRepository,
                           UserRepository userRepository,
-                          EmailService emailService) {
+                          EmailService emailService,
+                          EventHistoryService eventHistoryService,
+                          NotificationService notificationService,
+                          EventChangeRequestRepository changeRequestRepository) {
         this.bookingRepository = bookingRepository;
         this.venueRepository = venueRepository;
         this.departmentCellRepository = departmentCellRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.eventHistoryService = eventHistoryService;
+        this.notificationService = notificationService;
+        this.changeRequestRepository = changeRequestRepository;
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
@@ -131,17 +141,32 @@ public class BookingService {
 
         Booking saved = bookingRepository.save(booking);
 
+        eventHistoryService.record(
+                saved,
+                "BOOKING_SUBMITTED",
+                null,
+                saved.getVenue().getName() + " on " + saved.getEventDate() + " (" + saved.getStartTime() + " - " + saved.getEndTime() + ")",
+                currentUser,
+                "Booking request submitted"
+        );
+        notificationService.notifyAdmins(
+                saved,
+                "New Booking Request: " + saved.getTitle(),
+                currentUser.getFullName() + " submitted a booking request (" + saved.getBookingReference() + ") for " + saved.getVenue().getName() + ".",
+                "BOOKING_SUBMITTED"
+        );
+
         // Notify receptionist asynchronously/safely via EmailService
         emailService.sendNewBookingNotificationToReceptionist(saved);
 
-        return BookingResponse.fromEntity(saved);
+        return enrichResponse(saved);
     }
 
     @Transactional(readOnly = true)
     public List<BookingResponse> getMyBookings(User currentUser) {
         return bookingRepository.findByUserIdOrderByEventDateDescStartTimeDesc(currentUser.getId())
                 .stream()
-                .map(BookingResponse::fromEntity)
+                .map(this::enrichResponse)
                 .collect(Collectors.toList());
     }
 
@@ -167,7 +192,7 @@ public class BookingService {
     public List<BookingResponse> getAllBookingsAdmin() {
         return bookingRepository.findAllByOrderByEventDateDescStartTimeDesc()
                 .stream()
-                .map(BookingResponse::fromEntity)
+                .map(this::enrichResponse)
                 .collect(Collectors.toList());
     }
 
@@ -180,12 +205,17 @@ public class BookingService {
             throw new AccessDeniedException("You do not have permission to view this booking");
         }
 
-        return BookingResponse.fromEntity(booking);
+        return enrichResponse(booking);
     }
 
     @Transactional
     public BookingResponse cancelBooking(Long id, User currentUser, boolean isAdmin) {
-        Booking booking = bookingRepository.findById(id)
+        return cancelBooking(id, currentUser, isAdmin, null);
+    }
+
+    @Transactional
+    public BookingResponse cancelBooking(Long id, User currentUser, boolean isAdmin, String reason) {
+        Booking booking = bookingRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with ID: " + id));
 
         if (!isAdmin && !booking.getUser().getId().equals(currentUser.getId())) {
@@ -198,10 +228,47 @@ public class BookingService {
         if (booking.getStatus() == BookingStatus.REJECTED) {
             throw new BadRequestException("Cannot cancel a rejected booking request");
         }
+        if (!isAdmin && booking.getStatus() == BookingStatus.APPROVED) {
+            throw new BadRequestException("Approved events must be cancelled through a cancellation request");
+        }
 
+        String previousStatus = booking.getStatus().name();
         booking.setStatus(BookingStatus.CANCELLED);
         Booking updated = bookingRepository.save(booking);
-        return BookingResponse.fromEntity(updated);
+
+        String cancelReason = (reason != null && !reason.trim().isBlank())
+                ? reason.trim()
+                : (isAdmin ? "Cancelled by administrator" : "Cancelled by organiser");
+
+        List<EventChangeRequest> pendingRequests = changeRequestRepository.findByBookingIdAndStatus(booking.getId(), ChangeRequestStatus.PENDING);
+        for (EventChangeRequest cr : pendingRequests) {
+            cr.setStatus(ChangeRequestStatus.CANCELLED);
+            cr.setReviewedBy(currentUser);
+            cr.setReviewRemarks("Automatically closed because the event was cancelled");
+            cr.setReviewedAt(java.time.LocalDateTime.now());
+            changeRequestRepository.save(cr);
+        }
+
+        eventHistoryService.record(
+                updated,
+                "EVENT_CANCELLED",
+                "Status: " + previousStatus,
+                "Status: CANCELLED",
+                currentUser,
+                cancelReason
+        );
+
+        if (isAdmin && !booking.getUser().getId().equals(currentUser.getId())) {
+            notificationService.notifyUser(
+                    booking.getUser(),
+                    updated,
+                    "Event Cancelled by Administrator",
+                    "Your event \"" + updated.getTitle() + "\" (" + updated.getBookingReference() + ") was cancelled by an administrator. Reason: " + cancelReason,
+                    "EVENT_CANCELLED"
+            );
+        }
+
+        return enrichResponse(updated);
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
@@ -241,10 +308,39 @@ public class BookingService {
 
         Booking updated = bookingRepository.save(booking);
 
+        String action = req.getStatus() == BookingStatus.APPROVED ? "BOOKING_APPROVED" : "BOOKING_REJECTED";
+        eventHistoryService.record(
+                updated,
+                action,
+                "Status: PENDING",
+                "Status: " + req.getStatus().name(),
+                adminUser,
+                req.getStatus() == BookingStatus.REJECTED ? updated.getRejectionReason() : "Approved by administrator"
+        );
+        notificationService.notifyUser(
+                updated.getUser(),
+                updated,
+                req.getStatus() == BookingStatus.APPROVED ? "Booking Approved: " + updated.getTitle() : "Booking Rejected: " + updated.getTitle(),
+                req.getStatus() == BookingStatus.APPROVED
+                        ? "Your booking \"" + updated.getTitle() + "\" (" + updated.getBookingReference() + ") has been approved."
+                        : "Your booking \"" + updated.getTitle() + "\" (" + updated.getBookingReference() + ") was rejected. Reason: " + updated.getRejectionReason(),
+                action
+        );
+
         // Notify faculty member of administration decision
         emailService.sendBookingDecisionToFaculty(updated, req.getStatus().name(), req.getRejectionReason());
 
-        return BookingResponse.fromEntity(updated);
+        return enrichResponse(updated);
+    }
+
+    private BookingResponse enrichResponse(Booking b) {
+        BookingResponse res = BookingResponse.fromEntity(b);
+        List<EventChangeRequest> pending = changeRequestRepository.findByBookingIdAndStatus(b.getId(), ChangeRequestStatus.PENDING);
+        res.setHasPendingChangeRequest(!pending.isEmpty());
+        if (!pending.isEmpty()) {
+            res.setPendingRequestType(pending.get(0).getRequestType().name());
+        }
+        return res;
     }
 
     @Transactional(readOnly = true)

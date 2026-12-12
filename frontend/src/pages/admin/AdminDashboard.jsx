@@ -147,6 +147,9 @@ export default function AdminDashboard() {
         </div>
 
         <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <Link to="/admin/change-requests" className="btn btn-secondary btn-sm">
+            <span>Event Change Requests</span>
+          </Link>
           <Link to="/admin/venues" className="btn btn-primary btn-sm">
             <Building2 size={15} />
             <span>Manage Venues</span>

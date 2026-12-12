@@ -50,6 +50,8 @@ public class BookingResponse {
     private String approvedByName;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private Boolean hasPendingChangeRequest;
+    private String pendingRequestType;
 
     public BookingResponse() {
     }
@@ -102,6 +104,22 @@ public class BookingResponse {
         res.setCreatedAt(b.getCreatedAt());
         res.setUpdatedAt(b.getUpdatedAt());
         return res;
+    }
+
+    public Boolean getHasPendingChangeRequest() {
+        return hasPendingChangeRequest;
+    }
+
+    public void setHasPendingChangeRequest(Boolean hasPendingChangeRequest) {
+        this.hasPendingChangeRequest = hasPendingChangeRequest;
+    }
+
+    public String getPendingRequestType() {
+        return pendingRequestType;
+    }
+
+    public void setPendingRequestType(String pendingRequestType) {
+        this.pendingRequestType = pendingRequestType;
     }
 
     public Long getId() {

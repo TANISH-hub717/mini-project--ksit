@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import ConfirmationDialog from '../components/ConfirmationDialog';
+import EventManagementModal from '../components/EventManagementModal';
+import EventTimelineModal from '../components/EventTimelineModal';
 import { 
   Building2, 
   Calendar, 
@@ -9,16 +11,21 @@ import {
   Users, 
   XCircle, 
   AlertCircle, 
-  PlusCircle
+  PlusCircle,
+  SlidersHorizontal,
+  History
 } from 'lucide-react';
 
 export default function MyBookingsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('ALL'); // 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
   const [bookingToCancel, setBookingToCancel] = useState(null);
   const [cancelling, setCancelling] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [managedBooking, setManagedBooking] = useState(null);
+  const [timelineBooking, setTimelineBooking] = useState(null);
 
   const loadBookings = useCallback(async () => {
     setActionError('');
@@ -37,6 +44,17 @@ export default function MyBookingsPage() {
   useEffect(() => {
     loadBookings();
   }, [loadBookings]);
+
+  useEffect(() => {
+    const targetId = searchParams.get('bookingId');
+    if (targetId && bookings.length > 0) {
+      const found = bookings.find((b) => String(b.id) === targetId);
+      if (found) {
+        setManagedBooking(found);
+        setSearchParams({}, { replace: true });
+      }
+    }
+  }, [searchParams, bookings, setSearchParams]);
 
   const handleConfirmCancel = async () => {
     if (!bookingToCancel) return;
@@ -169,20 +187,41 @@ export default function MyBookingsPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <span className="booking-ref">{booking.bookingReference}</span>
                   {getStatusBadge(booking.status)}
+                  {booking.hasPendingChangeRequest && (
+                    <span className="status-badge pending">Change Pending</span>
+                  )}
                   <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
                     Created on {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'N/A'}
                   </span>
                 </div>
 
-                {(booking.status === 'PENDING' || booking.status === 'APPROVED') && (
-                  <button 
-                    className="btn btn-outline-danger btn-sm"
-                    onClick={() => setBookingToCancel(booking)}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setTimelineBooking(booking)}
                   >
-                    <XCircle size={14} />
-                    <span>Cancel Reservation</span>
+                    <History size={14} />
+                    <span>History</span>
                   </button>
-                )}
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => setManagedBooking(booking)}
+                  >
+                    <SlidersHorizontal size={14} />
+                    <span>Manage Event</span>
+                  </button>
+                  {booking.status === 'PENDING' && (
+                    <button 
+                      className="btn btn-outline-danger btn-sm"
+                      onClick={() => setBookingToCancel(booking)}
+                    >
+                      <XCircle size={14} />
+                      <span>Cancel Request</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -264,6 +303,20 @@ export default function MyBookingsPage() {
         loading={cancelling}
         onConfirm={handleConfirmCancel}
         onCancel={() => setBookingToCancel(null)}
+      />
+
+      <EventManagementModal
+        isOpen={Boolean(managedBooking)}
+        booking={managedBooking}
+        mode="faculty"
+        onClose={() => setManagedBooking(null)}
+        onUpdated={() => loadBookings()}
+      />
+
+      <EventTimelineModal
+        isOpen={Boolean(timelineBooking)}
+        booking={timelineBooking}
+        onClose={() => setTimelineBooking(null)}
       />
     </div>
   );

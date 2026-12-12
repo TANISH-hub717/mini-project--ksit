@@ -17,6 +17,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     boolean existsByStaffIdIgnoreCase(String staffId);
     long countByRole(String role);
     List<User> findByRoleOrderByCreatedAtDesc(String role);
+    List<User> findByRoleAndIsActiveTrue(String role);
 
     @Query("SELECT u FROM User u WHERE u.role = 'ROLE_FACULTY' AND (" +
            ":query IS NULL OR :query = '' OR " +

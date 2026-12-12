@@ -45,9 +45,11 @@ public class AdminController {
     @PutMapping("/bookings/{id}/cancel")
     public ResponseEntity<ApiResponse<BookingResponse>> adminCancelBooking(
             @PathVariable Long id,
+            @RequestBody(required = false) com.campus.booking.dto.AdminCancelRequest request,
             @AuthenticationPrincipal UserPrincipal principal) {
 
-        BookingResponse response = bookingService.cancelBooking(id, principal.getUser(), true);
+        String reason = request != null ? request.getReason() : null;
+        BookingResponse response = bookingService.cancelBooking(id, principal.getUser(), true, reason);
         return ResponseEntity.ok(ApiResponse.ok("Booking cancelled by administrator", response));
     }
 

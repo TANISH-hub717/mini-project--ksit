@@ -1,13 +1,18 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import EventManagementModal from '../components/EventManagementModal';
+import EventTimelineModal from '../components/EventTimelineModal';
 import { 
   Building2, 
   Calendar, 
   Clock, 
   CheckCircle, 
-  PlusCircle 
+  PlusCircle,
+  SlidersHorizontal,
+  History,
+  Users
 } from 'lucide-react';
 
 export default function FacultyDashboard() {
@@ -15,8 +20,11 @@ export default function FacultyDashboard() {
 
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [managedBooking, setManagedBooking] = useState(null);
+  const [timelineBooking, setTimelineBooking] = useState(null);
 
-  useEffect(() => {
+  const loadBookings = useCallback(() => {
+    setLoading(true);
     api.getMyBookings().then(res => {
       if (res.success && res.data) {
         setBookings(res.data);
@@ -27,6 +35,10 @@ export default function FacultyDashboard() {
       setLoading(false);
     });
   }, []);
+
+  useEffect(() => {
+    loadBookings();
+  }, [loadBookings]);
 
   // Compute metrics
   const pendingCount = bookings.filter(b => b.status === 'PENDING').length;
@@ -201,6 +213,102 @@ export default function FacultyDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Dedicated My Events Lifecycle Section */}
+      <div className="dashboard-panel" style={{ marginTop: '1.75rem' }}>
+        <div className="panel-header">
+          <div>
+            <h3>My Events</h3>
+            <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>
+              Edit event details, request postponement or venue changes, request cancellation, or view activity history.
+            </p>
+          </div>
+          <Link to="/bookings" className="panel-link">View all in My Requisitions</Link>
+        </div>
+
+        <div className="panel-body">
+          {loading ? (
+            <p style={{ color: 'var(--color-text-muted)' }}>Loading your events...</p>
+          ) : bookings.length === 0 ? (
+            <div className="panel-empty">
+              <Calendar size={32} style={{ color: 'var(--color-text-muted)', marginBottom: '0.5rem' }} />
+              <p>You have not created any events yet.</p>
+              <Link to="/book" className="btn btn-primary btn-sm" style={{ marginTop: '0.5rem' }}>
+                Book a Venue
+              </Link>
+            </div>
+          ) : (
+            <div className="my-events-grid">
+              {bookings.map((ev) => {
+                const isPastCompleted = ev.status === 'APPROVED' && new Date(`${ev.eventDate}T${ev.endTime}`) < new Date();
+                return (
+                  <div key={ev.id} className="my-event-card">
+                    <div className="my-event-card-top">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                        {isPastCompleted ? (
+                          <span className="status-badge confirmed">Completed</span>
+                        ) : (
+                          getStatusBadge(ev.status)
+                        )}
+                        {ev.hasPendingChangeRequest && (
+                          <span className="status-badge pending">Change Pending</span>
+                        )}
+                      </div>
+                      <span className="booking-ref" style={{ fontSize: '0.74rem' }}>{ev.bookingReference}</span>
+                    </div>
+
+                    <h4 className="my-event-title">{ev.title}</h4>
+                    <div className="my-event-type">{ev.purpose || ev.departmentName || 'Campus Event'}</div>
+
+                    <div className="my-event-meta">
+                      <div><Building2 size={13} /> {ev.venueName}</div>
+                      <div><Calendar size={13} /> {ev.eventDate} ({ev.startTime?.substring(0, 5)} – {ev.endTime?.substring(0, 5)})</div>
+                      <div><Users size={13} /> {ev.attendees} attendees</div>
+                    </div>
+
+                    <div className="my-event-footer">
+                      <span className="my-event-updated">
+                        Updated: {new Date(ev.updatedAt || ev.createdAt).toLocaleDateString()}
+                      </span>
+                      <div style={{ display: 'flex', gap: '0.45rem' }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setTimelineBooking(ev)}
+                          title="View Event History"
+                        >
+                          <History size={13} /> History
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => setManagedBooking(ev)}
+                        >
+                          <SlidersHorizontal size={13} /> Manage Event
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <EventManagementModal
+        isOpen={Boolean(managedBooking)}
+        booking={managedBooking}
+        mode="faculty"
+        onClose={() => setManagedBooking(null)}
+        onUpdated={() => loadBookings()}
+      />
+
+      <EventTimelineModal
+        isOpen={Boolean(timelineBooking)}
+        booking={timelineBooking}
+        onClose={() => setTimelineBooking(null)}
+      />
     </div>
   );
 }

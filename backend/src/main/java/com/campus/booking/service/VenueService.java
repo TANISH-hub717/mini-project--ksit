@@ -181,19 +181,30 @@ public class VenueService {
         }
 
         // Count overlapping bookings with PENDING or APPROVED status
-        long overlaps = bookingRepository.countOverlappingBookings(
-                venue.getId(),
-                req.getEventDate(),
-                req.getStartTime(),
-                req.getEndTime(),
-                ACTIVE_BOOKING_STATUSES
-        );
+        long overlaps = req.getExcludeBookingId() != null
+                ? bookingRepository.countOverlappingBookingsExcluding(
+                        venue.getId(),
+                        req.getEventDate(),
+                        req.getStartTime(),
+                        req.getEndTime(),
+                        ACTIVE_BOOKING_STATUSES,
+                        req.getExcludeBookingId()
+                )
+                : bookingRepository.countOverlappingBookings(
+                        venue.getId(),
+                        req.getEventDate(),
+                        req.getStartTime(),
+                        req.getEndTime(),
+                        ACTIVE_BOOKING_STATUSES
+                );
 
         List<Booking> dayBookings = bookingRepository.findByVenueIdAndEventDateAndStatusIn(
                 venue.getId(),
                 req.getEventDate(),
                 ACTIVE_BOOKING_STATUSES
-        );
+        ).stream()
+                .filter(b -> req.getExcludeBookingId() == null || !b.getId().equals(req.getExcludeBookingId()))
+                .collect(Collectors.toList());
 
         List<AvailabilityResponse.BookedSlotDto> bookedSlots = dayBookings.stream()
                 .map(b -> new AvailabilityResponse.BookedSlotDto(

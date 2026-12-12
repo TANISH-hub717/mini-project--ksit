@@ -143,6 +143,27 @@ export const api = {
   cancelBooking: (id) => request(`/bookings/${id}/cancel`, {
     method: 'PUT'
   }),
+  updateBookingDetails: (id, details) => request(`/bookings/${id}/details`, {
+    method: 'PUT',
+    body: JSON.stringify(details)
+  }),
+  submitChangeRequest: (id, payload) => request(`/bookings/${id}/change-requests`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  getBookingChangeRequests: (id) => request(`/bookings/${id}/change-requests`),
+  getMyChangeRequests: () => request('/bookings/change-requests/my'),
+  getEventHistory: (id) => request(`/bookings/${id}/history`),
+
+  // Notifications
+  getNotifications: () => request('/notifications'),
+  getUnreadNotificationCount: () => request('/notifications/unread-count'),
+  markNotificationAsRead: (id) => request(`/notifications/${id}/read`, {
+    method: 'PUT'
+  }),
+  markAllNotificationsAsRead: () => request('/notifications/read-all', {
+    method: 'PUT'
+  }),
 
   // Administrator Oversight & Reporting
   getAdminBookings: () => request('/admin/bookings'),
@@ -150,8 +171,21 @@ export const api = {
     method: 'PUT',
     body: JSON.stringify({ status, rejectionReason })
   }),
-  adminCancelBooking: (id) => request(`/admin/bookings/${id}/cancel`, {
-    method: 'PUT'
+  adminCancelBooking: (id, reason = null) => request(`/admin/bookings/${id}/cancel`, {
+    method: 'PUT',
+    body: reason ? JSON.stringify({ reason }) : undefined
+  }),
+  getAdminChangeRequests: (status = null) => {
+    const q = status ? `?status=${encodeURIComponent(status)}` : '';
+    return request(`/admin/change-requests${q}`);
+  },
+  reviewChangeRequest: (requestId, status, reviewRemarks = null) => request(`/admin/change-requests/${requestId}/review`, {
+    method: 'PUT',
+    body: JSON.stringify({ status, reviewRemarks })
+  }),
+  adminDirectManageBooking: (id, payload) => request(`/admin/bookings/${id}/direct-manage`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
   }),
   getAdminStats: () => request('/admin/dashboard/stats'),
   getFacultyList: (query = '') => request(`/admin/faculty${query ? `?query=${encodeURIComponent(query)}` : ''}`),

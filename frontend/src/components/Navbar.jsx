@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
+import NotificationBell from './NotificationBell';
 import {
   Building2,
   Calendar,
@@ -14,6 +15,7 @@ import {
   Archive,
   Phone,
   Bell,
+  GitPullRequest,
   MapPin,
   Menu,
   X,
@@ -262,6 +264,14 @@ export default function Navbar() {
                     <Archive size={14} />
                     <span>Audit Log</span>
                   </NavLink>
+                  <NavLink
+                    to="/admin/change-requests"
+                    onClick={closeMobile}
+                    className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
+                  >
+                    <GitPullRequest size={14} />
+                    <span>Change Requests</span>
+                  </NavLink>
                 </>
               ) : (
                 <>
@@ -330,6 +340,7 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div className="user-profile-widget">
+                  <NotificationBell onNavigate={closeMobile} />
                   <Link
                     to="/profile"
                     onClick={closeMobile}

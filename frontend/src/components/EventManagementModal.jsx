@@ -1,0 +1,680 @@
+import React, { useEffect, useState } from 'react';
+import { api } from '../services/api';
+import { EventTimelineList } from './EventTimelineModal';
+import ConfirmationDialog from './ConfirmationDialog';
+import {
+  X, Edit3, CalendarClock, Building2, XCircle, History,
+  CheckCircle2, AlertCircle, ShieldAlert, Send
+} from 'lucide-react';
+
+function getTodayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function isCompletedBooking(b) {
+  if (!b || b.status !== 'APPROVED') return false;
+  const endDt = new Date(`${b.eventDate}T${b.endTime}`);
+  return endDt < new Date();
+}
+
+export default function EventManagementModal({
+  isOpen,
+  booking,
+  mode = 'faculty', // 'faculty' | 'admin'
+  initialTab = 'details',
+  onClose,
+  onUpdated
+}) {
+  const [activeTab, setActiveTab] = useState(initialTab);
+  const [venues, setVenues] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  // Non-resource direct edit state (Faculty)
+  const [title, setTitle] = useState('');
+  const [purpose, setPurpose] = useState('');
+  const [equipment, setEquipment] = useState('');
+  const [setup, setSetup] = useState('');
+  const [remarks, setRemarks] = useState('');
+
+  // Change request state (Faculty)
+  const [proposedVenueId, setProposedVenueId] = useState('');
+  const [proposedDate, setProposedDate] = useState('');
+  const [proposedStart, setProposedStart] = useState('');
+  const [proposedEnd, setProposedEnd] = useState('');
+  const [proposedAttendees, setProposedAttendees] = useState('');
+  const [changeReason, setChangeReason] = useState('');
+  const [changeRemarks, setChangeRemarks] = useState('');
+  const [availability, setAvailability] = useState(null);
+  const [checkingAvail, setCheckingAvail] = useState(false);
+
+  // Admin direct management state
+  const [adminReason, setAdminReason] = useState('');
+  const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState('');
+
+  useEffect(() => {
+    if (!isOpen || !booking) return;
+    setActiveTab(mode === 'admin' ? (initialTab === 'history' ? 'history' : 'adminManage') : initialTab);
+    setError('');
+    setSuccess('');
+    setAvailability(null);
+
+    setTitle(booking.title || '');
+    setPurpose(booking.purpose || '');
+    setEquipment(booking.equipmentRequirements || '');
+    setSetup(booking.setupRequirements || '');
+    setRemarks(booking.additionalRemarks || '');
+
+    setProposedVenueId(String(booking.venueId || ''));
+    setProposedDate(booking.eventDate || '');
+    setProposedStart((booking.startTime || '').slice(0, 5));
+    setProposedEnd((booking.endTime || '').slice(0, 5));
+    setProposedAttendees(String(booking.attendees || ''));
+    setChangeReason('');
+    setChangeRemarks('');
+    setAdminReason('');
+    setCancelReason('');
+
+    Promise.all([
+      api.getVenues().catch(() => ({ data: [] })),
+      api.getBookingChangeRequests(booking.id).catch(() => ({ data: [] }))
+    ]).then(([vRes, crRes]) => {
+      setVenues(vRes.data || []);
+      setRequests(crRes.data || []);
+    });
+  }, [isOpen, booking, mode, initialTab]);
+
+  if (!isOpen || !booking) return null;
+
+  const isCompleted = isCompletedBooking(booking);
+  const isClosed = booking.status === 'CANCELLED' || booking.status === 'REJECTED';
+  const canRequestChanges = mode === 'faculty' && booking.status === 'APPROVED' && !isCompleted;
+  const canDirectEditFaculty = mode === 'faculty' && !isClosed && !isCompleted;
+
+  const handleCheckAvailability = async () => {
+    setError('');
+    setAvailability(null);
+    if (!proposedVenueId || !proposedDate || !proposedStart || !proposedEnd) {
+      setError('Please select venue, date, start time, and end time to check availability.');
+      return;
+    }
+    try {
+      setCheckingAvail(true);
+      const res = await api.checkAvailability({
+        venueId: Number(proposedVenueId),
+        eventDate: proposedDate,
+        startTime: proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart,
+        endTime: proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd,
+        excludeBookingId: booking.id
+      });
+      setAvailability(res.data);
+    } catch (err) {
+      setError(err.message || 'Failed to check slot availability.');
+    } finally {
+      setCheckingAvail(false);
+    }
+  };
+
+  const handleFacultyDirectSave = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    try {
+      setSubmitting(true);
+      const res = await api.updateBookingDetails(booking.id, {
+        title,
+        purpose,
+        equipmentRequirements: equipment,
+        setupRequirements: setup,
+        additionalRemarks: remarks
+      });
+      setSuccess('Event details updated successfully.');
+      if (onUpdated) onUpdated(res.data);
+    } catch (err) {
+      setError(err.message || 'Failed to update event details.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleSubmitChangeRequest = async (requestType) => {
+    setError('');
+    setSuccess('');
+    if (!changeReason.trim()) {
+      setError('Please provide a clear reason for this request.');
+      return;
+    }
+    try {
+      setSubmitting(true);
+      const payload = {
+        requestType,
+        reason: changeReason.trim(),
+        remarks: changeRemarks.trim() || null
+      };
+      if (requestType !== 'CANCELLATION') {
+        payload.proposedVenueId = Number(proposedVenueId);
+        payload.proposedEventDate = proposedDate;
+        payload.proposedStartTime = proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart;
+        payload.proposedEndTime = proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd;
+        payload.proposedAttendees = Number(proposedAttendees);
+      }
+      await api.submitChangeRequest(booking.id, payload);
+      setSuccess('Change request submitted to Administration. Original booking remains active until approved.');
+      setChangeReason('');
+      setChangeRemarks('');
+      const crRes = await api.getBookingChangeRequests(booking.id);
+      setRequests(crRes.data || []);
+      if (onUpdated) onUpdated();
+    } catch (err) {
+      setError(err.message || 'Failed to submit change request.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAdminDirectSave = async () => {
+    setConfirmSaveOpen(false);
+    setError('');
+    setSuccess('');
+    try {
+      setSubmitting(true);
+      const res = await api.adminDirectManageBooking(booking.id, {
+        title,
+        purpose,
+        venueId: Number(proposedVenueId),
+        eventDate: proposedDate,
+        startTime: proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart,
+        endTime: proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd,
+        attendees: Number(proposedAttendees),
+        equipmentRequirements: equipment,
+        setupRequirements: setup,
+        additionalRemarks: remarks,
+        reason: adminReason.trim()
+      });
+      setSuccess('Event updated directly and faculty organiser notified.');
+      setAdminReason('');
+      if (onUpdated) onUpdated(res.data);
+    } catch (err) {
+      setError(err.message || 'Failed to update event.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleAdminCancelEvent = async () => {
+    setConfirmCancelOpen(false);
+    setError('');
+    setSuccess('');
+    try {
+      setSubmitting(true);
+      const res = await api.adminCancelBooking(booking.id, cancelReason.trim());
+      setSuccess('Event cancelled and faculty organiser notified.');
+      if (onUpdated) onUpdated(res.data);
+    } catch (err) {
+      setError(err.message || 'Failed to cancel event.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal-dialog" style={{ maxWidth: '780px' }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <div>
+            <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              {mode === 'admin' ? 'Admin Event Management' : 'Manage Event'}
+              <span className={`status-badge status-${booking.status?.toLowerCase()}`}>{booking.status}</span>
+            </h3>
+            <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
+              {booking.bookingReference} &bull; {booking.venueName} &bull; {booking.eventDate} ({booking.startTime?.slice(0, 5)} – {booking.endTime?.slice(0, 5)})
+            </div>
+          </div>
+          <button type="button" className="btn-close" onClick={onClose} aria-label="Close">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="modal-body" style={{ maxHeight: '75vh', overflowY: 'auto' }}>
+          {/* Navigation Tabs */}
+          <div className="lifecycle-tabs">
+            {mode === 'faculty' && (
+              <>
+                {canDirectEditFaculty && (
+                  <button
+                    type="button"
+                    className={`lifecycle-tab ${activeTab === 'details' ? 'active' : ''}`}
+                    onClick={() => { setActiveTab('details'); setError(''); setSuccess(''); }}
+                  >
+                    <Edit3 size={14} /> Edit Details
+                  </button>
+                )}
+                {canRequestChanges && (
+                  <>
+                    <button
+                      type="button"
+                      className={`lifecycle-tab ${activeTab === 'postpone' ? 'active' : ''}`}
+                      onClick={() => { setActiveTab('postpone'); setError(''); setSuccess(''); setAvailability(null); }}
+                    >
+                      <CalendarClock size={14} /> Postpone / Reschedule
+                    </button>
+                    <button
+                      type="button"
+                      className={`lifecycle-tab ${activeTab === 'venue' ? 'active' : ''}`}
+                      onClick={() => { setActiveTab('venue'); setError(''); setSuccess(''); setAvailability(null); }}
+                    >
+                      <Building2 size={14} /> Change Venue
+                    </button>
+                    <button
+                      type="button"
+                      className={`lifecycle-tab ${activeTab === 'cancel' ? 'active' : ''}`}
+                      onClick={() => { setActiveTab('cancel'); setError(''); setSuccess(''); }}
+                    >
+                      <XCircle size={14} /> Request Cancellation
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  className={`lifecycle-tab ${activeTab === 'history' ? 'active' : ''}`}
+                  onClick={() => { setActiveTab('history'); setError(''); setSuccess(''); }}
+                >
+                  <History size={14} /> Requests &amp; History ({requests.length})
+                </button>
+              </>
+            )}
+
+            {mode === 'admin' && (
+              <>
+                {!isClosed && (
+                  <button
+                    type="button"
+                    className={`lifecycle-tab ${activeTab === 'adminManage' ? 'active' : ''}`}
+                    onClick={() => { setActiveTab('adminManage'); setError(''); setSuccess(''); }}
+                  >
+                    <ShieldAlert size={14} /> Direct Modify / Postpone
+                  </button>
+                )}
+                {!isClosed && (
+                  <button
+                    type="button"
+                    className={`lifecycle-tab ${activeTab === 'adminCancel' ? 'active' : ''}`}
+                    onClick={() => { setActiveTab('adminCancel'); setError(''); setSuccess(''); }}
+                  >
+                    <XCircle size={14} /> Cancel Event
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`lifecycle-tab ${activeTab === 'history' ? 'active' : ''}`}
+                  onClick={() => { setActiveTab('history'); setError(''); setSuccess(''); }}
+                >
+                  <History size={14} /> Activity Timeline
+                </button>
+              </>
+            )}
+          </div>
+
+          {error && (
+            <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+              <AlertCircle size={16} />
+              <span>{error}</span>
+            </div>
+          )}
+          {success && (
+            <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+              <CheckCircle2 size={16} />
+              <span>{success}</span>
+            </div>
+          )}
+
+          {/* TAB 1: Faculty Direct Details Edit */}
+          {activeTab === 'details' && canDirectEditFaculty && (
+            <form onSubmit={handleFacultyDirectSave}>
+              <div className="alert alert-info" style={{ marginBottom: '1rem', fontSize: '0.84rem' }}>
+                Non-resource details (title, description, equipment, setup remarks) update immediately. Venue, date, time, or capacity changes require administrative approval.
+              </div>
+              <div className="form-group">
+                <label className="form-label">Event Title *</label>
+                <input type="text" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} required />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Event Purpose / Description</label>
+                <textarea className="form-control" rows={3} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
+              </div>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label className="form-label">Equipment Requirements</label>
+                  <input type="text" className="form-control" value={equipment} onChange={(e) => setEquipment(e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Setup Requirements</label>
+                  <input type="text" className="form-control" value={setup} onChange={(e) => setSetup(e.target.value)} />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Additional Remarks / Contact Notes</label>
+                <input type="text" className="form-control" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  {submitting ? 'Saving...' : 'Save Event Details'}
+                </button>
+              </div>
+            </form>
+          )}
+
+          {/* TAB 2 & 3: Postponement / Date-Time / Venue Change Request */}
+          {(activeTab === 'postpone' || activeTab === 'venue') && canRequestChanges && (
+            <div>
+              <div className="comparison-banner">
+                <strong>Current Confirmed Slot:</strong> {booking.venueName} &bull; {booking.eventDate} ({booking.startTime?.slice(0, 5)} – {booking.endTime?.slice(0, 5)}) &bull; {booking.attendees} attendees
+              </div>
+
+              <div className="form-grid-2" style={{ marginTop: '1rem' }}>
+                <div className="form-group">
+                  <label className="form-label">Target Venue *</label>
+                  <select
+                    className="form-control"
+                    value={proposedVenueId}
+                    onChange={(e) => { setProposedVenueId(e.target.value); setAvailability(null); }}
+                  >
+                    {venues.map((v) => (
+                      <option key={v.id} value={v.id}>{v.name} (Cap: {v.capacity})</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Expected Attendance *</label>
+                  <input
+                    type="number"
+                    min="1"
+                    className="form-control"
+                    value={proposedAttendees}
+                    onChange={(e) => setProposedAttendees(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="form-grid-3">
+                <div className="form-group">
+                  <label className="form-label">Proposed Event Date *</label>
+                  <input
+                    type="date"
+                    min={getTodayIso()}
+                    className="form-control"
+                    value={proposedDate}
+                    onChange={(e) => { setProposedDate(e.target.value); setAvailability(null); }}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Proposed Start Time *</label>
+                  <input
+                    type="time"
+                    className="form-control"
+                    value={proposedStart}
+                    onChange={(e) => { setProposedStart(e.target.value); setAvailability(null); }}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Proposed End Time *</label>
+                  <input
+                    type="time"
+                    className="form-control"
+                    value={proposedEnd}
+                    onChange={(e) => { setProposedEnd(e.target.value); setAvailability(null); }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleCheckAvailability} disabled={checkingAvail}>
+                  {checkingAvail ? 'Checking...' : 'Check Proposed Slot Availability'}
+                </button>
+                {availability && (
+                  <span className={`status-badge ${availability.available ? 'status-approved' : 'status-rejected'}`}>
+                    {availability.available ? 'Slot Available' : 'Conflict: ' + availability.message}
+                  </span>
+                )}
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">Reason for {activeTab === 'venue' ? 'Venue Change' : 'Postponement / Rescheduling'} *</label>
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  placeholder="Explain why this change is required..."
+                  value={changeReason}
+                  onChange={(e) => setChangeReason(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Additional Remarks (Optional)</label>
+                <input
+                  type="text"
+                  className="form-control"
+                  value={changeRemarks}
+                  onChange={(e) => setChangeRemarks(e.target.value)}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={submitting}
+                  onClick={() => handleSubmitChangeRequest(activeTab === 'venue' ? 'VENUE_CHANGE' : 'POSTPONEMENT')}
+                >
+                  <Send size={15} />
+                  {submitting ? 'Submitting...' : activeTab === 'venue' ? 'Submit Venue Change Request' : 'Submit Postponement Request'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: Faculty Cancellation Request */}
+          {activeTab === 'cancel' && canRequestChanges && (
+            <div>
+              <div className="alert alert-warning" style={{ marginBottom: '1rem' }}>
+                Your confirmed booking remains active until an administrator approves this cancellation request.
+              </div>
+              <div className="form-group">
+                <label className="form-label">Cancellation Reason *</label>
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  placeholder="Provide the reason for cancelling this event..."
+                  value={changeReason}
+                  onChange={(e) => setChangeReason(e.target.value)}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={submitting}
+                  onClick={() => handleSubmitChangeRequest('CANCELLATION')}
+                >
+                  <XCircle size={15} />
+                  {submitting ? 'Submitting...' : 'Submit Cancellation Request'}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ADMIN DIRECT MANAGE */}
+          {activeTab === 'adminManage' && mode === 'admin' && !isClosed && (
+            <div>
+              <div className="form-group">
+                <label className="form-label">Event Title *</label>
+                <input type="text" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Purpose / Description</label>
+                <textarea className="form-control" rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
+              </div>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label className="form-label">Venue *</label>
+                  <select className="form-control" value={proposedVenueId} onChange={(e) => setProposedVenueId(e.target.value)}>
+                    {venues.map((v) => (
+                      <option key={v.id} value={v.id}>{v.name} (Cap: {v.capacity})</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Expected Attendees *</label>
+                  <input type="number" min="1" className="form-control" value={proposedAttendees} onChange={(e) => setProposedAttendees(e.target.value)} />
+                </div>
+              </div>
+              <div className="form-grid-3">
+                <div className="form-group">
+                  <label className="form-label">Event Date *</label>
+                  <input type="date" className="form-control" value={proposedDate} onChange={(e) => setProposedDate(e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Start Time *</label>
+                  <input type="time" className="form-control" value={proposedStart} onChange={(e) => setProposedStart(e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">End Time *</label>
+                  <input type="time" className="form-control" value={proposedEnd} onChange={(e) => setProposedEnd(e.target.value)} />
+                </div>
+              </div>
+              <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={handleCheckAvailability} disabled={checkingAvail}>
+                  {checkingAvail ? 'Checking...' : 'Check Slot Availability'}
+                </button>
+                {availability && (
+                  <span className={`status-badge ${availability.available ? 'status-approved' : 'status-rejected'}`}>
+                    {availability.available ? 'Slot Available' : 'Conflict: ' + availability.message}
+                  </span>
+                )}
+              </div>
+              <div className="form-group">
+                <label className="form-label">Administrative Reason (Sent to Faculty &amp; Recorded in History) *</label>
+                <textarea
+                  className="form-control"
+                  rows={2}
+                  placeholder="Reason for direct administrative update..."
+                  value={adminReason}
+                  onChange={(e) => setAdminReason(e.target.value)}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={submitting || !adminReason.trim()}
+                  onClick={() => setConfirmSaveOpen(true)}
+                >
+                  Apply Administrative Update
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ADMIN DIRECT CANCEL */}
+          {activeTab === 'adminCancel' && mode === 'admin' && !isClosed && (
+            <div>
+              <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+                Cancelling this event will immediately release the venue slot, close any pending change requests, and notify the faculty organiser.
+              </div>
+              <div className="form-group">
+                <label className="form-label">Cancellation Reason *</label>
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  placeholder="Enter reason for cancelling this event..."
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                />
+              </div>
+              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                <button
+                  type="button"
+                  className="btn btn-danger"
+                  disabled={submitting || !cancelReason.trim()}
+                  onClick={() => setConfirmCancelOpen(true)}
+                >
+                  Cancel Event
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* REQUESTS & TIMELINE TAB */}
+          {activeTab === 'history' && (
+            <div>
+              {requests.length > 0 && (
+                <div style={{ marginBottom: '1.5rem' }}>
+                  <h4 style={{ fontSize: '0.92rem', marginBottom: '0.65rem', color: 'var(--color-ksit-navy)' }}>
+                    Change Requests for This Event
+                  </h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                    {requests.map((cr) => (
+                      <div key={cr.id} className="change-req-mini-card">
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                          <strong>{cr.requestType.replaceAll('_', ' ')}</strong>
+                          <span className={`status-badge status-${cr.status.toLowerCase()}`}>{cr.status}</span>
+                        </div>
+                        {cr.requestType !== 'CANCELLATION' && cr.proposedEventDate && (
+                          <div style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginTop: '0.3rem' }}>
+                            Proposed: {cr.proposedVenueName} &bull; {cr.proposedEventDate} ({cr.proposedStartTime?.slice(0, 5)} – {cr.proposedEndTime?.slice(0, 5)})
+                          </div>
+                        )}
+                        <div style={{ fontSize: '0.82rem', marginTop: '0.25rem' }}>
+                          <strong>Reason:</strong> {cr.reason}
+                        </div>
+                        {cr.reviewRemarks && (
+                          <div style={{ fontSize: '0.82rem', color: cr.status === 'REJECTED' ? '#991b1b' : '#065f46', marginTop: '0.25rem' }}>
+                            <strong>Admin Remarks:</strong> {cr.reviewRemarks}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <h4 style={{ fontSize: '0.92rem', marginBottom: '0.75rem', color: 'var(--color-ksit-navy)' }}>
+                Chronological Activity Timeline
+              </h4>
+              <EventTimelineList bookingId={booking.id} />
+            </div>
+          )}
+        </div>
+
+        <div className="modal-footer">
+          <button type="button" className="btn btn-secondary" onClick={onClose}>Close</button>
+        </div>
+
+        <ConfirmationDialog
+          isOpen={confirmSaveOpen}
+          title="Confirm Administrative Event Update"
+          message="Are you sure you want to directly modify this event? The faculty organiser will be notified and this change will be logged in the event timeline."
+          confirmText="Confirm Update"
+          loading={submitting}
+          onConfirm={handleAdminDirectSave}
+          onCancel={() => setConfirmSaveOpen(false)}
+        />
+
+        <ConfirmationDialog
+          isOpen={confirmCancelOpen}
+          title="Confirm Event Cancellation"
+          message="This will immediately cancel the event, release the venue slot, and notify the faculty organiser."
+          confirmText="Confirm Cancellation"
+          isDanger={true}
+          loading={submitting}
+          onConfirm={handleAdminCancelEvent}
+          onCancel={() => setConfirmCancelOpen(false)}
+        />
+      </div>
+    </div>
+  );
+}

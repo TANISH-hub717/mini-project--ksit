@@ -20,6 +20,8 @@ public class AvailabilityCheckRequest {
     @NotNull(message = "End time is required")
     private LocalTime endTime;
 
+    private Long excludeBookingId;
+
     public AvailabilityCheckRequest() {
     }
 
@@ -75,5 +77,13 @@ public class AvailabilityCheckRequest {
 
     public void setEndTime(LocalTime endTime) {
         this.endTime = endTime;
+    }
+
+    public Long getExcludeBookingId() {
+        return excludeBookingId;
+    }
+
+    public void setExcludeBookingId(Long excludeBookingId) {
+        this.excludeBookingId = excludeBookingId;
     }
 }
