@@ -358,7 +358,7 @@ export default function AdminVenuesPage() {
 
             <form onSubmit={handleSaveVenue}>
               <div className="modal-body">
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '1rem' }}>
+                <div className="form-grid-2 form-grid-2-wide">
                   <div className="form-group">
                     <label className="form-label">Venue / Hall Name *</label>
                     <input
@@ -381,7 +381,7 @@ export default function AdminVenuesPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                <div className="form-grid-2">
                   <div className="form-group">
                     <label className="form-label">Venue Classification *</label>
                     <select
@@ -411,7 +411,7 @@ export default function AdminVenuesPage() {
                 </div>
 
                 {/* Explicit Building, Floor, and Room Number */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr 0.8fr', gap: '0.75rem' }}>
+                <div className="form-grid-3 form-grid-3-venue">
                   <div className="form-group">
                     <label className="form-label">Building / Block *</label>
                     <input

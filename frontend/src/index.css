@@ -3247,13 +3247,44 @@ select.form-control {
 }
 
 @media (max-width: 480px) {
-  .stats-cards-grid {
+  .stats-cards-grid,
+  .ksit-facilities-grid,
+  .ksit-features-grid {
     grid-template-columns: 1fr;
+  }
+
+  .ksit-hero-section {
+    padding: 2.25rem 1.15rem;
+    min-height: 380px;
+  }
+
+  .ksit-hero-title {
+    font-size: 1.6rem;
+  }
+
+  .ksit-section-title {
+    font-size: 1.5rem;
   }
 
   .modal-dialog {
     margin: 0.75rem;
     max-width: calc(100vw - 1.5rem);
+  }
+}
+
+.form-grid-2-wide {
+  grid-template-columns: 2fr 1fr;
+}
+
+.form-grid-3-venue {
+  grid-template-columns: 1.2fr 1fr 0.8fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .form-grid-2-wide,
+  .form-grid-3-venue {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -3563,13 +3594,44 @@ select.form-control {
 }
 
 @media (max-width: 480px) {
-  .stats-cards-grid {
+  .stats-cards-grid,
+  .ksit-facilities-grid,
+  .ksit-features-grid {
     grid-template-columns: 1fr;
+  }
+
+  .ksit-hero-section {
+    padding: 2.25rem 1.15rem;
+    min-height: 380px;
+  }
+
+  .ksit-hero-title {
+    font-size: 1.6rem;
+  }
+
+  .ksit-section-title {
+    font-size: 1.5rem;
   }
 
   .modal-dialog {
     margin: 0.75rem;
     max-width: calc(100vw - 1.5rem);
+  }
+}
+
+.form-grid-2-wide {
+  grid-template-columns: 2fr 1fr;
+}
+
+.form-grid-3-venue {
+  grid-template-columns: 1.2fr 1fr 0.8fr;
+  gap: 0.75rem;
+}
+
+@media (max-width: 768px) {
+  .form-grid-2-wide,
+  .form-grid-3-venue {
+    grid-template-columns: 1fr;
   }
 }
 
