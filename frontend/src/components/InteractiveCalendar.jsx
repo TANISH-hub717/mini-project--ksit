@@ -34,6 +34,7 @@ export default function InteractiveCalendar({
   isAdmin = false, 
   currentUserId = null,
   onSelectSlotToBook,
+  onManageBooking,
   onReviewBooking,
   onCancelBooking,
   onMonthChange
@@ -115,8 +116,9 @@ export default function InteractiveCalendar({
   };
 
   const handleDayClick = (dateStr) => {
+    if (dateStr < todayStr) return;
     if (onSelectSlotToBook) {
-      onSelectSlotToBook(dateStr);
+      onSelectSlotToBook(dateStr, filterVenueId);
     }
   };
 
@@ -313,12 +315,16 @@ export default function InteractiveCalendar({
                   </div>
                 </div>
 
-                {/* Faculty details (always shown to Admin, and shown to Faculty for context) */}
+                {/* Faculty details (PII redacted by backend for public/non-owners) */}
                 <div className="booking-detail-item" style={{ gridColumn: 'span 2' }}>
-                  <span className="booking-detail-label">Requesting Faculty</span>
+                  <span className="booking-detail-label">Organising Faculty</span>
                   <div className="booking-detail-value">
                     <UserIcon size={15} />
-                    <span>{selectedBooking.userFullName} ({selectedBooking.userEmail}) • Staff ID: {selectedBooking.userStaffId || 'N/A'}</span>
+                    <span>
+                      {selectedBooking.userFullName}
+                      {selectedBooking.userEmail ? ` (${selectedBooking.userEmail})` : ''}
+                      {selectedBooking.userStaffId ? ` • Staff ID: ${selectedBooking.userStaffId}` : ''}
+                    </span>
                   </div>
                 </div>
 
@@ -394,18 +400,46 @@ export default function InteractiveCalendar({
                 </div>
               )}
 
-              {/* Faculty Cancel own booking */}
-              {(!isAdmin || selectedBooking.userId === currentUserId) && 
+              {/* Owner Actions (never shown to unauthenticated visitors or non-owners) */}
+              {Boolean(currentUserId && selectedBooking.userId === currentUserId) && !isAdmin &&
                 (selectedBooking.status === 'PENDING' || selectedBooking.status === 'APPROVED') && (
-                <div style={{ marginTop: '1rem', borderTop: '1px solid var(--color-border-light)', paddingTop: '1rem', display: 'flex', justifyContent: 'flex-end' }}>
-                  <button 
+                <div style={{ marginTop: '1rem', borderTop: '1px solid var(--color-border-light)', paddingTop: '1rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                  {selectedBooking.status === 'PENDING' && onCancelBooking && (
+                    <button 
+                      className="btn btn-outline-danger btn-sm"
+                      onClick={() => {
+                        onCancelBooking(selectedBooking.id);
+                        setSelectedBooking(null);
+                      }}
+                    >
+                      Cancel My Booking
+                    </button>
+                  )}
+                  {selectedBooking.status === 'APPROVED' && onManageBooking && (
+                    <button
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        onManageBooking(selectedBooking);
+                        setSelectedBooking(null);
+                      }}
+                    >
+                      Manage / Request Change
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Admin Cancel action */}
+              {isAdmin && (selectedBooking.status === 'PENDING' || selectedBooking.status === 'APPROVED') && onCancelBooking && (
+                <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'flex-end' }}>
+                  <button
                     className="btn btn-outline-danger btn-sm"
                     onClick={() => {
-                      if (onCancelBooking) onCancelBooking(selectedBooking.id);
+                      onCancelBooking(selectedBooking.id);
                       setSelectedBooking(null);
                     }}
                   >
-                    Cancel My Booking
+                    Cancel Booking (Admin)
                   </button>
                 </div>
               )}

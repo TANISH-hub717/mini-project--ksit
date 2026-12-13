@@ -174,6 +174,14 @@ public class BookingService {
     public List<BookingResponse> getCalendarBookings(LocalDate fromDate, LocalDate toDate,
                                                     Long venueId, VenueType venueType,
                                                     Long departmentCellId, BookingStatus status) {
+        return getCalendarBookings(fromDate, toDate, venueId, venueType, departmentCellId, status, null, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> getCalendarBookings(LocalDate fromDate, LocalDate toDate,
+                                                    Long venueId, VenueType venueType,
+                                                    Long departmentCellId, BookingStatus status,
+                                                    User currentUser, boolean isAdmin) {
         LocalDate start = fromDate != null ? fromDate : LocalDate.now().minusMonths(1);
         LocalDate end = toDate != null ? toDate : LocalDate.now().plusMonths(2);
 
@@ -184,8 +192,31 @@ public class BookingService {
                 .filter(b -> venueType == null || (b.getVenue() != null && b.getVenue().getType() == venueType))
                 .filter(b -> departmentCellId == null || (b.getDepartmentCell() != null && b.getDepartmentCell().getId().equals(departmentCellId)))
                 .filter(b -> status == null || b.getStatus() == status)
-                .map(BookingResponse::fromEntity)
+                .map(b -> toCalendarBookingResponse(b, currentUser, isAdmin))
                 .collect(Collectors.toList());
+    }
+
+    private BookingResponse toCalendarBookingResponse(Booking b, User currentUser, boolean isAdmin) {
+        BookingResponse res = BookingResponse.fromEntity(b);
+        boolean isOwner = currentUser != null && b.getUser() != null && b.getUser().getId().equals(currentUser.getId());
+
+        if (currentUser == null) {
+            // Public unauthenticated visitor: redact organiser PII and internal review metadata
+            res.setUserId(null);
+            res.setUserEmail(null);
+            res.setUserStaffId(null);
+            res.setUserPhone(null);
+            res.setRejectionReason(null);
+            res.setApprovedByName(null);
+            res.setAdditionalRemarks(null);
+        } else if (!isAdmin && !isOwner) {
+            // Authenticated non-owner faculty: redact other faculty member's contact/staff PII
+            res.setUserEmail(null);
+            res.setUserStaffId(null);
+            res.setUserPhone(null);
+            res.setRejectionReason(null);
+        }
+        return res;
     }
 
     @Transactional(readOnly = true)

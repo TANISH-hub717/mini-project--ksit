@@ -30,19 +30,22 @@ export default function BookVenuePage() {
   const location = useLocation();
 
   const minDate = useMemo(() => getTodayIsoString(), []);
-  const defaultDate = useMemo(() => location.state?.eventDate || getTomorrowIsoString(), [location.state?.eventDate]);
-  const initialVenueId = location.state?.preselectedVenueId || '';
+  const defaultDate = useMemo(() => {
+    const passed = location.state?.eventDate;
+    return passed && passed >= minDate ? passed : getTomorrowIsoString();
+  }, [location.state?.eventDate, minDate]);
+  const initialVenueId = location.state?.preselectedVenueId ? String(location.state.preselectedVenueId) : '';
 
   const [venues, setVenues] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loadingInitial, setLoadingInitial] = useState(true);
 
   // Form Fields
-  const [venueId, setVenueId] = useState('');
+  const [venueId, setVenueId] = useState(initialVenueId);
   const [departmentCellId, setDepartmentCellId] = useState('');
   const [title, setTitle] = useState('');
   const [purpose, setPurpose] = useState('');
-  const [eventDate, setEventDate] = useState('');
+  const [eventDate, setEventDate] = useState(defaultDate);
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [attendees, setAttendees] = useState('');
@@ -68,7 +71,13 @@ export default function BookVenuePage() {
       if (venueRes.success && venueRes.data) {
         setVenues(venueRes.data);
         if (venueRes.data.length > 0) {
-          setVenueId(prev => prev || String(venueRes.data[0].id));
+          setVenueId((prev) => {
+            const candidate = prev || initialVenueId;
+            if (candidate && venueRes.data.some((v) => String(v.id) === String(candidate))) {
+              return String(candidate);
+            }
+            return String(venueRes.data[0].id);
+          });
         }
       }
 
@@ -85,7 +94,7 @@ export default function BookVenuePage() {
     } finally {
       setLoadingInitial(false);
     }
-  }, [user]);
+  }, [user, initialVenueId]);
 
   useEffect(() => {
     loadInitialData();

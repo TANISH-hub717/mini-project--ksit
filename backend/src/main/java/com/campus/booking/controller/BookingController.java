@@ -52,10 +52,15 @@ public class BookingController {
             @RequestParam(required = false) Long venueId,
             @RequestParam(required = false) VenueType venueType,
             @RequestParam(required = false) Long departmentCellId,
-            @RequestParam(required = false) BookingStatus status) {
+            @RequestParam(required = false) BookingStatus status,
+            @AuthenticationPrincipal UserPrincipal principal) {
+
+        com.campus.booking.entity.User currentUser = principal != null ? principal.getUser() : null;
+        boolean isAdmin = principal != null && principal.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
 
         List<BookingResponse> list = bookingService.getCalendarBookings(
-                fromDate, toDate, venueId, venueType, departmentCellId, status
+                fromDate, toDate, venueId, venueType, departmentCellId, status, currentUser, isAdmin
         );
         return ResponseEntity.ok(ApiResponse.ok(list));
     }

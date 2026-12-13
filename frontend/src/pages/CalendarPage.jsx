@@ -79,13 +79,18 @@ export default function CalendarPage() {
     loadData();
   }, [loadData]);
 
-  const handleSelectSlotToBook = (dateStr) => {
+  const handleSelectSlotToBook = (dateStr, selectedVenueId = '') => {
     if (!isAuthenticated) {
       navigate('/login');
     } else if (isAdmin) {
       navigate('/admin/requests');
     } else {
-      navigate('/book', { state: { eventDate: dateStr } });
+      navigate('/book', {
+        state: {
+          eventDate: dateStr,
+          ...(selectedVenueId ? { preselectedVenueId: String(selectedVenueId) } : {})
+        }
+      });
     }
   };
 
@@ -153,8 +158,9 @@ export default function CalendarPage() {
           venues={venues}
           departments={departments}
           isAdmin={isAdmin}
-          currentUserId={user?.id}
+          currentUserId={user?.id || null}
           onSelectSlotToBook={handleSelectSlotToBook}
+          onManageBooking={(booking) => navigate(`/bookings?bookingId=${booking.id}`)}
           onReviewBooking={handleReviewBooking}
           onCancelBooking={handleCancelBooking}
           onMonthChange={fetchMonthBookings}
