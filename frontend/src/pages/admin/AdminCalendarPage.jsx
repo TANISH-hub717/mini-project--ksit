@@ -20,6 +20,7 @@ export default function AdminCalendarPage() {
   const [venues, setVenues] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [monthLoading, setMonthLoading] = useState(false);
   const [error, setError] = useState('');
 
   const activeRangeRef = useRef(getInitialMonthRange());
@@ -28,6 +29,7 @@ export default function AdminCalendarPage() {
   const fetchMonthBookings = useCallback(async (fromDate, toDate) => {
     const reqId = ++requestIdRef.current;
     activeRangeRef.current = { fromDate, toDate };
+    setMonthLoading(true);
     setError('');
     try {
       const bookingsRes = await api.getCalendarBookings({ fromDate, toDate });
@@ -37,6 +39,10 @@ export default function AdminCalendarPage() {
     } catch (err) {
       if (reqId === requestIdRef.current) {
         setError(err.message || 'Failed to load master campus calendar.');
+      }
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setMonthLoading(false);
       }
     }
   }, []);
@@ -126,6 +132,7 @@ export default function AdminCalendarPage() {
           venues={venues}
           departments={departments}
           isAdmin={true}
+          isLoading={monthLoading}
           onReviewBooking={handleReviewBooking}
           onCancelBooking={handleAdminCancel}
           onMonthChange={fetchMonthBookings}

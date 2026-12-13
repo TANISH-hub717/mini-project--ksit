@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -33,6 +33,7 @@ export default function InteractiveCalendar({
   departments = [], 
   isAdmin = false, 
   currentUserId = null,
+  isLoading = false,
   onSelectSlotToBook,
   onManageBooking,
   onReviewBooking,
@@ -40,8 +41,10 @@ export default function InteractiveCalendar({
   onMonthChange
 }) {
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  const currentDateRef = useRef(currentDate);
   const todayStr = useMemo(() => formatLocalIsoDate(new Date()), []);
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [selectedDayStr, setSelectedDayStr] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [showRejectInput, setShowRejectInput] = useState(false);
 
@@ -52,10 +55,12 @@ export default function InteractiveCalendar({
 
   // Navigation handlers
   const navigateToMonth = (targetDate) => {
+    const active = currentDateRef.current;
     const changed =
-      targetDate.getFullYear() !== currentDate.getFullYear() ||
-      targetDate.getMonth() !== currentDate.getMonth();
+      targetDate.getFullYear() !== active.getFullYear() ||
+      targetDate.getMonth() !== active.getMonth();
     if (!changed) return;
+    currentDateRef.current = targetDate;
     setCurrentDate(targetDate);
     if (onMonthChange) {
       const { fromDate, toDate } = getMonthBounds(targetDate);
@@ -64,11 +69,13 @@ export default function InteractiveCalendar({
   };
 
   const handlePrev = () => {
-    navigateToMonth(new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1));
+    const active = currentDateRef.current;
+    navigateToMonth(new Date(active.getFullYear(), active.getMonth() - 1, 1));
   };
 
   const handleNext = () => {
-    navigateToMonth(new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1));
+    const active = currentDateRef.current;
+    navigateToMonth(new Date(active.getFullYear(), active.getMonth() + 1, 1));
   };
 
   const handleToday = () => {
@@ -76,12 +83,12 @@ export default function InteractiveCalendar({
   };
 
   // Filter bookings
-  const filteredBookings = bookings.filter(b => {
+  const filteredBookings = useMemo(() => bookings.filter(b => {
     if (filterVenueId && b.venueId !== Number(filterVenueId)) return false;
     if (filterDeptId && b.departmentCellId !== Number(filterDeptId)) return false;
     if (filterStatus && b.status !== filterStatus) return false;
     return true;
-  });
+  }), [bookings, filterVenueId, filterDeptId, filterStatus]);
 
   // Month grid calculations
   const year = currentDate.getFullYear();
@@ -95,8 +102,17 @@ export default function InteractiveCalendar({
   ];
 
   const getBookingsForDate = (dateStr) => {
-    return filteredBookings.filter(b => b.eventDate === dateStr);
+    return filteredBookings
+      .filter(b => b.eventDate === dateStr)
+      .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || '') || (a.endTime || '').localeCompare(b.endTime || ''));
   };
+
+  const selectedDayBookings = useMemo(() => {
+    if (!selectedDayStr) return [];
+    return filteredBookings
+      .filter(b => b.eventDate === selectedDayStr)
+      .sort((a, b) => (a.startTime || '').localeCompare(b.startTime || '') || (a.endTime || '').localeCompare(b.endTime || ''));
+  }, [filteredBookings, selectedDayStr]);
 
   const getStatusClass = (status) => {
     switch (status) {
@@ -115,11 +131,21 @@ export default function InteractiveCalendar({
     setRejectionReason('');
   };
 
-  const handleDayClick = (dateStr) => {
-    if (dateStr < todayStr) return;
+  const handleDayClick = (dateStr, dayBookings) => {
+    const isPast = dateStr < todayStr;
+    if (dayBookings.length > 0) {
+      setSelectedDayStr(dateStr);
+      return;
+    }
+    if (isPast) return;
     if (onSelectSlotToBook) {
       onSelectSlotToBook(dateStr, filterVenueId);
     }
+  };
+
+  const handleMoreClick = (e, dateStr) => {
+    e.stopPropagation();
+    setSelectedDayStr(dateStr);
   };
 
   const renderMonthView = () => {
@@ -137,12 +163,14 @@ export default function InteractiveCalendar({
       const dateStr = `${year}-${monthStr}-${dayStr}`;
       const dayBookings = getBookingsForDate(dateStr);
       const isToday = dateStr === todayStr;
+      const isPast = dateStr < todayStr;
+      const isInteractive = dayBookings.length > 0 || !isPast;
 
       calendarCells.push(
         <div 
           key={dateStr} 
-          className={`calendar-day-cell ${isToday ? 'today' : ''}`}
-          onClick={() => handleDayClick(dateStr)}
+          className={`calendar-day-cell ${isToday ? 'today' : ''} ${isPast ? 'past' : ''} ${!isInteractive ? 'non-interactive' : ''}`}
+          onClick={() => handleDayClick(dateStr, dayBookings)}
         >
           <div className="calendar-day-header">
             <span className={`day-number ${isToday ? 'today-pill' : ''}`}>{day}</span>
@@ -164,11 +192,21 @@ export default function InteractiveCalendar({
               </div>
             ))}
             {dayBookings.length > 3 && (
-              <div className="calendar-more-chip">
+              <button
+                type="button"
+                className="calendar-more-chip"
+                onClick={(e) => handleMoreClick(e, dateStr)}
+              >
                 +{dayBookings.length - 3} more
-              </div>
+              </button>
             )}
           </div>
+          {dayBookings.length > 0 && (
+            <div className="mobile-day-indicator">
+              <span className="mobile-day-dot" />
+              <span>{dayBookings.length}</span>
+            </div>
+          )}
         </div>
       );
     }
@@ -243,16 +281,94 @@ export default function InteractiveCalendar({
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="calendar-legend">
-        <span className="legend-item"><span className="legend-dot approved"></span> Approved</span>
-        <span className="legend-item"><span className="legend-dot pending"></span> Pending Review</span>
-        <span className="legend-item"><span className="legend-dot rejected"></span> Rejected</span>
-        <span className="legend-item"><span className="legend-dot cancelled"></span> Cancelled</span>
+      {/* Legend & Loading Indicator */}
+      <div className="calendar-legend" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          <span className="legend-item"><span className="legend-dot approved"></span> Approved</span>
+          <span className="legend-item"><span className="legend-dot pending"></span> Pending Review</span>
+          <span className="legend-item"><span className="legend-dot rejected"></span> Rejected</span>
+          <span className="legend-item"><span className="legend-dot cancelled"></span> Cancelled</span>
+        </div>
+        {isLoading && (
+          <span className="calendar-loading-bar" role="status" aria-live="polite">
+            Loading month schedule...
+          </span>
+        )}
       </div>
 
       {/* Main Grid */}
       {renderMonthView()}
+
+      {/* Shared Day Details Panel */}
+      {selectedDayStr && (
+        <div className="modal-overlay" onClick={() => setSelectedDayStr(null)}>
+          <div className="modal-dialog" style={{ maxWidth: '620px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div>
+                <h3 className="modal-title">Events on {selectedDayStr}</h3>
+                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>
+                  {selectedDayBookings.length} {selectedDayBookings.length === 1 ? 'event' : 'events'} scheduled
+                  {selectedDayStr < todayStr ? ' (Past Date — Read Only)' : ''}
+                </div>
+              </div>
+              <button type="button" className="btn-close" onClick={() => setSelectedDayStr(null)} aria-label="Close">
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="modal-body" style={{ maxHeight: '65vh', overflowY: 'auto' }}>
+              {selectedDayBookings.length === 0 ? (
+                <div className="empty-state">No events matching the current filters on this date.</div>
+              ) : (
+                <div className="calendar-day-list">
+                  {selectedDayBookings.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      className="calendar-day-event-row"
+                      onClick={() => {
+                        setSelectedDayStr(null);
+                        setSelectedBooking(b);
+                        setShowRejectInput(false);
+                        setRejectionReason('');
+                      }}
+                    >
+                      <div className="calendar-day-event-top">
+                        <span className="calendar-day-event-title">{b.title}</span>
+                        <span className={`status-badge ${b.status?.toLowerCase()}`}>{b.status}</span>
+                      </div>
+                      <div className="calendar-day-event-meta">
+                        <span><Clock size={13} /> {b.startTime?.substring(0, 5)} – {b.endTime?.substring(0, 5)}</span>
+                        <span><Building2 size={13} /> {b.venueName}</span>
+                        {b.departmentName && <span>{b.departmentName}</span>}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="modal-footer">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelectedDayStr(null)}>
+                Close
+              </button>
+              {selectedDayStr >= todayStr && onSelectSlotToBook && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    const d = selectedDayStr;
+                    setSelectedDayStr(null);
+                    onSelectSlotToBook(d, filterVenueId);
+                  }}
+                >
+                  Book Slot on This Date
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Booking Details Modal */}
       {selectedBooking && (

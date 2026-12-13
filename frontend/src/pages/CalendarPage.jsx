@@ -25,6 +25,7 @@ export default function CalendarPage() {
   const [venues, setVenues] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [monthLoading, setMonthLoading] = useState(false);
   const [error, setError] = useState('');
 
   const activeRangeRef = useRef(getInitialMonthRange());
@@ -33,6 +34,7 @@ export default function CalendarPage() {
   const fetchMonthBookings = useCallback(async (fromDate, toDate) => {
     const reqId = ++requestIdRef.current;
     activeRangeRef.current = { fromDate, toDate };
+    setMonthLoading(true);
     setError('');
     try {
       const bookingsRes = await api.getCalendarBookings({ fromDate, toDate });
@@ -42,6 +44,10 @@ export default function CalendarPage() {
     } catch (err) {
       if (reqId === requestIdRef.current) {
         setError(err.message || 'Failed to load calendar schedule.');
+      }
+    } finally {
+      if (reqId === requestIdRef.current) {
+        setMonthLoading(false);
       }
     }
   }, []);
@@ -159,6 +165,7 @@ export default function CalendarPage() {
           departments={departments}
           isAdmin={isAdmin}
           currentUserId={user?.id || null}
+          isLoading={monthLoading}
           onSelectSlotToBook={handleSelectSlotToBook}
           onManageBooking={(booking) => navigate(`/bookings?bookingId=${booking.id}`)}
           onReviewBooking={handleReviewBooking}
