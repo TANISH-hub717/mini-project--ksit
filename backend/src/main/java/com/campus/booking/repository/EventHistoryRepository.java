@@ -10,4 +10,6 @@ import java.util.List;
 public interface EventHistoryRepository extends JpaRepository<EventHistory, Long> {
 
     List<EventHistory> findByBookingIdOrderByCreatedAtDescIdDesc(Long bookingId);
+
+    List<EventHistory> findTop200ByOrderByCreatedAtDescIdDesc();
 }

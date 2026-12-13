@@ -57,4 +57,12 @@ public class EventHistoryService {
                 .map(EventHistoryResponse::fromEntity)
                 .collect(Collectors.toList());
     }
+
+    @Transactional(readOnly = true)
+    public List<EventHistoryResponse> getAllAuditLogs() {
+        return eventHistoryRepository.findTop200ByOrderByCreatedAtDescIdDesc()
+                .stream()
+                .map(EventHistoryResponse::fromEntity)
+                .collect(Collectors.toList());
+    }
 }

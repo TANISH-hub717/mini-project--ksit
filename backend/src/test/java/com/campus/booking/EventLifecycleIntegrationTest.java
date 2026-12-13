@@ -241,6 +241,12 @@ public class EventLifecycleIntegrationTest {
                         .header("Authorization", "Bearer " + faculty1Token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.isRead").value(true));
+
+        // Admin global audit logs include postponement request and approval
+        mockMvc.perform(get("/api/admin/audit-logs")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].actionType", hasItems("POSTPONEMENT_REQUESTED", "EVENT_RESCHEDULED")));
     }
 
     @Test

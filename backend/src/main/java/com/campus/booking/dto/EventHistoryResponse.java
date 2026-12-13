@@ -7,6 +7,8 @@ public class EventHistoryResponse {
 
     private Long id;
     private Long bookingId;
+    private String bookingReference;
+    private String eventTitle;
     private String actionType;
     private String previousValue;
     private String newValue;
@@ -19,7 +21,11 @@ public class EventHistoryResponse {
         if (h == null) return null;
         EventHistoryResponse dto = new EventHistoryResponse();
         dto.id = h.getId();
-        dto.bookingId = h.getBooking() != null ? h.getBooking().getId() : null;
+        if (h.getBooking() != null) {
+            dto.bookingId = h.getBooking().getId();
+            dto.bookingReference = h.getBooking().getBookingReference();
+            dto.eventTitle = h.getBooking().getTitle();
+        }
         dto.actionType = h.getActionType();
         dto.previousValue = h.getPreviousValue();
         dto.newValue = h.getNewValue();
@@ -32,6 +38,8 @@ public class EventHistoryResponse {
 
     public Long getId() { return id; }
     public Long getBookingId() { return bookingId; }
+    public String getBookingReference() { return bookingReference; }
+    public String getEventTitle() { return eventTitle; }
     public String getActionType() { return actionType; }
     public String getPreviousValue() { return previousValue; }
     public String getNewValue() { return newValue; }

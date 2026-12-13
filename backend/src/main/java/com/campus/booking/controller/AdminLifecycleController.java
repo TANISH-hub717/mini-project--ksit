@@ -18,9 +18,17 @@ import java.util.List;
 public class AdminLifecycleController {
 
     private final BookingLifecycleService lifecycleService;
+    private final com.campus.booking.service.EventHistoryService eventHistoryService;
 
-    public AdminLifecycleController(BookingLifecycleService lifecycleService) {
+    public AdminLifecycleController(BookingLifecycleService lifecycleService,
+                                    com.campus.booking.service.EventHistoryService eventHistoryService) {
         this.lifecycleService = lifecycleService;
+        this.eventHistoryService = eventHistoryService;
+    }
+
+    @GetMapping("/audit-logs")
+    public ResponseEntity<ApiResponse<List<EventHistoryResponse>>> getAuditLogs() {
+        return ResponseEntity.ok(ApiResponse.ok(eventHistoryService.getAllAuditLogs()));
     }
 
     @GetMapping("/change-requests")

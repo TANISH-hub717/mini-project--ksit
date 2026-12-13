@@ -1,21 +1,25 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
+import EventTimelineModal, { EventTimelineList } from '../../components/EventTimelineModal';
 import { 
   Archive, 
   Search, 
   XCircle, 
   AlertCircle, 
   Eye, 
-  X
+  X,
+  History
 } from 'lucide-react';
 
 export default function AdminHistoryPage() {
   const [bookings, setBookings] = useState([]);
+  const [auditLogs, setAuditLogs] = useState([]);
   const [venues, setVenues] = useState([]);
   const [departments, setDepartments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [activeView, setActiveView] = useState('RESERVATIONS'); // 'RESERVATIONS' | 'ACTIVITY'
 
   // Filters
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -23,18 +27,20 @@ export default function AdminHistoryPage() {
   const [deptFilter, setDeptFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Details modal & Cancellation dialog
+  // Details modal, Timeline modal & Cancellation dialog
   const [selectedBooking, setSelectedBooking] = useState(null);
+  const [timelineBooking, setTimelineBooking] = useState(null);
   const [bookingToCancel, setBookingToCancel] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
   const loadData = useCallback(async () => {
     setError('');
     try {
-      const [bookingsRes, venuesRes, deptsRes] = await Promise.all([
+      const [bookingsRes, venuesRes, deptsRes, auditRes] = await Promise.all([
         api.getAdminBookings(),
         api.getAdminVenues(),
-        api.getDepartments()
+        api.getDepartments(),
+        api.getAdminAuditLogs()
       ]);
 
       if (bookingsRes.success && bookingsRes.data) {
@@ -45,6 +51,9 @@ export default function AdminHistoryPage() {
       }
       if (deptsRes.success && deptsRes.data) {
         setDepartments(deptsRes.data);
+      }
+      if (auditRes.success && auditRes.data) {
+        setAuditLogs(auditRes.data);
       }
     } catch (err) {
       setError(err.message || 'Failed to load booking history.');
@@ -121,6 +130,24 @@ export default function AdminHistoryPage() {
         </div>
       )}
 
+      {/* Audit View Tabs */}
+      <div className="bookings-tabs-bar" style={{ marginBottom: '1.25rem' }}>
+        <button
+          type="button"
+          className={`tab-btn ${activeView === 'RESERVATIONS' ? 'active' : ''}`}
+          onClick={() => setActiveView('RESERVATIONS')}
+        >
+          Reservation Records ({bookings.length})
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${activeView === 'ACTIVITY' ? 'active' : ''}`}
+          onClick={() => setActiveView('ACTIVITY')}
+        >
+          Lifecycle Activity Log ({auditLogs.length})
+        </button>
+      </div>
+
       {/* Filter Toolbar */}
       <div className="admin-filter-toolbar">
         <div className="filter-group">
@@ -182,11 +209,79 @@ export default function AdminHistoryPage() {
         </div>
       </div>
 
-      {/* Table */}
+      {/* Table / Lifecycle Activity Feed */}
       {loading ? (
         <div className="empty-state">
           <p>Loading historical records...</p>
         </div>
+      ) : activeView === 'ACTIVITY' ? (
+        (() => {
+          const q = searchQuery.toLowerCase();
+          const filteredLogs = auditLogs.filter((log) =>
+            !q ||
+            (log.eventTitle || '').toLowerCase().includes(q) ||
+            (log.bookingReference || '').toLowerCase().includes(q) ||
+            (log.actorName || '').toLowerCase().includes(q) ||
+            (log.actionType || '').toLowerCase().includes(q) ||
+            (log.reason || '').toLowerCase().includes(q)
+          );
+          if (filteredLogs.length === 0) {
+            return (
+              <div className="empty-state">
+                <History className="empty-state-icon" />
+                <h3 className="empty-state-title">No Lifecycle Activity Found</h3>
+                <p className="empty-state-desc">No event change requests, approvals, or edits match your search.</p>
+              </div>
+            );
+          }
+          return (
+            <div className="table-responsive">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Event &amp; Reference</th>
+                    <th>Action</th>
+                    <th>Changes (Previous &rarr; Updated)</th>
+                    <th>Actor</th>
+                    <th>Reason / Remarks</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredLogs.map((log) => (
+                    <tr key={log.id}>
+                      <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
+                        {log.createdAt ? new Date(log.createdAt).toLocaleString() : 'N/A'}
+                      </td>
+                      <td>
+                        <div style={{ fontWeight: 600 }}>{log.eventTitle || 'Event'}</div>
+                        <span className="booking-ref" style={{ fontSize: '0.74rem' }}>{log.bookingReference}</span>
+                      </td>
+                      <td>
+                        <span className="timeline-action-badge">{log.actionType.replaceAll('_', ' ')}</span>
+                      </td>
+                      <td style={{ fontSize: '0.8rem', maxWidth: '300px' }}>
+                        {log.previousValue && (
+                          <div style={{ color: 'var(--color-text-muted)' }}><strong>From:</strong> {log.previousValue}</div>
+                        )}
+                        {log.newValue && (
+                          <div style={{ color: 'var(--color-text-main)' }}><strong>To:</strong> {log.newValue}</div>
+                        )}
+                      </td>
+                      <td style={{ fontSize: '0.82rem' }}>
+                        <div>{log.actorName}</div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--color-text-muted)' }}>
+                          {log.actorRole === 'ROLE_ADMIN' ? 'Administrator' : 'Faculty'}
+                        </div>
+                      </td>
+                      <td style={{ fontSize: '0.82rem', maxWidth: '240px' }}>{log.reason || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        })()
       ) : filteredBookings.length === 0 ? (
         <div className="empty-state">
           <Archive className="empty-state-icon" />
@@ -238,9 +333,23 @@ export default function AdminHistoryPage() {
                     </div>
                   </td>
                   <td>{booking.departmentName}</td>
-                  <td>{getStatusBadge(booking.status)}</td>
+                  <td>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+                      {getStatusBadge(booking.status)}
+                      {booking.hasPendingChangeRequest && (
+                        <span className="status-badge pending">Change Pending</span>
+                      )}
+                    </div>
+                  </td>
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
+                      <button 
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setTimelineBooking(booking)}
+                        title="View event activity timeline"
+                      >
+                        <History size={14} />
+                      </button>
                       <button 
                         className="btn btn-secondary btn-sm"
                         onClick={() => setSelectedBooking(booking)}
@@ -270,7 +379,7 @@ export default function AdminHistoryPage() {
       {/* Booking Details Modal */}
       {selectedBooking && (
         <div className="modal-overlay" onClick={() => setSelectedBooking(null)}>
-          <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '560px' }}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '680px' }}>
             <div className="modal-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                 <span className="booking-ref">{selectedBooking.bookingReference}</span>
@@ -344,6 +453,13 @@ export default function AdminHistoryPage() {
                   </div>
                 )}
               </div>
+
+              <div style={{ marginTop: '1.25rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
+                <h4 style={{ fontSize: '0.92rem', marginBottom: '0.75rem', color: 'var(--color-ksit-navy)' }}>
+                  Event Lifecycle &amp; Audit Timeline
+                </h4>
+                <EventTimelineList bookingId={selectedBooking.id} />
+              </div>
             </div>
 
             <div className="modal-footer">
@@ -370,6 +486,12 @@ export default function AdminHistoryPage() {
         loading={actionLoading}
         onConfirm={handleAdminCancel}
         onCancel={() => setBookingToCancel(null)}
+      />
+
+      <EventTimelineModal
+        isOpen={Boolean(timelineBooking)}
+        booking={timelineBooking}
+        onClose={() => setTimelineBooking(null)}
       />
     </div>
   );

@@ -179,6 +179,7 @@ export const api = {
     const q = status ? `?status=${encodeURIComponent(status)}` : '';
     return request(`/admin/change-requests${q}`);
   },
+  getAdminAuditLogs: () => request('/admin/audit-logs'),
   reviewChangeRequest: (requestId, status, reviewRemarks = null) => request(`/admin/change-requests/${requestId}/review`, {
     method: 'PUT',
     body: JSON.stringify({ status, reviewRemarks })
