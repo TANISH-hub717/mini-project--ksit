@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../services/api';
 import { EventTimelineList } from './EventTimelineModal';
 import ConfirmationDialog from './ConfirmationDialog';
+import TimeSlotPicker from './TimeSlotPicker';
+import { formatBookingSlot } from '../utils/dateFormat';
 import {
   X, Edit3, CalendarClock, Building2, XCircle, History,
   CheckCircle2, AlertCircle, ShieldAlert, Send
@@ -9,6 +11,12 @@ import {
 
 function getTodayIso() {
   const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getTomorrowIso() {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
@@ -43,6 +51,7 @@ export default function EventManagementModal({
   // Change request state (Faculty)
   const [proposedVenueId, setProposedVenueId] = useState('');
   const [proposedDate, setProposedDate] = useState('');
+  const [proposedWholeDay, setProposedWholeDay] = useState(false);
   const [proposedStart, setProposedStart] = useState('');
   const [proposedEnd, setProposedEnd] = useState('');
   const [proposedAttendees, setProposedAttendees] = useState('');
@@ -70,10 +79,12 @@ export default function EventManagementModal({
     setSetup(booking.setupRequirements || '');
     setRemarks(booking.additionalRemarks || '');
 
+    const isWholeDay = Boolean(booking.wholeDay);
     setProposedVenueId(String(booking.venueId || ''));
     setProposedDate(booking.eventDate || '');
-    setProposedStart((booking.startTime || '').slice(0, 5));
-    setProposedEnd((booking.endTime || '').slice(0, 5));
+    setProposedWholeDay(isWholeDay);
+    setProposedStart(isWholeDay ? '09:00' : (booking.startTime || '').slice(0, 5));
+    setProposedEnd(isWholeDay ? '17:00' : (booking.endTime || '').slice(0, 5));
     setProposedAttendees(String(booking.attendees || ''));
     setChangeReason('');
     setChangeRemarks('');
@@ -99,8 +110,10 @@ export default function EventManagementModal({
   const handleCheckAvailability = async () => {
     setError('');
     setAvailability(null);
-    if (!proposedVenueId || !proposedDate || !proposedStart || !proposedEnd) {
-      setError('Please select venue, date, start time, and end time to check availability.');
+    if (!proposedVenueId || !proposedDate || (!proposedWholeDay && (!proposedStart || !proposedEnd))) {
+      setError(proposedWholeDay
+        ? 'Please select venue and date to check availability.'
+        : 'Please select venue, date, start time, and end time to check availability.');
       return;
     }
     try {
@@ -108,8 +121,9 @@ export default function EventManagementModal({
       const res = await api.checkAvailability({
         venueId: Number(proposedVenueId),
         eventDate: proposedDate,
-        startTime: proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart,
-        endTime: proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd,
+        wholeDay: Boolean(proposedWholeDay),
+        startTime: proposedWholeDay ? '00:00:00' : (proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart),
+        endTime: proposedWholeDay ? '23:59:59' : (proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd),
         excludeBookingId: booking.id
       });
       setAvailability(res.data);
@@ -151,7 +165,7 @@ export default function EventManagementModal({
     const sameDate = proposedDate === booking.eventDate;
 
     if (sameVenue && sameDate) {
-      if (curStart !== origStart || curEnd !== origEnd) {
+      if (Boolean(proposedWholeDay) !== Boolean(booking.wholeDay) || (!proposedWholeDay && (curStart !== origStart || curEnd !== origEnd))) {
         return 'TIME_CHANGE';
       }
       if (Number(proposedAttendees) !== Number(booking.attendees)) {
@@ -178,8 +192,9 @@ export default function EventManagementModal({
       if (requestType !== 'CANCELLATION') {
         payload.proposedVenueId = Number(proposedVenueId);
         payload.proposedEventDate = proposedDate;
-        payload.proposedStartTime = proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart;
-        payload.proposedEndTime = proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd;
+        payload.proposedWholeDay = Boolean(proposedWholeDay);
+        payload.proposedStartTime = proposedWholeDay ? '00:00:00' : (proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart);
+        payload.proposedEndTime = proposedWholeDay ? '23:59:59' : (proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd);
         payload.proposedAttendees = Number(proposedAttendees);
       }
       await api.submitChangeRequest(booking.id, payload);
@@ -207,8 +222,9 @@ export default function EventManagementModal({
         purpose,
         venueId: Number(proposedVenueId),
         eventDate: proposedDate,
-        startTime: proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart,
-        endTime: proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd,
+        wholeDay: Boolean(proposedWholeDay),
+        startTime: proposedWholeDay ? '00:00:00' : (proposedStart.length === 5 ? `${proposedStart}:00` : proposedStart),
+        endTime: proposedWholeDay ? '23:59:59' : (proposedEnd.length === 5 ? `${proposedEnd}:00` : proposedEnd),
         attendees: Number(proposedAttendees),
         equipmentRequirements: equipment,
         setupRequirements: setup,
@@ -251,7 +267,7 @@ export default function EventManagementModal({
               <span className={`status-badge status-${booking.status?.toLowerCase()}`}>{booking.status}</span>
             </h3>
             <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
-              {booking.bookingReference} &bull; {booking.venueName} &bull; {booking.eventDate} ({booking.startTime?.slice(0, 5)} – {booking.endTime?.slice(0, 5)})
+              {booking.bookingReference} &bull; {booking.venueName} &bull; {formatBookingSlot(booking.eventDate, booking.startTime, booking.endTime, booking.wholeDay)}
             </div>
           </div>
           <button type="button" className="btn-close" onClick={onClose} aria-label="Close">
@@ -392,7 +408,7 @@ export default function EventManagementModal({
           {(activeTab === 'postpone' || activeTab === 'venue') && canRequestChanges && (
             <div>
               <div className="comparison-banner">
-                <strong>Current Confirmed Slot:</strong> {booking.venueName} &bull; {booking.eventDate} ({booking.startTime?.slice(0, 5)} – {booking.endTime?.slice(0, 5)}) &bull; {booking.attendees} attendees
+                <strong>Current Confirmed Slot:</strong> {booking.venueName} &bull; {formatBookingSlot(booking.eventDate, booking.startTime, booking.endTime, booking.wholeDay)} &bull; {booking.attendees} attendees
               </div>
 
               <div className="form-grid-2" style={{ marginTop: '1rem' }}>
@@ -420,35 +436,68 @@ export default function EventManagementModal({
                 </div>
               </div>
 
-              <div className="form-grid-3">
+              <div className="form-group" style={{ marginBottom: '0.85rem' }}>
+                <label className="form-label">Booking Duration *</label>
+                <div style={{ display: 'inline-flex', border: '1px solid var(--color-border)', borderRadius: '6px', overflow: 'hidden', background: 'var(--color-surface)' }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${!proposedWholeDay ? 'btn-primary' : 'btn-ghost'}`}
+                    style={{ borderRadius: 0 }}
+                    onClick={() => { setProposedWholeDay(false); setAvailability(null); }}
+                  >
+                    Specific Time
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${proposedWholeDay ? 'btn-primary' : 'btn-ghost'}`}
+                    style={{ borderRadius: 0 }}
+                    onClick={() => { setProposedWholeDay(true); setAvailability(null); }}
+                  >
+                    Whole Day
+                  </button>
+                </div>
+              </div>
+
+              <div className={proposedWholeDay ? 'form-grid-2' : 'form-grid-3'}>
                 <div className="form-group">
                   <label className="form-label">Proposed Event Date *</label>
                   <input
                     type="date"
-                    min={getTodayIso()}
+                    min={proposedWholeDay ? getTomorrowIso() : getTodayIso()}
                     className="form-control"
                     value={proposedDate}
                     onChange={(e) => { setProposedDate(e.target.value); setAvailability(null); }}
                   />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Proposed Start Time *</label>
-                  <input
-                    type="time"
-                    className="form-control"
-                    value={proposedStart}
-                    onChange={(e) => { setProposedStart(e.target.value); setAvailability(null); }}
-                  />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Proposed End Time *</label>
-                  <input
-                    type="time"
-                    className="form-control"
-                    value={proposedEnd}
-                    onChange={(e) => { setProposedEnd(e.target.value); setAvailability(null); }}
-                  />
-                </div>
+                {!proposedWholeDay ? (
+                  <>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="faculty-proposed-start">Proposed Start Time *</label>
+                      <TimeSlotPicker
+                        id="faculty-proposed-start"
+                        value={proposedStart}
+                        onChange={(val) => { setProposedStart(val); setAvailability(null); }}
+                        placeholder="Select start time"
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="faculty-proposed-end">Proposed End Time *</label>
+                      <TimeSlotPicker
+                        id="faculty-proposed-end"
+                        value={proposedEnd}
+                        onChange={(val) => { setProposedEnd(val); setAvailability(null); }}
+                        placeholder="Select end time"
+                        minTime={proposedStart}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
+                    <div className="form-hint" style={{ padding: '0.5rem 0.75rem', background: 'var(--color-bg-subtle, #f8fafc)', borderRadius: '6px', border: '1px solid var(--color-border)', width: '100%' }}>
+                      Whole Day reserves the venue for the entire selected future date (00:00 – 23:59).
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -551,19 +600,68 @@ export default function EventManagementModal({
                   <input type="number" min="1" className="form-control" value={proposedAttendees} onChange={(e) => setProposedAttendees(e.target.value)} />
                 </div>
               </div>
-              <div className="form-grid-3">
+              <div className="form-group" style={{ marginBottom: '0.85rem' }}>
+                <label className="form-label">Booking Duration *</label>
+                <div style={{ display: 'inline-flex', border: '1px solid var(--color-border)', borderRadius: '6px', overflow: 'hidden', background: 'var(--color-surface)' }}>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${!proposedWholeDay ? 'btn-primary' : 'btn-ghost'}`}
+                    style={{ borderRadius: 0 }}
+                    onClick={() => { setProposedWholeDay(false); setAvailability(null); }}
+                  >
+                    Specific Time
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${proposedWholeDay ? 'btn-primary' : 'btn-ghost'}`}
+                    style={{ borderRadius: 0 }}
+                    onClick={() => { setProposedWholeDay(true); setAvailability(null); }}
+                  >
+                    Whole Day
+                  </button>
+                </div>
+              </div>
+
+              <div className={proposedWholeDay ? 'form-grid-2' : 'form-grid-3'}>
                 <div className="form-group">
                   <label className="form-label">Event Date *</label>
-                  <input type="date" className="form-control" value={proposedDate} onChange={(e) => { setProposedDate(e.target.value); setAvailability(null); }} />
+                  <input
+                    type="date"
+                    min={proposedWholeDay ? getTomorrowIso() : getTodayIso()}
+                    className="form-control"
+                    value={proposedDate}
+                    onChange={(e) => { setProposedDate(e.target.value); setAvailability(null); }}
+                  />
                 </div>
-                <div className="form-group">
-                  <label className="form-label">Start Time *</label>
-                  <input type="time" className="form-control" value={proposedStart} onChange={(e) => { setProposedStart(e.target.value); setAvailability(null); }} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">End Time *</label>
-                  <input type="time" className="form-control" value={proposedEnd} onChange={(e) => { setProposedEnd(e.target.value); setAvailability(null); }} />
-                </div>
+                {!proposedWholeDay ? (
+                  <>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="admin-proposed-start">Start Time *</label>
+                      <TimeSlotPicker
+                        id="admin-proposed-start"
+                        value={proposedStart}
+                        onChange={(val) => { setProposedStart(val); setAvailability(null); }}
+                        placeholder="Select start time"
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label" htmlFor="admin-proposed-end">End Time *</label>
+                      <TimeSlotPicker
+                        id="admin-proposed-end"
+                        value={proposedEnd}
+                        onChange={(val) => { setProposedEnd(val); setAvailability(null); }}
+                        placeholder="Select end time"
+                        minTime={proposedStart}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
+                    <div className="form-hint" style={{ padding: '0.5rem 0.75rem', background: 'var(--color-bg-subtle, #f8fafc)', borderRadius: '6px', border: '1px solid var(--color-border)', width: '100%' }}>
+                      Whole Day reserves the venue for the entire selected future date (00:00 – 23:59).
+                    </div>
+                  </div>
+                )}
               </div>
               <div className="form-grid-2">
                 <div className="form-group">
@@ -658,7 +756,7 @@ export default function EventManagementModal({
                         </div>
                         {cr.requestType !== 'CANCELLATION' && cr.proposedEventDate && (
                           <div style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginTop: '0.3rem' }}>
-                            Proposed: {cr.proposedVenueName} &bull; {cr.proposedEventDate} ({cr.proposedStartTime?.slice(0, 5)} – {cr.proposedEndTime?.slice(0, 5)})
+                            Proposed: {cr.proposedVenueName} &bull; {formatBookingSlot(cr.proposedEventDate, cr.proposedStartTime, cr.proposedEndTime, cr.proposedWholeDay)}
                           </div>
                         )}
                         <div style={{ fontSize: '0.82rem', marginTop: '0.25rem' }}>

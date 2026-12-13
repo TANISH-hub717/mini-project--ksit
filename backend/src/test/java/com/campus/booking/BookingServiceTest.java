@@ -185,7 +185,7 @@ public class BookingServiceTest {
 
         assertNotNull(response);
         assertNotNull(response.getBookingReference());
-        assertTrue(response.getBookingReference().startsWith("CRB-"));
+        assertTrue(response.getBookingReference().matches("^KSIT-\\d{6}-AUD-\\d{4}$"));
         assertEquals(BookingStatus.PENDING, response.getStatus());
         assertEquals("National AI Colloquium", response.getTitle());
         assertEquals("facultya@college.edu", response.getUserEmail());

@@ -3,6 +3,7 @@ import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import EventTimelineModal, { EventTimelineList } from '../../components/EventTimelineModal';
 import EventManagementModal from '../../components/EventManagementModal';
+import { formatDate, formatDateTime, formatBookingSlot } from '../../utils/dateFormat';
 import { 
   Archive, 
   Search, 
@@ -254,7 +255,7 @@ export default function AdminHistoryPage() {
                   {filteredLogs.map((log) => (
                     <tr key={log.id}>
                       <td style={{ whiteSpace: 'nowrap', fontSize: '0.8rem' }}>
-                        {log.createdAt ? new Date(log.createdAt).toLocaleString() : 'N/A'}
+                        {formatDateTime(log.createdAt)}
                       </td>
                       <td>
                         <div style={{ fontWeight: 600 }}>{log.eventTitle || 'Event'}</div>
@@ -324,9 +325,9 @@ export default function AdminHistoryPage() {
                   </td>
                   <td>{booking.venueName}</td>
                   <td>
-                    <div>{booking.eventDate}</div>
+                    <div>{formatDate(booking.eventDate)}</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                      {booking.startTime?.substring(0, 5)} - {booking.endTime?.substring(0, 5)}
+                      {booking.wholeDay ? 'Whole Day' : `${booking.startTime?.substring(0, 5)} - ${booking.endTime?.substring(0, 5)}`}
                     </div>
                   </td>
                   <td>
@@ -420,7 +421,12 @@ export default function AdminHistoryPage() {
                 <div className="booking-detail-item">
                   <span className="booking-detail-label">Date & Time</span>
                   <div className="booking-detail-value">
-                    {selectedBooking.eventDate} ({selectedBooking.startTime?.substring(0, 5)} - {selectedBooking.endTime?.substring(0, 5)})
+                    {formatBookingSlot(
+                      selectedBooking.eventDate,
+                      selectedBooking.startTime,
+                      selectedBooking.endTime,
+                      selectedBooking.wholeDay
+                    )}
                   </div>
                 </div>
 
@@ -444,7 +450,7 @@ export default function AdminHistoryPage() {
                 <div className="booking-detail-item">
                   <span className="booking-detail-label">Created At</span>
                   <div className="booking-detail-value">
-                    {selectedBooking.createdAt ? new Date(selectedBooking.createdAt).toLocaleString() : 'N/A'}
+                    {formatDateTime(selectedBooking.createdAt)}
                   </div>
                 </div>
 
@@ -505,7 +511,7 @@ export default function AdminHistoryPage() {
       <ConfirmationDialog 
         isOpen={!!bookingToCancel}
         title="Revoke Campus Reservation"
-        message={`Are you sure you want to administratively cancel the approved reservation "${bookingToCancel?.title}" at ${bookingToCancel?.venueName} on ${bookingToCancel?.eventDate}? This will immediately release the slot and notify the schedule.`}
+        message={`Are you sure you want to administratively cancel the approved reservation "${bookingToCancel?.title}" at ${bookingToCancel?.venueName} on ${formatDate(bookingToCancel?.eventDate)}? This will immediately release the slot and notify the schedule.`}
         confirmText="Revoke Reservation"
         cancelText="Keep Active"
         isDanger={true}

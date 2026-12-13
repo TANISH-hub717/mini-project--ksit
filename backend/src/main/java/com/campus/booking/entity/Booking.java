@@ -43,6 +43,9 @@ public class Booking {
     @Column(name = "end_time", nullable = false)
     private LocalTime endTime;
 
+    @Column(name = "whole_day", nullable = false)
+    private Boolean wholeDay = false;
+
     @Column(nullable = false)
     private Integer attendees;
 
@@ -119,6 +122,14 @@ public class Booking {
 
     public String getBookingReference() {
         return bookingReference;
+    }
+
+    public Boolean getWholeDay() {
+        return wholeDay;
+    }
+
+    public void setWholeDay(Boolean wholeDay) {
+        this.wholeDay = wholeDay != null ? wholeDay : false;
     }
 
     public void setBookingReference(String bookingReference) {

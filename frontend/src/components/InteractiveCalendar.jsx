@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef } from 'react';
+import { formatDate, formatBookingSlot } from '../utils/dateFormat';
 import { 
   ChevronLeft, 
   ChevronRight, 
@@ -187,7 +188,7 @@ export default function InteractiveCalendar({
                 onClick={(e) => handleEventClick(e, b)}
                 title={`${b.title} (${b.venueName})`}
               >
-                <span className="chip-time">{b.startTime?.substring(0, 5)}</span>
+                <span className="chip-time">{b.wholeDay ? 'All Day' : b.startTime?.substring(0, 5)}</span>
                 <span className="chip-title">{b.title}</span>
               </div>
             ))}
@@ -197,7 +198,7 @@ export default function InteractiveCalendar({
                 className="calendar-more-chip"
                 onClick={(e) => handleMoreClick(e, dateStr)}
               >
-                +{dayBookings.length - 3} more
+                +{dayBookings.length - 3} more events
               </button>
             )}
           </div>
@@ -305,7 +306,7 @@ export default function InteractiveCalendar({
           <div className="modal-dialog" style={{ maxWidth: '620px' }} onClick={(e) => e.stopPropagation()}>
             <div className="modal-header">
               <div>
-                <h3 className="modal-title">Events on {selectedDayStr}</h3>
+                <h3 className="modal-title">Events on {formatDate(selectedDayStr)}</h3>
                 <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>
                   {selectedDayBookings.length} {selectedDayBookings.length === 1 ? 'event' : 'events'} scheduled
                   {selectedDayStr < todayStr ? ' (Past Date — Read Only)' : ''}
@@ -338,7 +339,7 @@ export default function InteractiveCalendar({
                         <span className={`status-badge ${b.status?.toLowerCase()}`}>{b.status}</span>
                       </div>
                       <div className="calendar-day-event-meta">
-                        <span><Clock size={13} /> {b.startTime?.substring(0, 5)} – {b.endTime?.substring(0, 5)}</span>
+                        <span><Clock size={13} /> {b.wholeDay ? 'Whole Day' : `${b.startTime?.substring(0, 5)} – ${b.endTime?.substring(0, 5)}`}</span>
                         <span><Building2 size={13} /> {b.venueName}</span>
                         {b.departmentName && <span>{b.departmentName}</span>}
                       </div>
@@ -411,7 +412,12 @@ export default function InteractiveCalendar({
                   <div className="booking-detail-value">
                     <Clock size={15} style={{ color: 'var(--color-accent-terracotta)' }} />
                     <span>
-                      {selectedBooking.eventDate} ({selectedBooking.startTime?.substring(0, 5)} - {selectedBooking.endTime?.substring(0, 5)})
+                      {formatBookingSlot(
+                        selectedBooking.eventDate,
+                        selectedBooking.startTime,
+                        selectedBooking.endTime,
+                        selectedBooking.wholeDay
+                      )}
                     </span>
                   </div>
                 </div>

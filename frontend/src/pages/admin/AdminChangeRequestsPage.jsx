@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import EventTimelineModal from '../../components/EventTimelineModal';
+import { formatDate, formatDateTime } from '../../utils/dateFormat';
 import {
   GitPullRequest, ArrowRight, CheckCircle2, XCircle, History,
   AlertCircle, Calendar, Clock, Building2, Users, RefreshCw
@@ -137,7 +138,7 @@ export default function AdminChangeRequestsPage() {
                     <span className="status-badge status-pending">{cr.requestType.replaceAll('_', ' ')}</span>
                     <span className={`status-badge status-${cr.status.toLowerCase()}`}>{cr.status}</span>
                     <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-                      {cr.bookingReference} &bull; Submitted {new Date(cr.createdAt).toLocaleString()}
+                      {cr.bookingReference} &bull; Submitted {formatDateTime(cr.createdAt)}
                     </span>
                   </div>
                   <h3 style={{ marginTop: '0.4rem', fontSize: '1.1rem', color: 'var(--color-ksit-navy)' }}>
@@ -160,8 +161,8 @@ export default function AdminChangeRequestsPage() {
                 <div className="comparison-box current">
                   <div className="comparison-box-title">CURRENT BOOKING</div>
                   <div className="comparison-row"><Building2 size={14} /> {cr.currentVenueName}</div>
-                  <div className="comparison-row"><Calendar size={14} /> {cr.currentEventDate}</div>
-                  <div className="comparison-row"><Clock size={14} /> {cr.currentStartTime?.slice(0, 5)} – {cr.currentEndTime?.slice(0, 5)}</div>
+                  <div className="comparison-row"><Calendar size={14} /> {formatDate(cr.currentEventDate)}</div>
+                  <div className="comparison-row"><Clock size={14} /> {cr.currentWholeDay ? 'Whole Day' : `${cr.currentStartTime?.slice(0, 5)} – ${cr.currentEndTime?.slice(0, 5)}`}</div>
                   <div className="comparison-row"><Users size={14} /> {cr.currentAttendees} attendees</div>
                 </div>
 
@@ -180,8 +181,8 @@ export default function AdminChangeRequestsPage() {
                   ) : (
                     <>
                       <div className="comparison-row"><Building2 size={14} /> {cr.proposedVenueName}</div>
-                      <div className="comparison-row"><Calendar size={14} /> {cr.proposedEventDate}</div>
-                      <div className="comparison-row"><Clock size={14} /> {cr.proposedStartTime?.slice(0, 5)} – {cr.proposedEndTime?.slice(0, 5)}</div>
+                      <div className="comparison-row"><Calendar size={14} /> {formatDate(cr.proposedEventDate)}</div>
+                      <div className="comparison-row"><Clock size={14} /> {cr.proposedWholeDay ? 'Whole Day' : `${cr.proposedStartTime?.slice(0, 5)} – ${cr.proposedEndTime?.slice(0, 5)}`}</div>
                       <div className="comparison-row"><Users size={14} /> {cr.proposedAttendees} attendees</div>
                     </>
                   )}

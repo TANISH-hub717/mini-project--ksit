@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
+import VenueMediaManagerModal from '../../components/VenueMediaManagerModal';
 import {
   Building2,
   Plus,
@@ -11,7 +12,8 @@ import {
   MapPin,
   AlertCircle,
   X,
-  Search
+  Search,
+  Image as ImageIcon
 } from 'lucide-react';
 
 export default function AdminVenuesPage() {
@@ -25,6 +27,7 @@ export default function AdminVenuesPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingVenue, setEditingVenue] = useState(null);
   const [venueToDelete, setVenueToDelete] = useState(null);
+  const [mediaVenue, setMediaVenue] = useState(null);
   const [modalLoading, setModalLoading] = useState(false);
 
   // Form Fields
@@ -310,6 +313,14 @@ export default function AdminVenuesPage() {
                     <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
                       <button
                         className="btn btn-secondary btn-sm"
+                        onClick={() => setMediaVenue(venue)}
+                        title="Manage photos & 360° panorama"
+                      >
+                        <ImageIcon size={14} />
+                      </button>
+
+                      <button
+                        className="btn btn-secondary btn-sm"
                         onClick={() => openEditModal(venue)}
                         title="Edit venue details"
                       >
@@ -512,6 +523,13 @@ export default function AdminVenuesPage() {
         isDanger={true}
         onConfirm={handleConfirmDelete}
         onCancel={() => setVenueToDelete(null)}
+      />
+
+      <VenueMediaManagerModal
+        isOpen={!!mediaVenue}
+        venue={mediaVenue}
+        onClose={() => setMediaVenue(null)}
+        onMediaChanged={loadVenues}
       />
     </div>
   );

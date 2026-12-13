@@ -18,6 +18,7 @@ public class VenueResponse {
     private String equipment;
     private Boolean isActive;
     private String bookingInstructions;
+    private String imageUrl;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -156,7 +157,11 @@ public class VenueResponse {
     }
 
     public String getImageUrl() {
-        return null;
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public LocalDateTime getCreatedAt() {

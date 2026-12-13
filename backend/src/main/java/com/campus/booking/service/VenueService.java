@@ -25,20 +25,32 @@ public class VenueService {
 
     private final VenueRepository venueRepository;
     private final BookingRepository bookingRepository;
+    private final VenueMediaService venueMediaService;
 
     private static final List<BookingStatus> ACTIVE_BOOKING_STATUSES =
             Arrays.asList(BookingStatus.PENDING, BookingStatus.APPROVED);
 
-    public VenueService(VenueRepository venueRepository, BookingRepository bookingRepository) {
+    public VenueService(VenueRepository venueRepository,
+                        BookingRepository bookingRepository,
+                        VenueMediaService venueMediaService) {
         this.venueRepository = venueRepository;
         this.bookingRepository = bookingRepository;
+        this.venueMediaService = venueMediaService;
+    }
+
+    private VenueResponse toVenueResponse(Venue venue) {
+        VenueResponse res = VenueResponse.fromEntity(venue);
+        if (res != null) {
+            res.setImageUrl(venueMediaService.resolvePrimaryImageUrl(venue.getId()));
+        }
+        return res;
     }
 
     @Transactional(readOnly = true)
     public List<VenueResponse> getAllActiveVenues() {
         return venueRepository.findAllByIsActiveTrueOrderByNameAsc()
                 .stream()
-                .map(VenueResponse::fromEntity)
+                .map(this::toVenueResponse)
                 .collect(Collectors.toList());
     }
 
@@ -46,7 +58,7 @@ public class VenueService {
     public List<VenueResponse> getVenuesByType(VenueType type) {
         return venueRepository.findByTypeAndIsActiveTrueOrderByNameAsc(type)
                 .stream()
-                .map(VenueResponse::fromEntity)
+                .map(this::toVenueResponse)
                 .collect(Collectors.toList());
     }
 
@@ -54,7 +66,7 @@ public class VenueService {
     public List<VenueResponse> getAllVenuesAdmin() {
         return venueRepository.findAllByOrderByNameAsc()
                 .stream()
-                .map(VenueResponse::fromEntity)
+                .map(this::toVenueResponse)
                 .collect(Collectors.toList());
     }
 
@@ -62,7 +74,7 @@ public class VenueService {
     public VenueResponse getVenueById(Long id) {
         Venue venue = venueRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Venue not found with ID: " + id));
-        return VenueResponse.fromEntity(venue);
+        return toVenueResponse(venue);
     }
 
     @Transactional
@@ -88,7 +100,8 @@ public class VenueService {
         }
 
         Venue saved = venueRepository.save(venue);
-        return VenueResponse.fromEntity(saved);
+        venueMediaService.syncLegacyImageUrl(saved, req.getImageUrl());
+        return toVenueResponse(saved);
     }
 
     @Transactional
@@ -116,7 +129,8 @@ public class VenueService {
         }
 
         Venue updated = venueRepository.save(venue);
-        return VenueResponse.fromEntity(updated);
+        venueMediaService.syncLegacyImageUrl(updated, req.getImageUrl());
+        return toVenueResponse(updated);
     }
 
     @Transactional
@@ -126,7 +140,7 @@ public class VenueService {
 
         venue.setIsActive(!Boolean.TRUE.equals(venue.getIsActive()));
         Venue updated = venueRepository.save(venue);
-        return VenueResponse.fromEntity(updated);
+        return toVenueResponse(updated);
     }
 
     @Transactional
@@ -156,8 +170,28 @@ public class VenueService {
 
     @Transactional(readOnly = true)
     public AvailabilityResponse checkAvailability(AvailabilityCheckRequest req) {
-        if (!req.getStartTime().isBefore(req.getEndTime())) {
-            throw new BadRequestException("Start time must be before end time");
+        boolean isWholeDay = Boolean.TRUE.equals(req.getWholeDay());
+        java.time.LocalTime effectiveStart;
+        java.time.LocalTime effectiveEnd;
+
+        if (isWholeDay) {
+            if (req.getEventDate() == null || !req.getEventDate().isAfter(java.time.LocalDate.now())) {
+                throw new BadRequestException("Whole Day bookings are only permitted for future dates");
+            }
+            effectiveStart = java.time.LocalTime.of(0, 0);
+            effectiveEnd = java.time.LocalTime.of(23, 59, 59);
+        } else {
+            if (req.getStartTime() == null || req.getEndTime() == null) {
+                throw new BadRequestException("Start time and end time are required");
+            }
+            if (!req.getStartTime().isBefore(req.getEndTime())) {
+                throw new BadRequestException("Start time must be before end time");
+            }
+            if (req.getStartTime().plusMinutes(15).isAfter(req.getEndTime())) {
+                throw new BadRequestException("Booking duration must be at least 15 minutes");
+            }
+            effectiveStart = req.getStartTime();
+            effectiveEnd = req.getEndTime();
         }
 
         Long venueId = req.getResolvedVenueId();
@@ -175,8 +209,8 @@ public class VenueService {
             res.setVenueId(venue.getId());
             res.setVenueName(venue.getName());
             res.setEventDate(req.getEventDate());
-            res.setStartTime(req.getStartTime());
-            res.setEndTime(req.getEndTime());
+            res.setStartTime(effectiveStart);
+            res.setEndTime(effectiveEnd);
             return res;
         }
 
@@ -185,16 +219,16 @@ public class VenueService {
                 ? bookingRepository.countOverlappingBookingsExcluding(
                         venue.getId(),
                         req.getEventDate(),
-                        req.getStartTime(),
-                        req.getEndTime(),
+                        effectiveStart,
+                        effectiveEnd,
                         ACTIVE_BOOKING_STATUSES,
                         req.getExcludeBookingId()
                 )
                 : bookingRepository.countOverlappingBookings(
                         venue.getId(),
                         req.getEventDate(),
-                        req.getStartTime(),
-                        req.getEndTime(),
+                        effectiveStart,
+                        effectiveEnd,
                         ACTIVE_BOOKING_STATUSES
                 );
 
@@ -218,13 +252,13 @@ public class VenueService {
         AvailabilityResponse res = new AvailabilityResponse();
         res.setAvailable(overlaps == 0);
         res.setMessage(overlaps == 0
-                ? "Venue is available for the selected slot"
+                ? (isWholeDay ? "Venue is available for Whole Day reservation" : "Venue is available for the selected slot")
                 : "Venue has an overlapping booking during this time interval");
         res.setVenueId(venue.getId());
         res.setVenueName(venue.getName());
         res.setEventDate(req.getEventDate());
-        res.setStartTime(req.getStartTime());
-        res.setEndTime(req.getEndTime());
+        res.setStartTime(effectiveStart);
+        res.setEndTime(effectiveEnd);
         res.setBookedSlots(bookedSlots);
 
         return res;

@@ -17,6 +17,7 @@ public class EventChangeRequestCreateDto {
     private LocalDate proposedEventDate;
     private LocalTime proposedStartTime;
     private LocalTime proposedEndTime;
+    private Boolean proposedWholeDay;
 
     @Min(value = 1, message = "Proposed attendees must be at least 1")
     private Integer proposedAttendees;
@@ -42,6 +43,9 @@ public class EventChangeRequestCreateDto {
 
     public LocalTime getProposedEndTime() { return proposedEndTime; }
     public void setProposedEndTime(LocalTime proposedEndTime) { this.proposedEndTime = proposedEndTime; }
+
+    public Boolean getProposedWholeDay() { return proposedWholeDay; }
+    public void setProposedWholeDay(Boolean proposedWholeDay) { this.proposedWholeDay = proposedWholeDay; }
 
     public Integer getProposedAttendees() { return proposedAttendees; }
     public void setProposedAttendees(Integer proposedAttendees) { this.proposedAttendees = proposedAttendees; }

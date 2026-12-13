@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
 import EventManagementModal from '../../components/EventManagementModal';
 import EventTimelineModal from '../../components/EventTimelineModal';
+import { formatDateTime, formatBookingSlot } from '../../utils/dateFormat';
 import { 
   Clock, 
   CheckCircle, 
@@ -208,7 +209,7 @@ export default function AdminRequestsPage() {
                     <span className="status-badge pending">Change Pending</span>
                   )}
                   <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-                    Requested on {booking.createdAt ? new Date(booking.createdAt).toLocaleString() : 'N/A'}
+                    Requested on {formatDateTime(booking.createdAt)}
                   </span>
                 </div>
 
@@ -280,7 +281,12 @@ export default function AdminRequestsPage() {
                   <div className="booking-detail-value">
                     <Clock size={15} style={{ color: 'var(--color-accent-terracotta)' }} />
                     <span>
-                      {booking.eventDate} ({booking.startTime?.substring(0, 5)} - {booking.endTime?.substring(0, 5)})
+                      {formatBookingSlot(
+                        booking.eventDate,
+                        booking.startTime,
+                        booking.endTime,
+                        booking.wholeDay
+                      )}
                     </span>
                   </div>
                 </div>

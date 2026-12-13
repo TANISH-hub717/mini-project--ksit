@@ -45,6 +45,9 @@ public class EventChangeRequest {
     @Column(name = "current_attendees", nullable = false)
     private Integer currentAttendees;
 
+    @Column(name = "current_whole_day", nullable = false)
+    private Boolean currentWholeDay = false;
+
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "proposed_venue_id")
     private Venue proposedVenue;
@@ -60,6 +63,9 @@ public class EventChangeRequest {
 
     @Column(name = "proposed_attendees")
     private Integer proposedAttendees;
+
+    @Column(name = "proposed_whole_day", nullable = false)
+    private Boolean proposedWholeDay = false;
 
     @Column(nullable = false, columnDefinition = "TEXT")
     private String reason;
@@ -120,6 +126,9 @@ public class EventChangeRequest {
     public Integer getCurrentAttendees() { return currentAttendees; }
     public void setCurrentAttendees(Integer currentAttendees) { this.currentAttendees = currentAttendees; }
 
+    public Boolean getCurrentWholeDay() { return currentWholeDay; }
+    public void setCurrentWholeDay(Boolean currentWholeDay) { this.currentWholeDay = Boolean.TRUE.equals(currentWholeDay); }
+
     public Venue getProposedVenue() { return proposedVenue; }
     public void setProposedVenue(Venue proposedVenue) { this.proposedVenue = proposedVenue; }
 
@@ -134,6 +143,9 @@ public class EventChangeRequest {
 
     public Integer getProposedAttendees() { return proposedAttendees; }
     public void setProposedAttendees(Integer proposedAttendees) { this.proposedAttendees = proposedAttendees; }
+
+    public Boolean getProposedWholeDay() { return proposedWholeDay; }
+    public void setProposedWholeDay(Boolean proposedWholeDay) { this.proposedWholeDay = Boolean.TRUE.equals(proposedWholeDay); }
 
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }

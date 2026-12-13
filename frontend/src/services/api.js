@@ -3,12 +3,26 @@ const BASE_URL = import.meta.env.VITE_API_BASE_URL
       ? 'https://campus-booking-x00p.onrender.com/api' 
       : 'http://localhost:8080/api');
 
+const API_ORIGIN = BASE_URL.replace(/\/api\/?$/, '');
+
+export function resolveMediaUrl(url) {
+  if (!url) return '';
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('blob:')) {
+    return url;
+  }
+  if (url.startsWith('/')) {
+    return `${API_ORIGIN}${url}`;
+  }
+  return url;
+}
+
 async function request(endpoint, options = {}, customToken = null) {
   const url = `${BASE_URL}${endpoint}`;
   const token = customToken || localStorage.getItem('college_venue_token');
 
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
   const headers = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...(options.headers || {})
   };
 
@@ -97,6 +111,25 @@ export const api = {
     method: 'PATCH'
   }),
   deleteVenue: (id) => request(`/venues/${id}`, {
+    method: 'DELETE'
+  }),
+  getVenueMedia: (venueId) => request(`/venues/${venueId}/media`),
+  addVenueMediaUrl: (venueId, payload) => request(`/venues/${venueId}/media/url`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  uploadVenueMedia: (venueId, formData) => request(`/venues/${venueId}/media/upload`, {
+    method: 'POST',
+    body: formData
+  }),
+  updateVenueMedia: (venueId, mediaId, payload) => request(`/venues/${venueId}/media/${mediaId}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload)
+  }),
+  setPrimaryVenueMedia: (venueId, mediaId) => request(`/venues/${venueId}/media/${mediaId}/primary`, {
+    method: 'PUT'
+  }),
+  deleteVenueMedia: (venueId, mediaId) => request(`/venues/${venueId}/media/${mediaId}`, {
     method: 'DELETE'
   }),
 

@@ -1,0 +1,111 @@
+const SHORT_MONTHS = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+];
+
+const ISO_DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function formatParts(year, monthIndex, day) {
+  if (monthIndex < 0 || monthIndex > 11 || day < 1 || day > 31) {
+    return null;
+  }
+  const check = new Date(year, monthIndex, day);
+  if (
+    check.getFullYear() !== year ||
+    check.getMonth() !== monthIndex ||
+    check.getDate() !== day
+  ) {
+    return null;
+  }
+  return `${String(day).padStart(2, '0')} ${SHORT_MONTHS[monthIndex]} ${year}`;
+}
+
+/**
+ * Formats a date-only string (YYYY-MM-DD), ISO timestamp, or Date instance
+ * as "DD MMM YYYY" (e.g. "06 Apr 2028").
+ * Date-only strings are parsed without timezone conversion to prevent off-by-one shifts.
+ */
+export function formatDate(value, fallback = 'N/A') {
+  if (value === null || value === undefined || value === '') {
+    return fallback;
+  }
+
+  if (typeof value === 'string') {
+    const trimmed = value.trim();
+    const match = ISO_DATE_ONLY_RE.exec(trimmed);
+    if (match) {
+      const year = Number(match[1]);
+      const monthIndex = Number(match[2]) - 1;
+      const day = Number(match[3]);
+      return formatParts(year, monthIndex, day) || fallback;
+    }
+  }
+
+  const parsed = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return fallback;
+  }
+
+  return formatParts(
+    parsed.getFullYear(),
+    parsed.getMonth(),
+    parsed.getDate()
+  ) || fallback;
+}
+
+/**
+ * Formats a timestamp or Date as "DD MMM YYYY, HH:MM" (24-hour time).
+ */
+export function formatDateTime(value, fallback = 'N/A') {
+  if (value === null || value === undefined || value === '') {
+    return fallback;
+  }
+
+  if (typeof value === 'string' && ISO_DATE_ONLY_RE.test(value.trim())) {
+    return formatDate(value, fallback);
+  }
+
+  const parsed = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(parsed.getTime())) {
+    return fallback;
+  }
+
+  const datePart = formatParts(
+    parsed.getFullYear(),
+    parsed.getMonth(),
+    parsed.getDate()
+  );
+  if (!datePart) {
+    return fallback;
+  }
+
+  const hours = String(parsed.getHours()).padStart(2, '0');
+  const minutes = String(parsed.getMinutes()).padStart(2, '0');
+  return `${datePart}, ${hours}:${minutes}`;
+}
+
+/**
+ * Formats a 24-hour time string ("HH:MM:SS" or "HH:MM") as "HH:MM".
+ */
+export function formatTime24(timeValue, fallback = '') {
+  if (!timeValue || typeof timeValue !== 'string') {
+    return fallback;
+  }
+  return timeValue.slice(0, 5);
+}
+
+/**
+ * Formats a booking schedule slot as "DD MMM YYYY (Whole Day)" or "DD MMM YYYY (HH:MM–HH:MM)".
+ */
+export function formatBookingSlot(eventDate, startTime, endTime, wholeDay) {
+  const datePart = formatDate(eventDate);
+  if (wholeDay) {
+    return `${datePart} (Whole Day)`;
+  }
+  const start = formatTime24(startTime);
+  const end = formatTime24(endTime);
+  if (!start || !end) {
+    return datePart;
+  }
+  return `${datePart} (${start}–${end})`;
+}

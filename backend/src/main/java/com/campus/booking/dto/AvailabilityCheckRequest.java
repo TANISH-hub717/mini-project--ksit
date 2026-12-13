@@ -14,10 +14,10 @@ public class AvailabilityCheckRequest {
     @FutureOrPresent(message = "Event date cannot be in the past")
     private LocalDate eventDate;
 
-    @NotNull(message = "Start time is required")
+    private Boolean wholeDay = false;
+
     private LocalTime startTime;
 
-    @NotNull(message = "End time is required")
     private LocalTime endTime;
 
     private Long excludeBookingId;
@@ -85,5 +85,13 @@ public class AvailabilityCheckRequest {
 
     public void setExcludeBookingId(Long excludeBookingId) {
         this.excludeBookingId = excludeBookingId;
+    }
+
+    public Boolean getWholeDay() {
+        return wholeDay;
+    }
+
+    public void setWholeDay(Boolean wholeDay) {
+        this.wholeDay = wholeDay;
     }
 }

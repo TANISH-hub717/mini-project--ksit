@@ -31,6 +31,7 @@ public class EventChangeRequestResponse {
     private LocalTime currentStartTime;
     private LocalTime currentEndTime;
     private Integer currentAttendees;
+    private Boolean currentWholeDay;
 
     private Long proposedVenueId;
     private String proposedVenueName;
@@ -39,6 +40,7 @@ public class EventChangeRequestResponse {
     private LocalTime proposedStartTime;
     private LocalTime proposedEndTime;
     private Integer proposedAttendees;
+    private Boolean proposedWholeDay;
 
     private String reason;
     private String remarks;
@@ -80,6 +82,7 @@ public class EventChangeRequestResponse {
         dto.setCurrentStartTime(r.getCurrentStartTime());
         dto.setCurrentEndTime(r.getCurrentEndTime());
         dto.setCurrentAttendees(r.getCurrentAttendees());
+        dto.setCurrentWholeDay(Boolean.TRUE.equals(r.getCurrentWholeDay()));
 
         if (r.getProposedVenue() != null) {
             dto.setProposedVenueId(r.getProposedVenue().getId());
@@ -90,6 +93,7 @@ public class EventChangeRequestResponse {
         dto.setProposedStartTime(r.getProposedStartTime());
         dto.setProposedEndTime(r.getProposedEndTime());
         dto.setProposedAttendees(r.getProposedAttendees());
+        dto.setProposedWholeDay(Boolean.TRUE.equals(r.getProposedWholeDay()));
 
         dto.setReason(r.getReason());
         dto.setRemarks(r.getRemarks());
@@ -136,6 +140,8 @@ public class EventChangeRequestResponse {
     public void setCurrentEndTime(LocalTime currentEndTime) { this.currentEndTime = currentEndTime; }
     public Integer getCurrentAttendees() { return currentAttendees; }
     public void setCurrentAttendees(Integer currentAttendees) { this.currentAttendees = currentAttendees; }
+    public Boolean getCurrentWholeDay() { return currentWholeDay; }
+    public void setCurrentWholeDay(Boolean currentWholeDay) { this.currentWholeDay = currentWholeDay; }
     public Long getProposedVenueId() { return proposedVenueId; }
     public void setProposedVenueId(Long proposedVenueId) { this.proposedVenueId = proposedVenueId; }
     public String getProposedVenueName() { return proposedVenueName; }
@@ -150,6 +156,8 @@ public class EventChangeRequestResponse {
     public void setProposedEndTime(LocalTime proposedEndTime) { this.proposedEndTime = proposedEndTime; }
     public Integer getProposedAttendees() { return proposedAttendees; }
     public void setProposedAttendees(Integer proposedAttendees) { this.proposedAttendees = proposedAttendees; }
+    public Boolean getProposedWholeDay() { return proposedWholeDay; }
+    public void setProposedWholeDay(Boolean proposedWholeDay) { this.proposedWholeDay = proposedWholeDay; }
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }
     public String getRemarks() { return remarks; }

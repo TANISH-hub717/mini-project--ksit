@@ -39,6 +39,7 @@ public class BookingResponse {
     private LocalDate eventDate;
     private LocalTime startTime;
     private LocalTime endTime;
+    private Boolean wholeDay;
     private Integer attendees;
     private String equipmentRequirements;
     private String setupRequirements;
@@ -90,6 +91,7 @@ public class BookingResponse {
         res.setEventDate(b.getEventDate());
         res.setStartTime(b.getStartTime());
         res.setEndTime(b.getEndTime());
+        res.setWholeDay(Boolean.TRUE.equals(b.getWholeDay()));
         res.setAttendees(b.getAttendees());
         res.setEquipmentRequirements(b.getEquipmentRequirements());
         res.setSetupRequirements(b.getSetupRequirements());
@@ -120,6 +122,14 @@ public class BookingResponse {
 
     public void setPendingRequestType(String pendingRequestType) {
         this.pendingRequestType = pendingRequestType;
+    }
+
+    public Boolean getWholeDay() {
+        return wholeDay;
+    }
+
+    public void setWholeDay(Boolean wholeDay) {
+        this.wholeDay = wholeDay;
     }
 
     public Long getId() {

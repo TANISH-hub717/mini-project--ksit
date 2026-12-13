@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import FacilityCard from '../components/FacilityCard';
+import VenueMediaPreviewModal from '../components/VenueMediaPreviewModal';
 import { 
   Building2, 
   Calendar, 
@@ -24,6 +25,7 @@ export default function LandingPage() {
   const [loading, setLoading] = useState(true);
   const [filterType, setFilterType] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
+  const [previewVenue, setPreviewVenue] = useState(null);
 
   useEffect(() => {
     api.getVenues().then(res => {
@@ -262,6 +264,7 @@ export default function LandingPage() {
                 key={venue.id}
                 facility={venue}
                 onBook={handleBookVenue}
+                onPreview={setPreviewVenue}
               />
             ))}
           </div>
@@ -298,6 +301,12 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      <VenueMediaPreviewModal
+        isOpen={Boolean(previewVenue)}
+        venue={previewVenue}
+        onClose={() => setPreviewVenue(null)}
+        onBook={handleBookVenue}
+      />
     </div>
   );
 }

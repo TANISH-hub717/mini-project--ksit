@@ -26,10 +26,10 @@ public class BookingRequest {
     @FutureOrPresent(message = "Event date cannot be in the past")
     private LocalDate eventDate;
 
-    @NotNull(message = "Start time is required")
+    private Boolean wholeDay = false;
+
     private LocalTime startTime;
 
-    @NotNull(message = "End time is required")
     private LocalTime endTime;
 
     @NotNull(message = "Attendee count is required")
@@ -129,5 +129,13 @@ public class BookingRequest {
 
     public void setAdditionalRemarks(String additionalRemarks) {
         this.additionalRemarks = additionalRemarks;
+    }
+
+    public Boolean getWholeDay() {
+        return wholeDay;
+    }
+
+    public void setWholeDay(Boolean wholeDay) {
+        this.wholeDay = wholeDay;
     }
 }

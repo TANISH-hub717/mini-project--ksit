@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
 import EventManagementModal from '../../components/EventManagementModal';
+import { formatDate } from '../../utils/dateFormat';
 import { 
   Building2, 
   Calendar, 
@@ -285,9 +286,9 @@ export default function AdminDashboard() {
                       </td>
                       <td>{booking.venueName}</td>
                       <td>
-                        <div>{booking.eventDate}</div>
+                        <div>{formatDate(booking.eventDate)}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                          {booking.startTime?.substring(0, 5)} - {booking.endTime?.substring(0, 5)}
+                          {booking.wholeDay ? 'Whole Day' : `${booking.startTime?.substring(0, 5)} - ${booking.endTime?.substring(0, 5)}`}
                         </div>
                       </td>
                       <td>
@@ -419,7 +420,7 @@ export default function AdminDashboard() {
                         <div style={{ fontWeight: 600, color: 'var(--color-text-main)' }}>{f.fullName}</div>
                         {f.createdAt && (
                           <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                            Joined {f.createdAt.substring(0, 10)}
+                            Joined {formatDate(f.createdAt)}
                           </div>
                         )}
                       </td>
@@ -582,7 +583,7 @@ export default function AdminDashboard() {
 
             <div className="modal-body">
               <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
-                You are rejecting the reservation request for <strong>"{bookingToReject.title}"</strong> ({bookingToReject.venueName} on {bookingToReject.eventDate}) by <strong>{bookingToReject.userFullName}</strong>.
+                You are rejecting the reservation request for <strong>"{bookingToReject.title}"</strong> ({bookingToReject.venueName} on {formatDate(bookingToReject.eventDate)}) by <strong>{bookingToReject.userFullName}</strong>.
               </p>
 
               <div className="form-group" style={{ marginTop: '0.75rem' }}>

@@ -37,3 +37,7 @@ backend/bin/
 .DS_Store
 Thumbs.db
 *.log
+
+
+# Local development media uploads
+backend/uploads/

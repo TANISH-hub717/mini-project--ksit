@@ -22,11 +22,11 @@ public class AdminDirectBookingUpdateRequest {
     @NotNull(message = "Event date is required")
     private LocalDate eventDate;
 
-    @NotNull(message = "Start time is required")
     private LocalTime startTime;
 
-    @NotNull(message = "End time is required")
     private LocalTime endTime;
+
+    private Boolean wholeDay;
 
     @NotNull(message = "Expected attendees count is required")
     @Min(value = 1, message = "Attendees must be at least 1")
@@ -62,6 +62,9 @@ public class AdminDirectBookingUpdateRequest {
 
     public LocalTime getEndTime() { return endTime; }
     public void setEndTime(LocalTime endTime) { this.endTime = endTime; }
+
+    public Boolean getWholeDay() { return wholeDay; }
+    public void setWholeDay(Boolean wholeDay) { this.wholeDay = wholeDay; }
 
     public Integer getAttendees() { return attendees; }
     public void setAttendees(Integer attendees) { this.attendees = attendees; }

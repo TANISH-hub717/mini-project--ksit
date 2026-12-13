@@ -1,8 +1,11 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import InlineDepartmentModal from '../components/InlineDepartmentModal';
+import TimeSlotPicker from '../components/TimeSlotPicker';
+import VenueImageGallery from '../components/VenueImageGallery';
+import { formatBookingSlot } from '../utils/dateFormat';
+import campusImg from '../assets/ksit/Slide1.jpg';
 import {
   Building2,
   Clock,
@@ -26,7 +29,6 @@ function getTomorrowIsoString() {
 }
 
 export default function BookVenuePage() {
-  const { user } = useAuth();
   const location = useLocation();
 
   const minDate = useMemo(() => getTodayIsoString(), []);
@@ -46,6 +48,7 @@ export default function BookVenuePage() {
   const [title, setTitle] = useState('');
   const [purpose, setPurpose] = useState('');
   const [eventDate, setEventDate] = useState(defaultDate);
+  const [wholeDay, setWholeDay] = useState(false);
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [attendees, setAttendees] = useState('');
@@ -59,6 +62,7 @@ export default function BookVenuePage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [bookingSuccess, setBookingSuccess] = useState(null);
+  const [selectedVenueMedia, setSelectedVenueMedia] = useState([]);
 
   // Load venues and departments
   const loadInitialData = useCallback(async () => {
@@ -70,37 +74,39 @@ export default function BookVenuePage() {
 
       if (venueRes.success && venueRes.data) {
         setVenues(venueRes.data);
-        if (venueRes.data.length > 0) {
-          setVenueId((prev) => {
-            const candidate = prev || initialVenueId;
-            if (candidate && venueRes.data.some((v) => String(v.id) === String(candidate))) {
-              return String(candidate);
-            }
-            return String(venueRes.data[0].id);
-          });
+        if (venueRes.data.length > 0 && initialVenueId) {
+          const valid = venueRes.data.some((v) => String(v.id) === String(initialVenueId));
+          setVenueId(valid ? String(initialVenueId) : '');
         }
       }
 
       if (deptRes.success && deptRes.data) {
         setDepartments(deptRes.data);
-        if (user?.departmentCellId) {
-          setDepartmentCellId(String(user.departmentCellId));
-        } else if (deptRes.data.length > 0) {
-          setDepartmentCellId(prev => prev || String(deptRes.data[0].id));
-        }
       }
     } catch (err) {
       console.warn('Initialization error:', err.message);
     } finally {
       setLoadingInitial(false);
     }
-  }, [user, initialVenueId]);
+  }, [initialVenueId]);
 
   useEffect(() => {
     loadInitialData();
   }, [loadInitialData]);
 
   const selectedVenue = venues.find(v => String(v.id) === String(venueId));
+
+  useEffect(() => {
+    if (!venueId) {
+      setSelectedVenueMedia([]);
+      return;
+    }
+    let active = true;
+    api.getVenueMedia(venueId)
+      .then((res) => { if (active) setSelectedVenueMedia(res.data || []); })
+      .catch(() => { if (active) setSelectedVenueMedia([]); });
+    return () => { active = false; };
+  }, [venueId]);
 
   const handleVenueChange = (e) => {
     setVenueId(e.target.value);
@@ -112,14 +118,23 @@ export default function BookVenuePage() {
     setAvailabilityResult(null);
   };
 
-  const handleStartTimeChange = (e) => {
-    setStartTime(e.target.value);
+  const handleStartTimeChange = (val) => {
+    setStartTime(val);
     setAvailabilityResult(null);
   };
 
-  const handleEndTimeChange = (e) => {
-    setEndTime(e.target.value);
+  const handleEndTimeChange = (val) => {
+    setEndTime(val);
     setAvailabilityResult(null);
+  };
+
+  const handleDurationModeChange = (isWhole) => {
+    setWholeDay(isWhole);
+    setAvailabilityResult(null);
+    setError('');
+    if (isWhole && eventDate <= minDate) {
+      setEventDate(getTomorrowIsoString());
+    }
   };
 
   const handleCheckAvailability = async () => {
@@ -127,23 +142,40 @@ export default function BookVenuePage() {
       setError('Please select a venue first.');
       return;
     }
-    if (startTime >= endTime) {
-      setError('Start time must be strictly before end time.');
+    if (!eventDate) {
+      setError('Please select an event date.');
       return;
+    }
+    if (wholeDay) {
+      if (eventDate <= minDate) {
+        setError('Whole Day bookings are only permitted for future dates.');
+        return;
+      }
+    } else {
+      if (!startTime || !endTime) {
+        setError('Please select both start and end times.');
+        return;
+      }
+      if (startTime >= endTime) {
+        setError('Start time must be strictly before end time.');
+        return;
+      }
     }
 
     setError('');
     setCheckingAvailability(true);
     try {
-      const formattedStartTime = startTime.length === 5 ? `${startTime}:00` : startTime;
-      const formattedEndTime = endTime.length === 5 ? `${endTime}:00` : endTime;
-
-      const res = await api.checkAvailability({
+      const payload = {
         venueId: Number(venueId),
         eventDate,
-        startTime: formattedStartTime,
-        endTime: formattedEndTime
-      });
+        wholeDay
+      };
+      if (!wholeDay) {
+        payload.startTime = startTime.length === 5 ? `${startTime}:00` : startTime;
+        payload.endTime = endTime.length === 5 ? `${endTime}:00` : endTime;
+      }
+
+      const res = await api.checkAvailability(payload);
 
       if (res.success && res.data) {
         setAvailabilityResult(res.data);
@@ -179,9 +211,20 @@ export default function BookVenuePage() {
       return;
     }
 
-    if (startTime >= endTime) {
-      setError('Start time must be before end time.');
-      return;
+    if (wholeDay) {
+      if (!eventDate || eventDate <= minDate) {
+        setError('Whole Day bookings are only permitted for future dates.');
+        return;
+      }
+    } else {
+      if (!startTime || !endTime) {
+        setError('Please select both start and end times.');
+        return;
+      }
+      if (startTime >= endTime) {
+        setError('Start time must be before end time.');
+        return;
+      }
     }
 
     if (selectedVenue && Number(attendees) > selectedVenue.capacity) {
@@ -191,20 +234,20 @@ export default function BookVenuePage() {
 
     setSubmitting(true);
     try {
-      const formattedStartTime = startTime.length === 5 ? `${startTime}:00` : startTime;
-      const formattedEndTime = endTime.length === 5 ? `${endTime}:00` : endTime;
-
       const payload = {
         venueId: Number(venueId),
         departmentCellId: Number(departmentCellId),
         title: title.trim(),
         purpose: purpose.trim() || null,
         eventDate,
-        startTime: formattedStartTime,
-        endTime: formattedEndTime,
+        wholeDay,
         attendees: Number(attendees),
         equipmentRequirements: equipmentRequirements.trim() || null
       };
+      if (!wholeDay) {
+        payload.startTime = startTime.length === 5 ? `${startTime}:00` : startTime;
+        payload.endTime = endTime.length === 5 ? `${endTime}:00` : endTime;
+      }
 
       const res = await api.createBooking(payload);
       if (res.success && res.data) {
@@ -278,7 +321,12 @@ export default function BookVenuePage() {
             <div className="summary-row">
               <span className="summary-label">Date & Time</span>
               <span className="summary-val">
-                {bookingSuccess.eventDate} ({bookingSuccess.startTime?.substring(0, 5)} - {bookingSuccess.endTime?.substring(0, 5)})
+                {formatBookingSlot(
+                  bookingSuccess.eventDate,
+                  bookingSuccess.startTime,
+                  bookingSuccess.endTime,
+                  bookingSuccess.wholeDay
+                )}
               </span>
             </div>
             <div className="summary-row">
@@ -353,6 +401,7 @@ export default function BookVenuePage() {
                   onChange={handleVenueChange}
                   required
                 >
+                  <option value="">Select a venue</option>
                   {venues.map(v => (
                     <option key={v.id} value={v.id}>
                       {v.name} ({v.type.replace('_', ' ')} • {v.capacity} seats)
@@ -379,7 +428,7 @@ export default function BookVenuePage() {
                   onChange={(e) => setDepartmentCellId(e.target.value)}
                   required
                 >
-                  <option value="">Select Department or Club...</option>
+                  <option value="">Select a department</option>
                   {departments.map(d => (
                     <option key={d.id} value={d.id}>
                       {d.name} {d.code ? `(${d.code})` : ''}
@@ -405,40 +454,71 @@ export default function BookVenuePage() {
               </button>
             </div>
 
-            <div className="form-grid-3">
+            <div className="duration-mode-row">
+              <span className="form-label" style={{ marginBottom: 0 }}>Booking Duration *</span>
+              <div className="duration-toggle-group" role="radiogroup" aria-label="Booking Duration">
+                <button
+                  type="button"
+                  className={`duration-toggle-btn ${!wholeDay ? 'active' : ''}`}
+                  onClick={() => handleDurationModeChange(false)}
+                >
+                  Specific Time
+                </button>
+                <button
+                  type="button"
+                  className={`duration-toggle-btn ${wholeDay ? 'active' : ''}`}
+                  onClick={() => handleDurationModeChange(true)}
+                >
+                  Whole Day
+                </button>
+              </div>
+            </div>
+
+            <div className={wholeDay ? 'form-grid-2' : 'form-grid-3'}>
               <div className="form-group">
                 <label className="form-label">Event Date *</label>
                 <input
                   type="date"
                   className="form-control"
                   value={eventDate}
-                  min={minDate}
+                  min={wholeDay ? getTomorrowIsoString() : minDate}
                   onChange={handleDateChange}
                   required
                 />
               </div>
 
-              <div className="form-group">
-                <label className="form-label">Start Time *</label>
-                <input
-                  type="time"
-                  className="form-control"
-                  value={startTime}
-                  onChange={handleStartTimeChange}
-                  required
-                />
-              </div>
+              {wholeDay ? (
+                <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
+                  <div className="whole-day-info-pill">
+                    Reserves the selected venue for the entire date (00:00 – 23:59).
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="form-group">
+                    <label className="form-label">Start Time (24h) *</label>
+                    <TimeSlotPicker
+                      id="booking-start-time"
+                      value={startTime}
+                      onChange={handleStartTimeChange}
+                      placeholder="e.g. 09:00"
+                      required
+                    />
+                  </div>
 
-              <div className="form-group">
-                <label className="form-label">End Time *</label>
-                <input
-                  type="time"
-                  className="form-control"
-                  value={endTime}
-                  onChange={handleEndTimeChange}
-                  required
-                />
-              </div>
+                  <div className="form-group">
+                    <label className="form-label">End Time (24h) *</label>
+                    <TimeSlotPicker
+                      id="booking-end-time"
+                      value={endTime}
+                      onChange={handleEndTimeChange}
+                      minTime={startTime || null}
+                      placeholder="e.g. 17:00"
+                      required
+                    />
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Live Availability Check Alert */}
@@ -541,14 +621,14 @@ export default function BookVenuePage() {
                 Selected Facility
               </h3>
 
-              <div className="preview-image-box">
-                <img
-                  src={selectedVenue.imageUrl || 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=600&q=80'}
-                  alt={selectedVenue.name}
-                  className="preview-img"
-                  onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1517457373958-b7bdd4587205?auto=format&fit=crop&w=600&q=80'; }}
+              <div style={{ marginBottom: '0.75rem' }}>
+                <VenueImageGallery
+                  images={selectedVenueMedia.filter((m) => m.mediaType === 'IMAGE')}
+                  panorama={selectedVenueMedia.find((m) => m.mediaType === 'PANORAMA') || null}
+                  fallbackImage={campusImg}
+                  venueName={selectedVenue.name}
+                  compact={true}
                 />
-                <span className="facility-badge-type">{selectedVenue.type.replace('_', ' ')}</span>
               </div>
 
               <div style={{ marginTop: '0.75rem' }}>

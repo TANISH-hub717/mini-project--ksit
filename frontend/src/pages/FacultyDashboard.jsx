@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import EventManagementModal from '../components/EventManagementModal';
 import EventTimelineModal from '../components/EventTimelineModal';
+import { formatDate, formatBookingSlot } from '../utils/dateFormat';
 import { 
   Building2, 
   Calendar, 
@@ -162,11 +163,11 @@ export default function FacultyDashboard() {
                     <div className="panel-item-main">
                       <h4>{b.title}</h4>
                       <p className="panel-item-sub">
-                        {b.venueName} • {b.startTime?.substring(0, 5)} - {b.endTime?.substring(0, 5)}
+                        {b.venueName} • {b.wholeDay ? 'Whole Day' : `${b.startTime?.substring(0, 5)} - ${b.endTime?.substring(0, 5)}`}
                       </p>
                     </div>
                     <div className="panel-item-side">
-                      <span className="panel-date-badge">{b.eventDate}</span>
+                      <span className="panel-date-badge">{formatDate(b.eventDate)}</span>
                     </div>
                   </div>
                 ))}
@@ -200,7 +201,7 @@ export default function FacultyDashboard() {
                         {getStatusBadge(b.status)}
                       </div>
                       <p className="panel-item-sub">
-                        {b.venueName} • Date: {b.eventDate}
+                        {b.venueName} • Date: {formatDate(b.eventDate)}
                       </p>
                     </div>
                     <div className="panel-item-side">
@@ -262,13 +263,13 @@ export default function FacultyDashboard() {
 
                     <div className="my-event-meta">
                       <div><Building2 size={13} /> {ev.venueName}</div>
-                      <div><Calendar size={13} /> {ev.eventDate} ({ev.startTime?.substring(0, 5)} – {ev.endTime?.substring(0, 5)})</div>
+                      <div><Calendar size={13} /> {formatBookingSlot(ev.eventDate, ev.startTime, ev.endTime, ev.wholeDay)}</div>
                       <div><Users size={13} /> {ev.attendees} attendees</div>
                     </div>
 
                     <div className="my-event-footer">
                       <span className="my-event-updated">
-                        Updated: {new Date(ev.updatedAt || ev.createdAt).toLocaleDateString()}
+                        Updated: {formatDate(ev.updatedAt || ev.createdAt)}
                       </span>
                       <div style={{ display: 'flex', gap: '0.45rem' }}>
                         <button

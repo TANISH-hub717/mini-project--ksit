@@ -22,7 +22,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -37,6 +36,7 @@ public class BookingService {
     private final EventHistoryService eventHistoryService;
     private final NotificationService notificationService;
     private final EventChangeRequestRepository changeRequestRepository;
+    private final BookingReferenceGenerator referenceGenerator;
 
     private static final List<BookingStatus> BLOCKING_STATUSES =
             Arrays.asList(BookingStatus.PENDING, BookingStatus.APPROVED);
@@ -48,7 +48,8 @@ public class BookingService {
                           EmailService emailService,
                           EventHistoryService eventHistoryService,
                           NotificationService notificationService,
-                          EventChangeRequestRepository changeRequestRepository) {
+                          EventChangeRequestRepository changeRequestRepository,
+                          BookingReferenceGenerator referenceGenerator) {
         this.bookingRepository = bookingRepository;
         this.venueRepository = venueRepository;
         this.departmentCellRepository = departmentCellRepository;
@@ -57,31 +58,49 @@ public class BookingService {
         this.eventHistoryService = eventHistoryService;
         this.notificationService = notificationService;
         this.changeRequestRepository = changeRequestRepository;
+        this.referenceGenerator = referenceGenerator;
     }
 
     @Transactional(isolation = Isolation.REPEATABLE_READ)
     public BookingResponse createBooking(BookingRequest req, User currentUser) {
-        // 1. Time order validation
-        if (!req.getStartTime().isBefore(req.getEndTime())) {
-            throw new BadRequestException("Start time must be strictly earlier than end time");
-        }
-
-        // 2. Minimum duration validation (at least 15 minutes)
-        if (req.getStartTime().plusMinutes(15).isAfter(req.getEndTime())) {
-            throw new BadRequestException("Booking duration must be at least 15 minutes");
-        }
-
-        // 3. Date validation
+        boolean isWholeDay = Boolean.TRUE.equals(req.getWholeDay());
         LocalDate today = LocalDate.now();
-        if (req.getEventDate().isBefore(today)) {
-            throw new BadRequestException("Cannot create a booking request for a past date");
-        }
-        if (req.getEventDate().isEqual(today) && req.getStartTime().isBefore(LocalTime.now())) {
-            throw new BadRequestException("Cannot schedule a booking for a past time slot today");
+        LocalTime effectiveStart;
+        LocalTime effectiveEnd;
+
+        if (isWholeDay) {
+            if (req.getEventDate() == null || !req.getEventDate().isAfter(today)) {
+                throw new BadRequestException("Whole Day bookings are only permitted for future dates");
+            }
+            effectiveStart = LocalTime.of(0, 0);
+            effectiveEnd = LocalTime.of(23, 59, 59);
+        } else {
+            if (req.getStartTime() == null || req.getEndTime() == null) {
+                throw new BadRequestException("Start time and end time are required");
+            }
+            // 1. Time order validation
+            if (!req.getStartTime().isBefore(req.getEndTime())) {
+                throw new BadRequestException("Start time must be strictly earlier than end time");
+            }
+
+            // 2. Minimum duration validation (at least 15 minutes)
+            if (req.getStartTime().plusMinutes(15).isAfter(req.getEndTime())) {
+                throw new BadRequestException("Booking duration must be at least 15 minutes");
+            }
+
+            // 3. Date validation
+            if (req.getEventDate().isBefore(today)) {
+                throw new BadRequestException("Cannot create a booking request for a past date");
+            }
+            if (req.getEventDate().isEqual(today) && req.getStartTime().isBefore(LocalTime.now())) {
+                throw new BadRequestException("Cannot schedule a booking for a past time slot today");
+            }
+            effectiveStart = req.getStartTime();
+            effectiveEnd = req.getEndTime();
         }
 
-        // 4. Venue existence & active status
-        Venue venue = venueRepository.findById(req.getVenueId())
+        // 4. Venue existence & active status (with pessimistic write lock to serialize concurrent slot checks)
+        Venue venue = venueRepository.findByIdWithLock(req.getVenueId())
                 .orElseThrow(() -> new ResourceNotFoundException("Venue not found with ID: " + req.getVenueId()));
 
         if (!Boolean.TRUE.equals(venue.getIsActive())) {
@@ -102,12 +121,12 @@ public class BookingService {
             throw new BadRequestException("The selected department or institutional cell is inactive");
         }
 
-        // 7. Atomic Concurrency & Overlap Prevention (REPEATABLE_READ isolation)
+        // 7. Atomic Concurrency & Overlap Prevention
         long overlaps = bookingRepository.countOverlappingBookings(
                 venue.getId(),
                 req.getEventDate(),
-                req.getStartTime(),
-                req.getEndTime(),
+                effectiveStart,
+                effectiveEnd,
                 BLOCKING_STATUSES
         );
 
@@ -115,10 +134,8 @@ public class BookingService {
             throw new BookingConflictException("The selected venue already has a booking during this time interval");
         }
 
-        // 8. Generate unique booking reference: CRB-YYYY-XXXXX
-        String year = String.valueOf(req.getEventDate().getYear());
-        String code = UUID.randomUUID().toString().substring(0, 5).toUpperCase();
-        String bookingReference = "CRB-" + year + "-" + code;
+        // 8. Generate unique sequential booking reference: KSIT-DDMMYY-CODE-NNNN
+        String bookingReference = referenceGenerator.nextReference(req.getEventDate(), venue.getType());
 
         Booking booking = new Booking(
                 bookingReference,
@@ -128,13 +145,14 @@ public class BookingService {
                 req.getTitle().trim(),
                 req.getPurpose() != null ? req.getPurpose().trim() : null,
                 req.getEventDate(),
-                req.getStartTime(),
-                req.getEndTime(),
+                effectiveStart,
+                effectiveEnd,
                 req.getAttendees(),
                 req.getEquipmentRequirements() != null ? req.getEquipmentRequirements().trim() : null,
                 req.getSetupRequirements() != null ? req.getSetupRequirements().trim() : null,
                 req.getAdditionalRemarks() != null ? req.getAdditionalRemarks().trim() : null
         );
+        booking.setWholeDay(isWholeDay);
 
         // Initial status is PENDING awaiting administrative review
         booking.setStatus(BookingStatus.PENDING);
@@ -145,7 +163,7 @@ public class BookingService {
                 saved,
                 "BOOKING_SUBMITTED",
                 null,
-                saved.getVenue().getName() + " on " + saved.getEventDate() + " (" + saved.getStartTime() + " - " + saved.getEndTime() + ")",
+                saved.getVenue().getName() + " on " + saved.getEventDate() + (isWholeDay ? " (Whole Day)" : " (" + saved.getStartTime() + " - " + saved.getEndTime() + ")"),
                 currentUser,
                 "Booking request submitted"
         );

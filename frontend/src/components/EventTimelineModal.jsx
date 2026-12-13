@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../services/api';
 import { History, X, Clock, User, ArrowRight, AlertCircle } from 'lucide-react';
+import { formatDateTime } from '../utils/dateFormat';
 
 const ACTION_LABELS = {
   BOOKING_SUBMITTED: { label: 'Booking Submitted', tone: 'pending' },
@@ -73,7 +74,7 @@ export function EventTimelineList({ bookingId }) {
               <div className="timeline-card-header">
                 <span className={`timeline-action-badge tone-${meta.tone}`}>{meta.label}</span>
                 <span className="timeline-timestamp">
-                  <Clock size={12} /> {new Date(item.createdAt).toLocaleString()}
+                  <Clock size={12} /> {formatDateTime(item.createdAt)}
                 </span>
               </div>
 

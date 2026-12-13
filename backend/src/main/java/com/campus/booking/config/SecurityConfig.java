@@ -95,7 +95,7 @@ public class SecurityConfig {
                         .requestMatchers("/error").permitAll()
 
                         // Administrator-only management endpoints
-                        .requestMatchers(HttpMethod.POST, "/api/venues").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/venues", "/api/venues/*/media/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/venues/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/venues/**").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")

@@ -121,6 +121,7 @@ public class BookingLifecycleService {
         cr.setCurrentStartTime(booking.getStartTime());
         cr.setCurrentEndTime(booking.getEndTime());
         cr.setCurrentAttendees(booking.getAttendees());
+        cr.setCurrentWholeDay(Boolean.TRUE.equals(booking.getWholeDay()));
         cr.setReason(req.getReason().trim());
         cr.setRemarks(trimOrNull(req.getRemarks()));
 
@@ -130,15 +131,24 @@ public class BookingLifecycleService {
                         .orElseThrow(() -> new ResourceNotFoundException("Proposed venue not found with ID: " + req.getProposedVenueId()))
                     : booking.getVenue();
 
+            boolean targetWholeDay = req.getProposedWholeDay() != null
+                    ? Boolean.TRUE.equals(req.getProposedWholeDay())
+                    : Boolean.TRUE.equals(booking.getWholeDay());
+
             LocalDate targetDate = req.getProposedEventDate() != null ? req.getProposedEventDate() : booking.getEventDate();
-            LocalTime targetStart = req.getProposedStartTime() != null ? req.getProposedStartTime() : booking.getStartTime();
-            LocalTime targetEnd = req.getProposedEndTime() != null ? req.getProposedEndTime() : booking.getEndTime();
+            LocalTime targetStart = targetWholeDay
+                    ? LocalTime.MIDNIGHT
+                    : (req.getProposedStartTime() != null ? req.getProposedStartTime() : booking.getStartTime());
+            LocalTime targetEnd = targetWholeDay
+                    ? LocalTime.of(23, 59, 59)
+                    : (req.getProposedEndTime() != null ? req.getProposedEndTime() : booking.getEndTime());
             Integer targetAttendees = req.getProposedAttendees() != null ? req.getProposedAttendees() : booking.getAttendees();
 
-            validateSlotAndCapacity(targetVenue, targetDate, targetStart, targetEnd, targetAttendees);
+            validateSlotAndCapacity(targetVenue, targetDate, targetStart, targetEnd, targetAttendees, targetWholeDay);
 
             boolean anythingChanged = !Objects.equals(targetVenue.getId(), booking.getVenue().getId())
                     || !Objects.equals(targetDate, booking.getEventDate())
+                    || !Objects.equals(targetWholeDay, Boolean.TRUE.equals(booking.getWholeDay()))
                     || !Objects.equals(targetStart, booking.getStartTime())
                     || !Objects.equals(targetEnd, booking.getEndTime())
                     || !Objects.equals(targetAttendees, booking.getAttendees());
@@ -165,6 +175,7 @@ public class BookingLifecycleService {
             cr.setProposedStartTime(targetStart);
             cr.setProposedEndTime(targetEnd);
             cr.setProposedAttendees(targetAttendees);
+            cr.setProposedWholeDay(targetWholeDay);
         }
 
         EventChangeRequest saved = changeRequestRepository.save(cr);
@@ -177,10 +188,10 @@ public class BookingLifecycleService {
             case CANCELLATION -> "CANCELLATION_REQUESTED";
         };
 
-        String prevSlot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees());
+        String prevSlot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees(), Boolean.TRUE.equals(booking.getWholeDay()));
         String propSlot = req.getRequestType() == ChangeRequestType.CANCELLATION
                 ? "Event Cancellation Requested"
-                : formatSlotSummary(cr.getProposedVenue(), cr.getProposedEventDate(), cr.getProposedStartTime(), cr.getProposedEndTime(), cr.getProposedAttendees());
+                : formatSlotSummary(cr.getProposedVenue(), cr.getProposedEventDate(), cr.getProposedStartTime(), cr.getProposedEndTime(), cr.getProposedAttendees(), Boolean.TRUE.equals(cr.getProposedWholeDay()));
 
         eventHistoryService.record(
                 booking,
@@ -269,7 +280,7 @@ public class BookingLifecycleService {
             eventHistoryService.record(
                     booking,
                     rejectAction,
-                    formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees()),
+                    formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees(), Boolean.TRUE.equals(booking.getWholeDay())),
                     "Original booking preserved",
                     adminUser,
                     cr.getReviewRemarks()
@@ -293,7 +304,7 @@ public class BookingLifecycleService {
 
         // APPROVED path
         if (cr.getRequestType() == ChangeRequestType.CANCELLATION) {
-            String prevSlot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees());
+            String prevSlot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees(), Boolean.TRUE.equals(booking.getWholeDay()));
             booking.setStatus(BookingStatus.CANCELLED);
             bookingRepository.save(booking);
 
@@ -329,13 +340,17 @@ public class BookingLifecycleService {
         Venue targetVenue = venueRepository.findByIdWithLock(cr.getProposedVenue().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Proposed venue no longer exists"));
 
-        validateSlotAndCapacity(targetVenue, cr.getProposedEventDate(), cr.getProposedStartTime(), cr.getProposedEndTime(), cr.getProposedAttendees());
+        boolean targetWholeDay = Boolean.TRUE.equals(cr.getProposedWholeDay());
+        LocalTime targetStart = targetWholeDay ? LocalTime.MIDNIGHT : cr.getProposedStartTime();
+        LocalTime targetEnd = targetWholeDay ? LocalTime.of(23, 59, 59) : cr.getProposedEndTime();
+
+        validateSlotAndCapacity(targetVenue, cr.getProposedEventDate(), targetStart, targetEnd, cr.getProposedAttendees(), targetWholeDay);
 
         long overlaps = bookingRepository.countOverlappingBookingsExcluding(
                 targetVenue.getId(),
                 cr.getProposedEventDate(),
-                cr.getProposedStartTime(),
-                cr.getProposedEndTime(),
+                targetStart,
+                targetEnd,
                 BLOCKING_STATUSES,
                 booking.getId()
         );
@@ -344,17 +359,18 @@ public class BookingLifecycleService {
             throw new BookingConflictException("Cannot approve: the requested venue and time slot is no longer available. Original booking remains intact.");
         }
 
-        String previousSlot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees());
+        String previousSlot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees(), Boolean.TRUE.equals(booking.getWholeDay()));
 
         booking.setVenue(targetVenue);
         booking.setEventDate(cr.getProposedEventDate());
-        booking.setStartTime(cr.getProposedStartTime());
-        booking.setEndTime(cr.getProposedEndTime());
+        booking.setWholeDay(targetWholeDay);
+        booking.setStartTime(targetStart);
+        booking.setEndTime(targetEnd);
         booking.setAttendees(cr.getProposedAttendees());
         booking.setApprovedBy(adminUser);
         bookingRepository.save(booking);
 
-        String newSlot = formatSlotSummary(targetVenue, cr.getProposedEventDate(), cr.getProposedStartTime(), cr.getProposedEndTime(), cr.getProposedAttendees());
+        String newSlot = formatSlotSummary(targetVenue, cr.getProposedEventDate(), targetStart, targetEnd, cr.getProposedAttendees(), targetWholeDay);
 
         cr.setStatus(ChangeRequestStatus.APPROVED);
         cr.setReviewedBy(adminUser);
@@ -406,13 +422,19 @@ public class BookingLifecycleService {
         Venue targetVenue = venueRepository.findByIdWithLock(req.getVenueId())
                 .orElseThrow(() -> new ResourceNotFoundException("Venue not found with ID: " + req.getVenueId()));
 
-        validateSlotAndCapacity(targetVenue, req.getEventDate(), req.getStartTime(), req.getEndTime(), req.getAttendees());
+        boolean targetWholeDay = req.getWholeDay() != null
+                ? Boolean.TRUE.equals(req.getWholeDay())
+                : Boolean.TRUE.equals(booking.getWholeDay());
+        LocalTime targetStart = targetWholeDay ? LocalTime.MIDNIGHT : req.getStartTime();
+        LocalTime targetEnd = targetWholeDay ? LocalTime.of(23, 59, 59) : req.getEndTime();
+
+        validateSlotAndCapacity(targetVenue, req.getEventDate(), targetStart, targetEnd, req.getAttendees(), targetWholeDay);
 
         long overlaps = bookingRepository.countOverlappingBookingsExcluding(
                 targetVenue.getId(),
                 req.getEventDate(),
-                req.getStartTime(),
-                req.getEndTime(),
+                targetStart,
+                targetEnd,
                 BLOCKING_STATUSES,
                 booking.getId()
         );
@@ -421,15 +443,16 @@ public class BookingLifecycleService {
             throw new BookingConflictException("Cannot update event: target venue already has a conflicting booking in this time slot");
         }
 
-        String previousSnapshot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees())
+        String previousSnapshot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees(), Boolean.TRUE.equals(booking.getWholeDay()))
                 + " | Title: " + booking.getTitle();
 
         booking.setTitle(req.getTitle().trim());
         booking.setPurpose(trimOrNull(req.getPurpose()));
         booking.setVenue(targetVenue);
         booking.setEventDate(req.getEventDate());
-        booking.setStartTime(req.getStartTime());
-        booking.setEndTime(req.getEndTime());
+        booking.setWholeDay(targetWholeDay);
+        booking.setStartTime(targetStart);
+        booking.setEndTime(targetEnd);
         booking.setAttendees(req.getAttendees());
         booking.setEquipmentRequirements(trimOrNull(req.getEquipmentRequirements()));
         booking.setSetupRequirements(trimOrNull(req.getSetupRequirements()));
@@ -437,7 +460,7 @@ public class BookingLifecycleService {
 
         Booking saved = bookingRepository.save(booking);
 
-        String newSnapshot = formatSlotSummary(saved.getVenue(), saved.getEventDate(), saved.getStartTime(), saved.getEndTime(), saved.getAttendees())
+        String newSnapshot = formatSlotSummary(saved.getVenue(), saved.getEventDate(), saved.getStartTime(), saved.getEndTime(), saved.getAttendees(), Boolean.TRUE.equals(saved.getWholeDay()))
                 + " | Title: " + saved.getTitle();
 
         eventHistoryService.record(
@@ -523,22 +546,31 @@ public class BookingLifecycleService {
         return dto;
     }
 
-    private void validateSlotAndCapacity(Venue venue, LocalDate date, LocalTime startTime, LocalTime endTime, Integer attendees) {
+    private void validateSlotAndCapacity(Venue venue, LocalDate date, LocalTime startTime, LocalTime endTime, Integer attendees, boolean wholeDay) {
         if (!Boolean.TRUE.equals(venue.getIsActive())) {
             throw new BadRequestException("The selected venue is currently inactive or under maintenance");
         }
-        if (startTime == null || endTime == null || !startTime.isBefore(endTime)) {
-            throw new BadRequestException("Start time must be strictly earlier than end time");
-        }
-        if (startTime.plusMinutes(15).isAfter(endTime)) {
-            throw new BadRequestException("Event duration must be at least 15 minutes");
-        }
         LocalDate today = LocalDate.now();
-        if (date == null || date.isBefore(today)) {
-            throw new BadRequestException("Event date cannot be in the past");
+        if (date == null) {
+            throw new BadRequestException("Event date is required");
         }
-        if (date.isEqual(today) && startTime.isBefore(LocalTime.now())) {
-            throw new BadRequestException("Event start time cannot be in the past today");
+        if (wholeDay) {
+            if (!date.isAfter(today)) {
+                throw new BadRequestException("Whole Day bookings are permitted only for future dates");
+            }
+        } else {
+            if (startTime == null || endTime == null || !startTime.isBefore(endTime)) {
+                throw new BadRequestException("Start time must be strictly earlier than end time");
+            }
+            if (startTime.plusMinutes(15).isAfter(endTime)) {
+                throw new BadRequestException("Event duration must be at least 15 minutes");
+            }
+            if (date.isBefore(today)) {
+                throw new BadRequestException("Event date cannot be in the past");
+            }
+            if (date.isEqual(today) && startTime.isBefore(LocalTime.now())) {
+                throw new BadRequestException("Event start time cannot be in the past today");
+            }
         }
         if (attendees == null || attendees < 1) {
             throw new BadRequestException("Expected attendees must be at least 1");
@@ -556,9 +588,10 @@ public class BookingLifecycleService {
         return booking.getEventDate().isEqual(today) && booking.getEndTime().isBefore(LocalTime.now());
     }
 
-    private String formatSlotSummary(Venue v, LocalDate d, LocalTime s, LocalTime e, Integer attendees) {
+    private String formatSlotSummary(Venue v, LocalDate d, LocalTime s, LocalTime e, Integer attendees, boolean wholeDay) {
         String venueName = v != null ? v.getName() : "N/A";
-        return venueName + " on " + d + " (" + s + " - " + e + "), " + attendees + " attendees";
+        String timeStr = wholeDay ? "Whole Day" : (s + " - " + e);
+        return venueName + " on " + d + " (" + timeStr + "), " + attendees + " attendees";
     }
 
     private String formatDetailsSummary(Booking b) {

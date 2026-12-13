@@ -4,6 +4,7 @@ import { api } from '../services/api';
 import ConfirmationDialog from '../components/ConfirmationDialog';
 import EventManagementModal from '../components/EventManagementModal';
 import EventTimelineModal from '../components/EventTimelineModal';
+import { formatDate, formatBookingSlot } from '../utils/dateFormat';
 import { 
   Building2, 
   Calendar, 
@@ -191,7 +192,7 @@ export default function MyBookingsPage() {
                     <span className="status-badge pending">Change Pending</span>
                   )}
                   <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
-                    Created on {booking.createdAt ? new Date(booking.createdAt).toLocaleDateString() : 'N/A'}
+                    Created on {formatDate(booking.createdAt)}
                   </span>
                 </div>
 
@@ -249,7 +250,12 @@ export default function MyBookingsPage() {
                   <div className="booking-detail-value">
                     <Clock size={15} style={{ color: 'var(--color-accent-terracotta)' }} />
                     <span>
-                      {booking.eventDate} ({booking.startTime?.substring(0, 5)} - {booking.endTime?.substring(0, 5)})
+                      {formatBookingSlot(
+                        booking.eventDate,
+                        booking.startTime,
+                        booking.endTime,
+                        booking.wholeDay
+                      )}
                     </span>
                   </div>
                 </div>
@@ -296,7 +302,7 @@ export default function MyBookingsPage() {
       <ConfirmationDialog 
         isOpen={!!bookingToCancel}
         title="Cancel Venue Reservation"
-        message={`Are you sure you want to cancel your reservation for "${bookingToCancel?.title}" at ${bookingToCancel?.venueName} on ${bookingToCancel?.eventDate}? This will immediately release the slot for other campus departments.`}
+        message={`Are you sure you want to cancel your reservation for "${bookingToCancel?.title}" at ${bookingToCancel?.venueName} on ${formatDate(bookingToCancel?.eventDate)}? This will immediately release the slot for other campus departments.`}
         confirmText="Yes, Cancel Booking"
         cancelText="Keep Booking"
         isDanger={true}

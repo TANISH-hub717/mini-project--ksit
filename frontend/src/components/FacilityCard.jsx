@@ -1,11 +1,12 @@
 import React from 'react';
-import { MapPin, Users, CalendarCheck } from 'lucide-react';
+import { MapPin, Users, CalendarCheck, Images } from 'lucide-react';
+import { resolveMediaUrl } from '../services/api';
 import aimlImg from '../assets/ksit/ksit_aiml.jpg';
 import cseImg from '../assets/ksit/ksit_cse.jpg';
 import eceImg from '../assets/ksit/ksit_ece.jpg';
 import campusImg from '../assets/ksit/Slide1.jpg';
 
-export default function FacilityCard({ facility, onBook }) {
+export default function FacilityCard({ facility, onBook, onPreview }) {
   const amenitiesList = facility.amenities 
     ? facility.amenities.split(',').map(a => a.trim()).filter(Boolean)
     : [];
@@ -38,7 +39,7 @@ export default function FacilityCard({ facility, onBook }) {
     <div className="ksit-facility-card">
       <div className="facility-image-wrapper">
         <img 
-          src={facility.imageUrl || getDefaultImage(facility.type)} 
+          src={resolveMediaUrl(facility.imageUrl) || getDefaultImage(facility.type)} 
           alt={facility.name} 
           className="facility-image"
           onError={(e) => { e.target.src = getDefaultImage(facility.type); }}
@@ -91,13 +92,26 @@ export default function FacilityCard({ facility, onBook }) {
             <span className="status-dot"></span>
             <span>Available for Requisition</span>
           </div>
-          <button 
-            className="ksit-btn ksit-btn-navy ksit-btn-sm"
-            onClick={() => onBook(facility)}
-          >
-            <CalendarCheck size={14} />
-            <span>Book Facility</span>
-          </button>
+          <div className="facility-card-actions">
+            {onPreview && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => onPreview(facility)}
+                title="View photos and 360° view"
+              >
+                <Images size={14} />
+                <span>Gallery</span>
+              </button>
+            )}
+            <button 
+              className="ksit-btn ksit-btn-navy ksit-btn-sm"
+              onClick={() => onBook(facility)}
+            >
+              <CalendarCheck size={14} />
+              <span>Book Facility</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

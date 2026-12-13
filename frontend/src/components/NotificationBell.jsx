@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { Bell, CheckCheck, Clock } from 'lucide-react';
+import { formatDateTime } from '../utils/dateFormat';
 
 export default function NotificationBell({ onNavigate }) {
   const { isAuthenticated, isAdmin } = useAuth();
@@ -131,7 +132,7 @@ export default function NotificationBell({ onNavigate }) {
                   </div>
                   <div className="notif-item-msg">{n.message}</div>
                   <div className="notif-item-time">
-                    <Clock size={11} /> {new Date(n.createdAt).toLocaleString()}
+                    <Clock size={11} /> {formatDateTime(n.createdAt)}
                   </div>
                 </button>
               ))
