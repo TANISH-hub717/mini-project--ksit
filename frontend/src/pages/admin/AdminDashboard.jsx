@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
+import EventManagementModal from '../../components/EventManagementModal';
 import { 
   Building2, 
   Calendar, 
@@ -15,7 +16,8 @@ import {
   IdCard,
   Mail,
   Phone,
-  X
+  X,
+  SlidersHorizontal
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -23,6 +25,7 @@ export default function AdminDashboard() {
   const [pendingBookings, setPendingBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [managedBooking, setManagedBooking] = useState(null);
 
   // Reject modal state
   const [bookingToReject, setBookingToReject] = useState(null);
@@ -294,6 +297,16 @@ export default function AdminDashboard() {
                       <td>{booking.departmentName}</td>
                       <td style={{ textAlign: 'right' }}>
                         <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                          <button
+                            type="button"
+                            className="btn btn-secondary btn-sm"
+                            onClick={() => setManagedBooking(booking)}
+                            disabled={actionLoading}
+                            title="Edit venue, date, time, or event details"
+                          >
+                            <SlidersHorizontal size={14} />
+                            <span>Edit</span>
+                          </button>
                           <button 
                             className="btn btn-outline-danger btn-sm"
                             onClick={() => {
@@ -606,6 +619,14 @@ export default function AdminDashboard() {
           </div>
         </div>
       )}
+
+      <EventManagementModal
+        isOpen={Boolean(managedBooking)}
+        booking={managedBooking}
+        mode="admin"
+        onClose={() => setManagedBooking(null)}
+        onUpdated={() => loadDashboardData()}
+      />
     </div>
   );
 }

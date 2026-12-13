@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import EventTimelineModal, { EventTimelineList } from '../../components/EventTimelineModal';
+import EventManagementModal from '../../components/EventManagementModal';
 import { 
   Archive, 
   Search, 
@@ -9,7 +10,8 @@ import {
   AlertCircle, 
   Eye, 
   X,
-  History
+  History,
+  SlidersHorizontal
 } from 'lucide-react';
 
 export default function AdminHistoryPage() {
@@ -27,9 +29,10 @@ export default function AdminHistoryPage() {
   const [deptFilter, setDeptFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Details modal, Timeline modal & Cancellation dialog
+  // Details modal, Timeline modal, Manage modal & Cancellation dialog
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [timelineBooking, setTimelineBooking] = useState(null);
+  const [managedBooking, setManagedBooking] = useState(null);
   const [bookingToCancel, setBookingToCancel] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -343,6 +346,16 @@ export default function AdminHistoryPage() {
                   </td>
                   <td style={{ textAlign: 'right' }}>
                     <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
+                      {(booking.status === 'PENDING' || booking.status === 'APPROVED') && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={() => setManagedBooking(booking)}
+                          title="Edit venue, date, time, or event details"
+                        >
+                          <SlidersHorizontal size={14} />
+                        </button>
+                      )}
                       <button 
                         className="btn btn-secondary btn-sm"
                         onClick={() => setTimelineBooking(booking)}
@@ -463,6 +476,19 @@ export default function AdminHistoryPage() {
             </div>
 
             <div className="modal-footer">
+              {(selectedBooking.status === 'PENDING' || selectedBooking.status === 'APPROVED') && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    const target = selectedBooking;
+                    setSelectedBooking(null);
+                    setManagedBooking(target);
+                  }}
+                >
+                  <SlidersHorizontal size={14} /> Edit / Manage Event
+                </button>
+              )}
               <button 
                 type="button" 
                 className="btn btn-secondary btn-sm"
@@ -492,6 +518,14 @@ export default function AdminHistoryPage() {
         isOpen={Boolean(timelineBooking)}
         booking={timelineBooking}
         onClose={() => setTimelineBooking(null)}
+      />
+
+      <EventManagementModal
+        isOpen={Boolean(managedBooking)}
+        booking={managedBooking}
+        mode="admin"
+        onClose={() => setManagedBooking(null)}
+        onUpdated={() => loadData()}
       />
     </div>
   );

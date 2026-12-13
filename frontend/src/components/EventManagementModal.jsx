@@ -540,7 +540,7 @@ export default function EventManagementModal({
               <div className="form-grid-2">
                 <div className="form-group">
                   <label className="form-label">Venue *</label>
-                  <select className="form-control" value={proposedVenueId} onChange={(e) => setProposedVenueId(e.target.value)}>
+                  <select className="form-control" value={proposedVenueId} onChange={(e) => { setProposedVenueId(e.target.value); setAvailability(null); }}>
                     {venues.map((v) => (
                       <option key={v.id} value={v.id}>{v.name} (Cap: {v.capacity})</option>
                     ))}
@@ -554,16 +554,30 @@ export default function EventManagementModal({
               <div className="form-grid-3">
                 <div className="form-group">
                   <label className="form-label">Event Date *</label>
-                  <input type="date" className="form-control" value={proposedDate} onChange={(e) => setProposedDate(e.target.value)} />
+                  <input type="date" className="form-control" value={proposedDate} onChange={(e) => { setProposedDate(e.target.value); setAvailability(null); }} />
                 </div>
                 <div className="form-group">
                   <label className="form-label">Start Time *</label>
-                  <input type="time" className="form-control" value={proposedStart} onChange={(e) => setProposedStart(e.target.value)} />
+                  <input type="time" className="form-control" value={proposedStart} onChange={(e) => { setProposedStart(e.target.value); setAvailability(null); }} />
                 </div>
                 <div className="form-group">
                   <label className="form-label">End Time *</label>
-                  <input type="time" className="form-control" value={proposedEnd} onChange={(e) => setProposedEnd(e.target.value)} />
+                  <input type="time" className="form-control" value={proposedEnd} onChange={(e) => { setProposedEnd(e.target.value); setAvailability(null); }} />
                 </div>
+              </div>
+              <div className="form-grid-2">
+                <div className="form-group">
+                  <label className="form-label">Equipment Requirements</label>
+                  <input type="text" className="form-control" value={equipment} onChange={(e) => setEquipment(e.target.value)} />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Setup Requirements</label>
+                  <input type="text" className="form-control" value={setup} onChange={(e) => setSetup(e.target.value)} />
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Additional Remarks / Notes</label>
+                <input type="text" className="form-control" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
               </div>
               <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                 <button type="button" className="btn btn-secondary btn-sm" onClick={handleCheckAvailability} disabled={checkingAvail}>
