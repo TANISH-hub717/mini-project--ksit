@@ -233,6 +233,7 @@ h6 {
   gap: 0.5rem;
   overflow: hidden;
   flex: 1;
+  min-width: 0;
 }
 
 .ticker-label {
@@ -2853,6 +2854,11 @@ h6 {
     flex-direction: column;
     align-items: flex-start;
     gap: 0.4rem;
+  }
+
+  .ksit-news-ticker {
+    width: 100%;
+    max-width: 100%;
   }
 
   .ksit-top-links {

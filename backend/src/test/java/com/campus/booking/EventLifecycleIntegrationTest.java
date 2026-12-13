@@ -1,27 +1,40 @@
 package com.campus.booking;
 
+import com.campus.booking.dto.ChangeRequestReviewDto;
 import com.campus.booking.entity.*;
 import com.campus.booking.repository.*;
 import com.campus.booking.security.JwtService;
 import com.campus.booking.security.UserPrincipal;
+import com.campus.booking.service.BookingLifecycleService;
+import com.campus.booking.service.NotificationService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -46,6 +59,8 @@ public class EventLifecycleIntegrationTest {
     @Autowired private NotificationRepository notificationRepository;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtService jwtService;
+    @Autowired private BookingLifecycleService bookingLifecycleService;
+    @MockitoSpyBean private NotificationService notificationService;
 
     private User faculty1;
     private User faculty2;
@@ -60,13 +75,13 @@ public class EventLifecycleIntegrationTest {
 
     @BeforeEach
     void setUp() {
-        notificationRepository.deleteAll();
-        eventHistoryRepository.deleteAll();
-        changeRequestRepository.deleteAll();
-        bookingRepository.deleteAll();
-        venueRepository.deleteAll();
-        departmentCellRepository.deleteAll();
-        userRepository.deleteAll();
+        notificationRepository.deleteAllInBatch();
+        eventHistoryRepository.deleteAllInBatch();
+        changeRequestRepository.deleteAllInBatch();
+        bookingRepository.deleteAllInBatch();
+        venueRepository.deleteAllInBatch();
+        departmentCellRepository.deleteAllInBatch();
+        userRepository.deleteAllInBatch();
 
         admin = userRepository.save(new User(
                 "admin-lifecycle@ksit.edu.in", passwordEncoder.encode("Admin@123"),
@@ -397,5 +412,236 @@ public class EventLifecycleIntegrationTest {
 
         assertTrue(changeRequestRepository.findByBookingIdAndStatus(booking.getId(), ChangeRequestStatus.PENDING).isEmpty());
         assertTrue(notificationRepository.countByRecipientIdAndIsReadFalse(faculty1.getId()) >= 2);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("Concurrency: two admins concurrently approving the same EventChangeRequest results in exactly one approval")
+    void concurrentApprovalOfSameChangeRequestOnlySucceedsOnce() throws Exception {
+        LocalDate origDate = LocalDate.now().plusDays(5);
+        LocalDate newDate = LocalDate.now().plusDays(9);
+        Booking booking = createApprovedBooking(
+                faculty1, venueA, origDate, LocalTime.of(10, 0), LocalTime.of(12, 0), "Concurrent Symposium"
+        );
+
+        String reqPayload = String.format("""
+                {
+                  "requestType": "POSTPONEMENT",
+                  "proposedVenueId": %d,
+                  "proposedEventDate": "%s",
+                  "proposedStartTime": "14:00:00",
+                  "proposedEndTime": "16:00:00",
+                  "proposedAttendees": 95,
+                  "reason": "Schedule conflict with keynote"
+                }
+                """, venueA.getId(), newDate);
+
+        MvcResult submitRes = mockMvc.perform(post("/api/bookings/" + booking.getId() + "/change-requests")
+                        .header("Authorization", "Bearer " + faculty1Token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reqPayload))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long requestId = objectMapper.readTree(submitRes.getResponse().getContentAsString()).path("data").path("id").asLong();
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Integer> statuses = Collections.synchronizedList(new ArrayList<>());
+
+        try {
+            List<Future<?>> futures = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                futures.add(pool.submit(() -> {
+                    ready.countDown();
+                    start.await(5, TimeUnit.SECONDS);
+                    int status = mockMvc.perform(put("/api/admin/change-requests/" + requestId + "/review")
+                                    .header("Authorization", "Bearer " + adminToken)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content("{\"status\":\"APPROVED\",\"reviewRemarks\":\"Concurrent approval\"}"))
+                            .andReturn()
+                            .getResponse()
+                            .getStatus();
+                    statuses.add(status);
+                    return null;
+                }));
+            }
+
+            assertTrue(ready.await(5, TimeUnit.SECONDS));
+            start.countDown();
+            for (Future<?> f : futures) {
+                f.get(15, TimeUnit.SECONDS);
+            }
+        } finally {
+            pool.shutdownNow();
+        }
+
+        assertEquals(2, statuses.size());
+        assertEquals(1, statuses.stream().filter(s -> s == 200).count(), "Expected exactly one 200 OK, got: " + statuses);
+        assertEquals(1, statuses.stream().filter(s -> s == 400).count(), "Expected exactly one 400 Bad Request, got: " + statuses);
+
+        Booking updated = bookingRepository.findById(booking.getId()).orElseThrow();
+        assertEquals(newDate, updated.getEventDate());
+        assertEquals(LocalTime.of(14, 0), updated.getStartTime());
+        assertEquals(95, updated.getAttendees());
+
+        EventChangeRequest cr = changeRequestRepository.findById(requestId).orElseThrow();
+        assertEquals(ChangeRequestStatus.APPROVED, cr.getStatus());
+
+        long rescheduledHistoryCount = eventHistoryRepository.findByBookingIdOrderByCreatedAtDescIdDesc(booking.getId())
+                .stream()
+                .filter(h -> "EVENT_RESCHEDULED".equals(h.getActionType()))
+                .count();
+        assertEquals(1, rescheduledHistoryCount);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    @DisplayName("Rollback: runtime exception in NotificationService rolls back booking reschedule and change request status")
+    void reschedulingRollsBackCleanlyWhenNotificationFails() throws Exception {
+        LocalDate origDate = LocalDate.now().plusDays(4);
+        LocalDate newDate = LocalDate.now().plusDays(11);
+        Booking booking = createApprovedBooking(
+                faculty1, venueA, origDate, LocalTime.of(9, 0), LocalTime.of(11, 0), "Rollback Test Event"
+        );
+
+        String reqPayload = String.format("""
+                {
+                  "requestType": "POSTPONEMENT",
+                  "proposedVenueId": %d,
+                  "proposedEventDate": "%s",
+                  "proposedStartTime": "15:00:00",
+                  "proposedEndTime": "17:00:00",
+                  "proposedAttendees": 100,
+                  "reason": "Testing atomic rollback"
+                }
+                """, venueB.getId(), newDate);
+
+        MvcResult submitRes = mockMvc.perform(post("/api/bookings/" + booking.getId() + "/change-requests")
+                        .header("Authorization", "Bearer " + faculty1Token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reqPayload))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long requestId = objectMapper.readTree(submitRes.getResponse().getContentAsString()).path("data").path("id").asLong();
+
+        Mockito.doThrow(new RuntimeException("Simulated notification failure"))
+                .when(notificationService)
+                .notifyUser(Mockito.any(), Mockito.any(), Mockito.anyString(), Mockito.anyString(), Mockito.anyString());
+
+        try {
+            ChangeRequestReviewDto reviewDto = new ChangeRequestReviewDto();
+            reviewDto.setStatus(ChangeRequestStatus.APPROVED);
+            reviewDto.setReviewRemarks("Should roll back");
+
+            RuntimeException ex = assertThrows(RuntimeException.class,
+                    () -> bookingLifecycleService.reviewChangeRequest(requestId, reviewDto, admin));
+            assertEquals("Simulated notification failure", ex.getMessage());
+        } finally {
+            Mockito.reset(notificationService);
+        }
+
+        // Verify booking and change request were completely rolled back
+        Booking intact = bookingRepository.findById(booking.getId()).orElseThrow();
+        assertEquals(venueA.getId(), intact.getVenue().getId());
+        assertEquals(origDate, intact.getEventDate());
+        assertEquals(LocalTime.of(9, 0), intact.getStartTime());
+        assertEquals(80, intact.getAttendees());
+
+        EventChangeRequest cr = changeRequestRepository.findById(requestId).orElseThrow();
+        assertEquals(ChangeRequestStatus.PENDING, cr.getStatus());
+
+        long rescheduledHistoryCount = eventHistoryRepository.findByBookingIdOrderByCreatedAtDescIdDesc(booking.getId())
+                .stream()
+                .filter(h -> "EVENT_RESCHEDULED".equals(h.getActionType()))
+                .count();
+        assertEquals(0, rescheduledHistoryCount);
+    }
+
+    @Test
+    @DisplayName("Deactivated venue before approval rejects change request and preserves original booking")
+    void deactivatedVenueBeforeApprovalRejectsAndPreservesBooking() throws Exception {
+        LocalDate origDate = LocalDate.now().plusDays(5);
+        LocalDate targetDate = LocalDate.now().plusDays(8);
+        Booking booking = createApprovedBooking(
+                faculty1, venueA, origDate, LocalTime.of(10, 0), LocalTime.of(12, 0), "Deactivated Venue Guard"
+        );
+
+        String reqPayload = String.format("""
+                {
+                  "requestType": "VENUE_CHANGE",
+                  "proposedVenueId": %d,
+                  "proposedEventDate": "%s",
+                  "proposedStartTime": "10:00:00",
+                  "proposedEndTime": "12:00:00",
+                  "proposedAttendees": 80,
+                  "reason": "Prefer seminar hall"
+                }
+                """, venueB.getId(), targetDate);
+
+        MvcResult submitRes = mockMvc.perform(post("/api/bookings/" + booking.getId() + "/change-requests")
+                        .header("Authorization", "Bearer " + faculty1Token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(reqPayload))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        Long requestId = objectMapper.readTree(submitRes.getResponse().getContentAsString()).path("data").path("id").asLong();
+
+        // Deactivate target venue before admin reviews
+        venueB.setIsActive(false);
+        venueRepository.save(venueB);
+
+        // Admin queue should report proposedSlotAvailable = false
+        mockMvc.perform(get("/api/admin/change-requests?status=PENDING")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[0].id").value(requestId))
+                .andExpect(jsonPath("$.data[0].proposedSlotAvailable").value(false))
+                .andExpect(jsonPath("$.data[0].availabilityMessage").value("Proposed venue is currently inactive"));
+
+        // Admin approval must fail with 400 Bad Request
+        mockMvc.perform(put("/api/admin/change-requests/" + requestId + "/review")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"status\":\"APPROVED\"}"))
+                .andExpect(status().isBadRequest());
+
+        Booking intact = bookingRepository.findById(booking.getId()).orElseThrow();
+        assertEquals(venueA.getId(), intact.getVenue().getId());
+        assertEquals(origDate, intact.getEventDate());
+    }
+
+    @Test
+    @DisplayName("Admin direct manage rejects past dates and preserves original booking")
+    void adminDirectManageRejectsPastDate() throws Exception {
+        LocalDate origDate = LocalDate.now().plusDays(6);
+        Booking booking = createApprovedBooking(
+                faculty1, venueA, origDate, LocalTime.of(10, 0), LocalTime.of(12, 0), "Past Date Guard"
+        );
+
+        String directEdit = String.format("""
+                {
+                  "title": "Past Date Guard",
+                  "purpose": "Academic Symposium",
+                  "venueId": %d,
+                  "eventDate": "%s",
+                  "startTime": "10:00:00",
+                  "endTime": "12:00:00",
+                  "attendees": 80,
+                  "reason": "Attempting past date"
+                }
+                """, venueA.getId(), LocalDate.now().minusDays(1));
+
+        mockMvc.perform(put("/api/admin/bookings/" + booking.getId() + "/direct-manage")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(directEdit))
+                .andExpect(status().isBadRequest());
+
+        Booking intact = bookingRepository.findById(booking.getId()).orElseThrow();
+        assertEquals(origDate, intact.getEventDate());
     }
 }

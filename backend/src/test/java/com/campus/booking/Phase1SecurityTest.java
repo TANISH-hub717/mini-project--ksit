@@ -115,7 +115,7 @@ public class Phase1SecurityTest {
         // Same JWT must now be rejected
         mockMvc.perform(get("/api/auth/profile")
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -129,12 +129,12 @@ public class Phase1SecurityTest {
         mockMvc.perform(post("/api/departments")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Rogue Dept\",\"type\":\"DEPARTMENT\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(post("/api/designations")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"title\":\"Rogue Title\"}"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         // Authenticated POST succeeds
         String token = jwtService.generateToken(new UserPrincipal(activeFaculty));

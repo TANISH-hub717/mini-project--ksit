@@ -142,6 +142,25 @@ export default function EventManagementModal({
     }
   };
 
+  const inferPostponeRequestType = () => {
+    const origStart = (booking.startTime || '').slice(0, 5);
+    const origEnd = (booking.endTime || '').slice(0, 5);
+    const curStart = (proposedStart || '').slice(0, 5);
+    const curEnd = (proposedEnd || '').slice(0, 5);
+    const sameVenue = Number(proposedVenueId) === Number(booking.venueId);
+    const sameDate = proposedDate === booking.eventDate;
+
+    if (sameVenue && sameDate) {
+      if (curStart !== origStart || curEnd !== origEnd) {
+        return 'TIME_CHANGE';
+      }
+      if (Number(proposedAttendees) !== Number(booking.attendees)) {
+        return 'ATTENDANCE_CHANGE';
+      }
+    }
+    return 'POSTPONEMENT';
+  };
+
   const handleSubmitChangeRequest = async (requestType) => {
     setError('');
     setSuccess('');
@@ -468,7 +487,7 @@ export default function EventManagementModal({
                   type="button"
                   className="btn btn-primary"
                   disabled={submitting}
-                  onClick={() => handleSubmitChangeRequest(activeTab === 'venue' ? 'VENUE_CHANGE' : 'POSTPONEMENT')}
+                  onClick={() => handleSubmitChangeRequest(activeTab === 'venue' ? 'VENUE_CHANGE' : inferPostponeRequestType())}
                 >
                   <Send size={15} />
                   {submitting ? 'Submitting...' : activeTab === 'venue' ? 'Submit Venue Change Request' : 'Submit Postponement Request'}

@@ -204,6 +204,9 @@ export default function AdminRequestsPage() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
                   <span className="booking-ref">{booking.bookingReference}</span>
                   {getStatusBadge(booking.status)}
+                  {booking.hasPendingChangeRequest && (
+                    <span className="status-badge pending">Change Pending</span>
+                  )}
                   <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
                     Requested on {booking.createdAt ? new Date(booking.createdAt).toLocaleString() : 'N/A'}
                   </span>
