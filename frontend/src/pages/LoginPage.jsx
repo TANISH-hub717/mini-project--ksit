@@ -27,11 +27,30 @@ export default function LoginPage() {
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resetError, setResetError] = useState('');
 
+  const isSafeInternalPath = (path) =>
+    typeof path === 'string' &&
+    path.startsWith('/') &&
+    !path.startsWith('//') &&
+    !path.includes('://') &&
+    path !== '/login' &&
+    !path.startsWith('/admin');
+
+  const resolvePostLoginTarget = (isAdminUser) => {
+    const from = location.state?.from;
+    if (!isAdminUser && isSafeInternalPath(from?.pathname)) {
+      return { pathname: from.pathname, state: from.state };
+    }
+    return { pathname: isAdminUser ? '/admin' : '/dashboard' };
+  };
+
   // If already authenticated, redirect
   useEffect(() => {
     if (isAuthenticated) {
-      const from = location.state?.from?.pathname || (isAdmin ? '/admin' : '/dashboard');
-      navigate(from, { replace: true });
+      const from = location.state?.from;
+      const target = !isAdmin && isSafeInternalPath(from?.pathname)
+        ? { pathname: from.pathname, state: from.state }
+        : { pathname: isAdmin ? '/admin' : '/dashboard' };
+      navigate(target.pathname, { replace: true, state: target.state });
     }
   }, [isAuthenticated, isAdmin, navigate, location]);
 
@@ -81,8 +100,8 @@ export default function LoginPage() {
         }
       }
 
-      const destination = userProfile.role === 'ROLE_ADMIN' ? '/admin' : '/dashboard';
-      navigate(destination, { replace: true });
+      const target = resolvePostLoginTarget(userProfile.role === 'ROLE_ADMIN');
+      navigate(target.pathname, { replace: true, state: target.state });
     } catch (err) {
       setError(err.message || 'Invalid email or password.');
     } finally {
@@ -97,8 +116,8 @@ export default function LoginPage() {
       const fbUser = await firebaseAuthService.signInWithGoogle();
       const idToken = await fbUser.getIdToken();
       const userProfile = await loginWithFirebaseToken(idToken);
-      const destination = userProfile.role === 'ROLE_ADMIN' ? '/admin' : '/dashboard';
-      navigate(destination, { replace: true });
+      const target = resolvePostLoginTarget(userProfile.role === 'ROLE_ADMIN');
+      navigate(target.pathname, { replace: true, state: target.state });
     } catch (err) {
       console.error('Google Sign-in failed:', err);
       if (err.code === 'auth/popup-closed-by-user') {

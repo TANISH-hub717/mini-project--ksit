@@ -28,6 +28,7 @@ export default function AdminVenuesPage() {
   const [editingVenue, setEditingVenue] = useState(null);
   const [venueToDelete, setVenueToDelete] = useState(null);
   const [mediaVenue, setMediaVenue] = useState(null);
+  const [mediaPostCreate, setMediaPostCreate] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
 
   // Form Fields
@@ -134,9 +135,13 @@ export default function AdminVenuesPage() {
       } else {
         const res = await api.createVenue(payload);
         if (res.success) {
-          setSuccess(`Venue "${name}" registered successfully.`);
+          setSuccess(`Venue "${name}" registered successfully. You can optionally add gallery photos or a 360° panorama now.`);
           setShowModal(false);
-          loadVenues();
+          await loadVenues();
+          if (res.data) {
+            setMediaPostCreate(true);
+            setMediaVenue(res.data);
+          }
         }
       }
     } catch (err) {
@@ -313,7 +318,10 @@ export default function AdminVenuesPage() {
                     <div style={{ display: 'flex', gap: '0.4rem', justifyContent: 'flex-end' }}>
                       <button
                         className="btn btn-secondary btn-sm"
-                        onClick={() => setMediaVenue(venue)}
+                        onClick={() => {
+                          setMediaPostCreate(false);
+                          setMediaVenue(venue);
+                        }}
                         title="Manage photos & 360° panorama"
                       >
                         <ImageIcon size={14} />
@@ -528,7 +536,11 @@ export default function AdminVenuesPage() {
       <VenueMediaManagerModal
         isOpen={!!mediaVenue}
         venue={mediaVenue}
-        onClose={() => setMediaVenue(null)}
+        postCreateBanner={mediaPostCreate}
+        onClose={() => {
+          setMediaVenue(null);
+          setMediaPostCreate(false);
+        }}
         onMediaChanged={loadVenues}
       />
     </div>

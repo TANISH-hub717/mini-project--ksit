@@ -7,7 +7,13 @@ import {
   Compass, Image as ImageIcon, AlertCircle, CheckCircle2, Save
 } from 'lucide-react';
 
-export default function VenueMediaManagerModal({ isOpen, venue, onClose, onMediaChanged }) {
+export default function VenueMediaManagerModal({
+  isOpen,
+  venue,
+  onClose,
+  onMediaChanged,
+  postCreateBanner = false
+}) {
   const [mediaItems, setMediaItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -205,6 +211,59 @@ export default function VenueMediaManagerModal({ isOpen, venue, onClose, onMedia
     }
   };
 
+  const probePanoramaUrl = (url) =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        resolve({
+          ok: true,
+          corsOk: true,
+          width: img.naturalWidth,
+          height: img.naturalHeight
+        });
+      };
+      img.onerror = () => {
+        const plain = new Image();
+        plain.onload = () => {
+          resolve({
+            ok: true,
+            corsOk: false,
+            width: plain.naturalWidth,
+            height: plain.naturalHeight
+          });
+        };
+        plain.onerror = () => resolve({ ok: false, corsOk: false });
+        plain.src = url;
+      };
+      img.src = url;
+    });
+
+  const probeFileDimensions = (file) =>
+    new Promise((resolve) => {
+      const objUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const dims = { width: img.naturalWidth, height: img.naturalHeight };
+        URL.revokeObjectURL(objUrl);
+        resolve(dims);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(null);
+      };
+      img.src = objUrl;
+    });
+
+  const validateEquirectangularRatio = (width, height) => {
+    if (!width || !height) return null;
+    const ratio = width / height;
+    if (ratio < 1.8 || ratio > 2.2) {
+      return `360° panoramas must use an equirectangular 2:1 aspect ratio (e.g., 4096×2048). Selected image is ${width}×${height}. Upload ordinary photos to the Venue Gallery instead.`;
+    }
+    return null;
+  };
+
   const handleSavePanorama = async (e) => {
     e.preventDefault();
     if (submitting) return;
@@ -218,6 +277,18 @@ export default function VenueMediaManagerModal({ isOpen, venue, onClose, onMedia
           setSubmitting(false);
           return;
         }
+        const dims = await probeFileDimensions(panoFile);
+        if (!dims) {
+          setError('Unsupported or unreadable image file. Please select a valid JPEG, PNG, or WEBP panorama.');
+          setSubmitting(false);
+          return;
+        }
+        const ratioErr = validateEquirectangularRatio(dims.width, dims.height);
+        if (ratioErr) {
+          setError(ratioErr);
+          setSubmitting(false);
+          return;
+        }
         setUploadProgress('Uploading 360° panorama...');
         const fd = new FormData();
         fd.append('file', panoFile);
@@ -228,13 +299,32 @@ export default function VenueMediaManagerModal({ isOpen, venue, onClose, onMedia
         setPanoFile(null);
         setPanoPreviewUrl('');
       } else {
-        if (!panoUrlInput.trim()) {
+        const candidate = panoUrlInput.trim();
+        if (!candidate) {
           setError('Please enter a 360° panorama image URL.');
           setSubmitting(false);
           return;
         }
+        setUploadProgress('Verifying 360° panorama URL...');
+        const probe = await probePanoramaUrl(candidate);
+        if (!probe.ok) {
+          setError('Unable to load image from this URL. Verify the link is public, valid, and not expired.');
+          setSubmitting(false);
+          return;
+        }
+        if (!probe.corsOk) {
+          setError('This external image host blocks cross-origin (CORS) WebGL access required for interactive 360° viewing. Please upload the panorama file directly instead.');
+          setSubmitting(false);
+          return;
+        }
+        const ratioErr = validateEquirectangularRatio(probe.width, probe.height);
+        if (ratioErr) {
+          setError(ratioErr);
+          setSubmitting(false);
+          return;
+        }
         await api.addVenueMediaUrl(venue.id, {
-          mediaUrl: panoUrlInput.trim(),
+          mediaUrl: candidate,
           mediaType: 'PANORAMA',
           caption: panoCaption.trim() || null
         });
@@ -289,6 +379,15 @@ export default function VenueMediaManagerModal({ isOpen, venue, onClose, onMedia
         </div>
 
         <div className="modal-body" style={{ maxHeight: '78vh', overflowY: 'auto' }}>
+          {postCreateBanner && (
+            <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+              <CheckCircle2 size={17} />
+              <span>
+                <strong>Step 2 (Optional): Add Venue Photos &amp; 360° Panorama.</strong>{' '}
+                Upload gallery images or a 2:1 equirectangular 360° panorama now, or click <em>Skip &amp; Finish</em> to configure media later.
+              </span>
+            </div>
+          )}
           {error && (
             <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
               <AlertCircle size={17} />
@@ -538,6 +637,7 @@ export default function VenueMediaManagerModal({ isOpen, venue, onClose, onMedia
 
               {panoMode === 'upload' ? (
                 <input
+                  key="pano-file-input"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="form-control"
@@ -551,6 +651,7 @@ export default function VenueMediaManagerModal({ isOpen, venue, onClose, onMedia
                 />
               ) : (
                 <input
+                  key="pano-url-input"
                   type="url"
                   className="form-control"
                   placeholder="https://example.com/hall-360.jpg"
@@ -590,7 +691,7 @@ export default function VenueMediaManagerModal({ isOpen, venue, onClose, onMedia
 
         <div className="modal-footer">
           <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
-            Done
+            {postCreateBanner ? 'Skip & Finish' : 'Done'}
           </button>
         </div>
 

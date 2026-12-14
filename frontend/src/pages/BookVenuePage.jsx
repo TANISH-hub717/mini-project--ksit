@@ -14,7 +14,8 @@ import {
   CheckCircle2,
   AlertCircle,
   Plus,
-  Sparkles
+  Sparkles,
+  FileText
 } from 'lucide-react';
 
 function getTodayIsoString() {
@@ -552,7 +553,8 @@ export default function BookVenuePage() {
               <input
                 type="text"
                 className="form-control"
-
+                placeholder="e.g. Annual Tech Symposium 2026"
+                value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
               />
@@ -563,6 +565,8 @@ export default function BookVenuePage() {
               <textarea
                 className="form-control"
                 rows="3"
+                placeholder="Briefly describe the event agenda or objectives..."
+                value={purpose}
                 onChange={(e) => setPurpose(e.target.value)}
               />
             </div>
@@ -644,16 +648,26 @@ export default function BookVenuePage() {
                   </div>
                 </div>
 
-                {selectedVenue.amenities && (
+                {(selectedVenue.amenities || selectedVenue.equipment) && (
                   <div style={{ marginTop: '0.75rem' }}>
                     <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
                       Standard Amenities
                     </span>
                     <div className="amenities-chips" style={{ marginTop: '0.35rem' }}>
-                      {selectedVenue.amenities.split(',').map((a, i) => (
+                      {(selectedVenue.amenities || selectedVenue.equipment).split(',').map((a, i) => (
                         <span key={i} className="amenity-chip">{a.trim()}</span>
                       ))}
                     </div>
+                  </div>
+                )}
+
+                {selectedVenue.bookingInstructions && selectedVenue.bookingInstructions.trim() && (
+                  <div className="booking-sidebar-instructions">
+                    <div className="booking-sidebar-instructions-title">
+                      <FileText size={14} />
+                      <span>Booking Instructions</span>
+                    </div>
+                    <p>{selectedVenue.bookingInstructions}</p>
                   </div>
                 )}
               </div>

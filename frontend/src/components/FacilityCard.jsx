@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapPin, Users, CalendarCheck, Images } from 'lucide-react';
+import { MapPin, Users, CalendarCheck, Eye } from 'lucide-react';
 import { resolveMediaUrl } from '../services/api';
 import aimlImg from '../assets/ksit/ksit_aiml.jpg';
 import cseImg from '../assets/ksit/ksit_cse.jpg';
@@ -56,7 +56,17 @@ export default function FacilityCard({ facility, onBook, onPreview }) {
 
       <div className="facility-card-body">
         <div className="facility-header-row">
-          <h3 className="facility-title">{facility.name}</h3>
+          {onPreview ? (
+            <button
+              type="button"
+              className="facility-title-btn"
+              onClick={() => onPreview(facility)}
+            >
+              {facility.name}
+            </button>
+          ) : (
+            <h3 className="facility-title">{facility.name}</h3>
+          )}
         </div>
         
         <div className="facility-meta">
@@ -82,7 +92,18 @@ export default function FacilityCard({ facility, onBook, onPreview }) {
               </span>
             ))}
             {amenitiesList.length > 4 && (
-              <span className="amenity-chip">+{amenitiesList.length - 4} more</span>
+              onPreview ? (
+                <button
+                  type="button"
+                  className="amenity-chip amenity-chip-btn"
+                  onClick={() => onPreview(facility)}
+                  title="View all amenities and venue details"
+                >
+                  +{amenitiesList.length - 4} more
+                </button>
+              ) : (
+                <span className="amenity-chip">+{amenitiesList.length - 4} more</span>
+              )
             )}
           </div>
         )}
@@ -90,7 +111,7 @@ export default function FacilityCard({ facility, onBook, onPreview }) {
         <div className="facility-card-footer">
           <div className="facility-status-indicator">
             <span className="status-dot"></span>
-            <span>Available for Requisition</span>
+            <span>Institutional Facility</span>
           </div>
           <div className="facility-card-actions">
             {onPreview && (
@@ -98,10 +119,10 @@ export default function FacilityCard({ facility, onBook, onPreview }) {
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => onPreview(facility)}
-                title="View photos and 360° view"
+                title="View venue details, photos, and 360° view"
               >
-                <Images size={14} />
-                <span>Gallery</span>
+                <Eye size={14} />
+                <span>View Details</span>
               </button>
             )}
             <button 

@@ -39,5 +39,7 @@ Thumbs.db
 *.log
 
 
-# Local development media uploads
+# Local development media uploads, persistent H2 data, and private backups
 backend/uploads/
+backend/data/
+backups/

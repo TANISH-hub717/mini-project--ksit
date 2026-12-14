@@ -210,10 +210,24 @@ public class LocalMediaStorageService implements MediaStorageService {
     }
 
     private int[] extractWebPDimensions(byte[] b) {
-        // VP8X extended header (bytes 24..29 store 24-bit width-1 and height-1 little-endian)
         if (b.length >= 30 && b[12] == 'V' && b[13] == 'P' && b[14] == '8' && b[15] == 'X') {
             int w = 1 + ((b[24] & 0xFF) | ((b[25] & 0xFF) << 8) | ((b[26] & 0xFF) << 16));
             int h = 1 + ((b[27] & 0xFF) | ((b[28] & 0xFF) << 8) | ((b[29] & 0xFF) << 16));
+            return new int[]{w, h};
+        }
+        // VP8 lossy bitstream: frame header starts at byte 20; 0x9D 0x01 0x2A signature at bytes 23..25
+        if (b.length >= 30 && b[12] == 'V' && b[13] == 'P' && b[14] == '8' && b[15] == ' '
+                && (b[23] & 0xFF) == 0x9D && (b[24] & 0xFF) == 0x01 && (b[25] & 0xFF) == 0x2A) {
+            int w = ((b[26] & 0xFF) | ((b[27] & 0xFF) << 8)) & 0x3FFF;
+            int h = ((b[28] & 0xFF) | ((b[29] & 0xFF) << 8)) & 0x3FFF;
+            return new int[]{w, h};
+        }
+        // VP8L lossless bitstream: 0x2F signature at byte 20; 14-bit width-1 & height-1 packed at bytes 21..24
+        if (b.length >= 25 && b[12] == 'V' && b[13] == 'P' && b[14] == '8' && b[15] == 'L'
+                && (b[20] & 0xFF) == 0x2F) {
+            int bits = (b[21] & 0xFF) | ((b[22] & 0xFF) << 8) | ((b[23] & 0xFF) << 16) | ((b[24] & 0xFF) << 24);
+            int w = (bits & 0x3FFF) + 1;
+            int h = ((bits >> 14) & 0x3FFF) + 1;
             return new int[]{w, h};
         }
         return null;

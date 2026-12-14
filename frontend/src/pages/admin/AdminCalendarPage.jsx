@@ -1,19 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { api } from '../../services/api';
-import InteractiveCalendar from '../../components/InteractiveCalendar';
+import InteractiveCalendar, { getCalendarGridRange } from '../../components/InteractiveCalendar';
 import { AlertCircle } from 'lucide-react';
-
-function getInitialMonthRange() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const pad = (n) => String(n).padStart(2, '0');
-  const lastDay = new Date(y, m + 1, 0).getDate();
-  return {
-    fromDate: `${y}-${pad(m + 1)}-01`,
-    toDate: `${y}-${pad(m + 1)}-${pad(lastDay)}`
-  };
-}
 
 export default function AdminCalendarPage() {
   const [bookings, setBookings] = useState([]);
@@ -23,7 +11,7 @@ export default function AdminCalendarPage() {
   const [monthLoading, setMonthLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const activeRangeRef = useRef(getInitialMonthRange());
+  const activeRangeRef = useRef(getCalendarGridRange(new Date()));
   const requestIdRef = useRef(0);
 
   const fetchMonthBookings = useCallback(async (fromDate, toDate) => {

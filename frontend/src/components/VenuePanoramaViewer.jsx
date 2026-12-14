@@ -50,11 +50,29 @@ const FRAGMENT_SHADER = `
     float lon = atan(world.x, world.z);
     float lat = asin(clamp(world.y, -1.0, 1.0));
 
-    float u = 0.5 + lon / (2.0 * PI);
+    float u = fract(0.5 + lon / (2.0 * PI));
     float v = 0.5 - lat / PI;
     gl_FragColor = texture2D(u_tex, vec2(u, v));
   }
 `;
+
+function fitTextureSource(img, maxTexSize) {
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!maxTexSize || (w <= maxTexSize && h <= maxTexSize)) {
+    return img;
+  }
+  const scale = Math.min(maxTexSize / w, maxTexSize / h);
+  const targetW = Math.max(2, Math.floor(w * scale));
+  const targetH = Math.max(1, Math.floor(h * scale));
+  const offscreen = document.createElement('canvas');
+  offscreen.width = targetW;
+  offscreen.height = targetH;
+  const ctx = offscreen.getContext('2d');
+  if (!ctx) return img;
+  ctx.drawImage(img, 0, 0, targetW, targetH);
+  return offscreen;
+}
 
 export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 'Venue' }) {
   const containerRef = useRef(null);
@@ -67,6 +85,8 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
   const [zoom2d, setZoom2d] = useState(1);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [statusNotice, setStatusNotice] = useState('');
+  const [errorDetail, setErrorDetail] = useState('');
 
   const resolvedUrl = resolveMediaUrl(panoramaUrl);
 
@@ -82,8 +102,14 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
     if (!resolvedUrl) return;
     let cancelled = false;
     let rafId = null;
+    let glCleanup = null;
+
     setLoaded(false);
     setMode('webgl');
+    setStatusNotice('');
+    setErrorDetail('');
+    setPanOffset({ x: 50, y: 50 });
+    setZoom2d(1);
     viewRef.current = { yaw: 0, pitch: 0, fov: 1.25 };
 
     const img = new Image();
@@ -94,92 +120,148 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
       const canvas = canvasRef.current;
       if (!canvas) {
         setMode('pan2d');
+        setStatusNotice('WebGL canvas unavailable; displaying 2D pan preview.');
         setLoaded(true);
         return;
       }
 
-      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      const gl = canvas.getContext('webgl', { antialias: true, powerPreference: 'default' })
+        || canvas.getContext('experimental-webgl');
       if (!gl) {
         setMode('pan2d');
+        setStatusNotice('WebGL is not supported by this browser; displaying 2D pan preview.');
         setLoaded(true);
         return;
       }
 
+      let vs = null;
+      let fs = null;
+      let prog = null;
+      let buf = null;
+      let tex = null;
+
       try {
-        const vs = gl.createShader(gl.VERTEX_SHADER);
+        vs = gl.createShader(gl.VERTEX_SHADER);
         gl.shaderSource(vs, VERTEX_SHADER);
         gl.compileShader(vs);
+        if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(vs) || 'Vertex shader compile failed');
+        }
 
-        const fs = gl.createShader(gl.FRAGMENT_SHADER);
+        fs = gl.createShader(gl.FRAGMENT_SHADER);
         gl.shaderSource(fs, FRAGMENT_SHADER);
         gl.compileShader(fs);
+        if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(fs) || 'Fragment shader compile failed');
+        }
 
-        const prog = gl.createProgram();
+        prog = gl.createProgram();
         gl.attachShader(prog, vs);
         gl.attachShader(prog, fs);
         gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(prog) || 'WebGL program link failed');
+        }
         gl.useProgram(prog);
 
-        const buf = gl.createBuffer();
+        buf = gl.createBuffer();
         gl.bindBuffer(gl.ARRAY_BUFFER, buf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
         const posLoc = gl.getAttribLocation(prog, 'a_position');
         gl.enableVertexAttribArray(posLoc);
         gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-        const tex = gl.createTexture();
+        const maxTexSize = gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096;
+        const texSource = fitTextureSource(img, maxTexSize);
+
+        tex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+        // WebGL 1.0 requires CLAMP_TO_EDGE for non-power-of-two textures (e.g. 1774x887);
+        // horizontal 360-degree wrap-around is handled in the fragment shader via fract(u).
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, texSource);
+
+        const uTex = gl.getUniformLocation(prog, 'u_tex');
+        if (uTex) gl.uniform1i(uTex, 0);
+
+        const glErr = gl.getError();
+        if (glErr !== gl.NO_ERROR) {
+          throw new Error(`WebGL texture error (${glErr})`);
+        }
 
         const uYaw = gl.getUniformLocation(prog, 'u_yaw');
         const uPitch = gl.getUniformLocation(prog, 'u_pitch');
         const uFov = gl.getUniformLocation(prog, 'u_fov');
         const uAspect = gl.getUniformLocation(prog, 'u_aspect');
 
+        glCleanup = () => {
+          try {
+            if (tex) gl.deleteTexture(tex);
+            if (buf) gl.deleteBuffer(buf);
+            if (prog) gl.deleteProgram(prog);
+            if (vs) gl.deleteShader(vs);
+            if (fs) gl.deleteShader(fs);
+          } catch {
+            // Ignore context loss during teardown
+          }
+        };
+
+        const drawFrame = () => {
+          const rect = canvas.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const w = Math.max(1, Math.floor(rect.width * dpr));
+            const h = Math.max(1, Math.floor(rect.height * dpr));
+            if (canvas.width !== w || canvas.height !== h) {
+              canvas.width = w;
+              canvas.height = h;
+            }
+            gl.viewport(0, 0, canvas.width, canvas.height);
+            gl.uniform1f(uYaw, viewRef.current.yaw);
+            gl.uniform1f(uPitch, viewRef.current.pitch);
+            gl.uniform1f(uFov, viewRef.current.fov);
+            gl.uniform1f(uAspect, canvas.width / Math.max(1, canvas.height));
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          }
+        };
+
+        drawFrame();
         setLoaded(true);
 
         const render = () => {
           if (cancelled) return;
-          const rect = canvas.getBoundingClientRect();
-          const w = Math.max(1, Math.floor(rect.width * (window.devicePixelRatio || 1)));
-          const h = Math.max(1, Math.floor(rect.height * (window.devicePixelRatio || 1)));
-          if (canvas.width !== w || canvas.height !== h) {
-            canvas.width = w;
-            canvas.height = h;
-          }
-          gl.viewport(0, 0, canvas.width, canvas.height);
-          gl.uniform1f(uYaw, viewRef.current.yaw);
-          gl.uniform1f(uPitch, viewRef.current.pitch);
-          gl.uniform1f(uFov, viewRef.current.fov);
-          gl.uniform1f(uAspect, canvas.width / Math.max(1, canvas.height));
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          drawFrame();
           rafId = requestAnimationFrame(render);
         };
         rafId = requestAnimationFrame(render);
       } catch {
-        // CORS-restricted external host or WebGL texture restriction -> 2D pan fallback
+        if (glCleanup) glCleanup();
         setMode('pan2d');
+        setStatusNotice('WebGL texture rendering failed on this device; displaying 2D pan preview.');
         setLoaded(true);
       }
     };
 
     img.onerror = () => {
       if (cancelled) return;
-      // Retry without crossOrigin using 2D pan fallback in case remote host blocks CORS anonymous requests
+      // Retry without crossOrigin to distinguish CORS-blocked hosts from broken/unreachable URLs
       const fallbackProbe = new Image();
       fallbackProbe.onload = () => {
         if (!cancelled) {
           setMode('pan2d');
+          setStatusNotice('External host blocks cross-origin 360° WebGL access. Showing 2D pan preview — upload the panorama file directly for full 360° view.');
           setLoaded(true);
         }
       };
       fallbackProbe.onerror = () => {
         if (!cancelled) {
           setMode('error');
+          setErrorDetail('The panorama image could not be loaded. Verify the URL is accessible or upload the file directly.');
           setLoaded(true);
         }
       };
@@ -191,6 +273,7 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
     return () => {
       cancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
+      if (glCleanup) glCleanup();
     };
   }, [resolvedUrl]);
 
@@ -207,13 +290,14 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
   }
 
   const handlePointerDown = (e) => {
+    if (mode === 'error') return;
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     dragRef.current = { active: true, lastX: clientX, lastY: clientY };
   };
 
   const handlePointerMove = (e) => {
-    if (!dragRef.current.active) return;
+    if (!dragRef.current.active || mode === 'error') return;
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     const dx = clientX - dragRef.current.lastX;
@@ -239,7 +323,7 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
   const handleZoom = (delta) => {
     if (mode === 'webgl') {
       viewRef.current.fov = Math.max(0.55, Math.min(1.75, viewRef.current.fov + delta));
-    } else {
+    } else if (mode === 'pan2d') {
       setZoom2d((z) => Math.max(1, Math.min(2.2, z - delta)));
     }
   };
@@ -274,7 +358,7 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
       aria-label={`${venueName} 360 degree panorama`}
       tabIndex={0}
       onKeyDown={(e) => {
-        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+        if (mode === 'error' || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
         e.preventDefault();
         if (mode === 'webgl') {
           if (e.key === 'ArrowLeft') viewRef.current.yaw -= 0.12;
@@ -290,11 +374,11 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
       }}
     >
       {mode === 'error' ? (
-        <div className="panorama-empty-fallback">
-          <AlertCircle size={26} />
+        <div className="panorama-empty-fallback panorama-error-state">
+          <AlertCircle size={28} />
           <div>
             <strong>Unable to Load 360° Panorama</strong>
-            <p>The panorama image could not be loaded.</p>
+            <p>{errorDetail || 'The panorama image could not be loaded.'}</p>
           </div>
         </div>
       ) : mode === 'webgl' ? (
@@ -314,27 +398,37 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
         <div className="panorama-loading-badge">Loading 360° view...</div>
       )}
 
-      <div className="panorama-hud-top">
-        <span className="panorama-badge">
-          <Compass size={14} /> 360° Interactive View &bull; Drag to explore
-        </span>
-        <div className="panorama-controls">
-          <button type="button" className="panorama-ctrl-btn" onClick={() => handleZoom(-0.18)} title="Zoom in" aria-label="Zoom in">
-            <ZoomIn size={15} />
-          </button>
-          <button type="button" className="panorama-ctrl-btn" onClick={() => handleZoom(0.18)} title="Zoom out" aria-label="Zoom out">
-            <ZoomOut size={15} />
-          </button>
-          <button type="button" className="panorama-ctrl-btn" onClick={handleReset} title="Reset view" aria-label="Reset view">
-            <RotateCcw size={15} />
-          </button>
-          <button type="button" className="panorama-ctrl-btn" onClick={toggleFullscreen} title="Toggle fullscreen" aria-label="Toggle fullscreen">
-            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-          </button>
+      {mode !== 'error' && (
+        <div className="panorama-hud-top">
+          <span className="panorama-badge">
+            <Compass size={14} />{' '}
+            {mode === 'webgl' ? '360° Interactive View • Drag to explore' : '2D Pan Preview • Drag to pan'}
+          </span>
+          <div className="panorama-controls">
+            <button type="button" className="panorama-ctrl-btn" onClick={() => handleZoom(-0.18)} title="Zoom in" aria-label="Zoom in">
+              <ZoomIn size={15} />
+            </button>
+            <button type="button" className="panorama-ctrl-btn" onClick={() => handleZoom(0.18)} title="Zoom out" aria-label="Zoom out">
+              <ZoomOut size={15} />
+            </button>
+            <button type="button" className="panorama-ctrl-btn" onClick={handleReset} title="Reset view" aria-label="Reset view">
+              <RotateCcw size={15} />
+            </button>
+            <button type="button" className="panorama-ctrl-btn" onClick={toggleFullscreen} title="Toggle fullscreen" aria-label="Toggle fullscreen">
+              {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
-      {caption && <div className="panorama-caption-bar">{caption}</div>}
+      {statusNotice && mode === 'pan2d' && (
+        <div className="panorama-cors-notice" role="status">
+          <AlertCircle size={13} />
+          <span>{statusNotice}</span>
+        </div>
+      )}
+
+      {caption && mode !== 'error' && <div className="panorama-caption-bar">{caption}</div>}
     </div>
   );
 }

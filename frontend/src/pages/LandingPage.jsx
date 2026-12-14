@@ -1,19 +1,17 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import FacilityCard from '../components/FacilityCard';
+import VenueCatalogSection from '../components/VenueCatalogSection';
 import VenueMediaPreviewModal from '../components/VenueMediaPreviewModal';
 import { 
-  Building2, 
   Calendar, 
   ShieldCheck, 
-  Clock, 
-  Search, 
   ArrowRight, 
   Layers, 
   Award,
-  FileCheck
+  FileCheck,
+  Clock
 } from 'lucide-react';
 import heroCampusImg from '../assets/ksit/Slide1.jpg';
 
@@ -23,35 +21,37 @@ export default function LandingPage() {
 
   const [venues, setVenues] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterType, setFilterType] = useState('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [error, setError] = useState('');
   const [previewVenue, setPreviewVenue] = useState(null);
 
-  useEffect(() => {
-    api.getVenues().then(res => {
+  const loadVenues = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const res = await api.getVenues();
       if (res.success && res.data) {
         setVenues(res.data);
+      } else {
+        setVenues([]);
       }
-    }).catch(err => {
-      console.warn('Could not load venues:', err.message);
-    }).finally(() => {
+    } catch (err) {
+      setError(err.message || 'Could not load campus venues. Please try again.');
+    } finally {
       setLoading(false);
-    });
+    }
   }, []);
 
-  const filteredVenues = venues.filter(v => {
-    const matchesType = filterType === 'ALL' || v.type === filterType;
-    const q = searchQuery.toLowerCase();
-    const matchesSearch = !q || 
-      v.name.toLowerCase().includes(q) || 
-      (v.location && v.location.toLowerCase().includes(q)) ||
-      (v.amenities && v.amenities.toLowerCase().includes(q));
-    return matchesType && matchesSearch;
-  });
+  useEffect(() => {
+    loadVenues();
+  }, [loadVenues]);
 
   const handleBookVenue = (venue) => {
     if (!isAuthenticated) {
-      navigate('/login');
+      navigate('/login', {
+        state: {
+          from: { pathname: '/book', state: { preselectedVenueId: venue.id } }
+        }
+      });
     } else if (isAdmin) {
       navigate('/admin/venues');
     } else {
@@ -187,88 +187,15 @@ export default function LandingPage() {
           </p>
         </div>
 
-        {/* Filter and Search Bar */}
-        <div className="ksit-catalog-filter-bar">
-          <div className="filter-pill-group">
-            <button 
-              className={`filter-pill ${filterType === 'ALL' ? 'active' : ''}`}
-              onClick={() => setFilterType('ALL')}
-            >
-              All Venues ({venues.length})
-            </button>
-            <button 
-              className={`filter-pill ${filterType === 'AUDITORIUM' ? 'active' : ''}`}
-              onClick={() => setFilterType('AUDITORIUM')}
-            >
-              Auditoriums
-            </button>
-            <button 
-              className={`filter-pill ${filterType === 'SEMINAR_HALL' ? 'active' : ''}`}
-              onClick={() => setFilterType('SEMINAR_HALL')}
-            >
-              Seminar Halls
-            </button>
-            <button 
-              className={`filter-pill ${filterType === 'CONFERENCE_HALL' ? 'active' : ''}`}
-              onClick={() => setFilterType('CONFERENCE_HALL')}
-            >
-              Conference Halls
-            </button>
-            <button 
-              className={`filter-pill ${filterType === 'LABORATORY' ? 'active' : ''}`}
-              onClick={() => setFilterType('LABORATORY')}
-            >
-              Laboratories
-            </button>
-          </div>
-
-          <div className="catalog-search-wrapper">
-            <Search size={16} className="search-icon-inside" />
-            <input 
-              type="text"
-              className="ksit-search-input"
-              placeholder="Search by venue name, block, or equipment..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-          </div>
-        </div>
-
-        {/* Venues Grid */}
-        {loading ? (
-          <div className="ksit-empty-state">
-            <div className="loading-spinner-institution"></div>
-            <p>Retrieving KSIT campus facilities directory...</p>
-          </div>
-        ) : filteredVenues.length === 0 ? (
-          <div className="ksit-empty-state">
-            <Building2 className="empty-state-icon" />
-            <h3 className="empty-state-title">
-              {venues.length === 0 ? 'No Campus Venues Registered Yet' : 'No Matching Venues Found'}
-            </h3>
-            <p className="empty-state-desc">
-              {venues.length === 0 
-                ? 'The campus facility registry is clean and ready. Administrators can sign in and add auditoriums, seminar halls, and conference halls.'
-                : 'Try adjusting your search terms or classification filter.'}
-            </p>
-            {isAdmin && venues.length === 0 && (
-              <Link to="/admin/venues" className="ksit-btn ksit-btn-navy" style={{ display: 'inline-flex', marginTop: '1rem' }}>
-                Add First Campus Venue
-              </Link>
-            )}
-          </div>
-        ) : (
-          <div className="ksit-facilities-grid">
-            {filteredVenues.map(venue => (
-              <FacilityCard 
-                key={venue.id}
-                facility={venue}
-                onBook={handleBookVenue}
-                onPreview={setPreviewVenue}
-              />
-            ))}
-          </div>
-        )}
+        <VenueCatalogSection
+          venues={venues}
+          loading={loading}
+          error={error}
+          onRetry={loadVenues}
+          onBook={handleBookVenue}
+          onPreview={setPreviewVenue}
+          isAdmin={isAdmin}
+        />
       </section>
 
       {/* 6. Institutional Guidelines & Policy Section */}

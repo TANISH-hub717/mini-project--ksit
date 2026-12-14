@@ -4972,3 +4972,760 @@ select.form-control {
   max-width: 100%;
   overflow-x: auto;
 }
+
+
+/* ============================================================================
+   PHASE 2B.1: ENHANCED VENUE DETAILS EXPERIENCE
+   ============================================================================ */
+
+.facility-title-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  text-align: left;
+  font-family: var(--font-heading);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--color-ksit-navy, #171973);
+  cursor: pointer;
+  line-height: 1.3;
+  transition: color 0.15s ease;
+}
+
+.facility-title-btn:hover,
+.facility-title-btn:focus-visible {
+  color: var(--color-ksit-maroon, #cc1f1f);
+  text-decoration: underline;
+  outline-offset: 3px;
+}
+
+.amenity-chip-btn {
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+  color: var(--color-ksit-navy, #171973);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.amenity-chip-btn:hover,
+.amenity-chip-btn:focus-visible {
+  background: #e2e8f0;
+  border-color: var(--color-ksit-navy, #171973);
+}
+
+.venue-details-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+}
+
+.venue-details-header {
+  align-items: flex-start;
+}
+
+.venue-details-title-block {
+  min-width: 0;
+}
+
+.venue-details-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.venue-details-type-badge {
+  display: inline-block;
+  background: var(--color-ksit-navy, #171973);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+}
+
+.venue-details-code-pill {
+  display: inline-block;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.16rem 0.5rem;
+  border-radius: 6px;
+}
+
+.venue-details-body {
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.venue-details-specs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-top: 1.1rem;
+  padding: 0.9rem;
+  background: #f8fafc;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 10px;
+}
+
+.venue-spec-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.venue-spec-icon {
+  color: var(--color-ksit-navy, #171973);
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+
+.venue-spec-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-text-muted, #64748b);
+}
+
+.venue-spec-value {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-text-main, #0f172a);
+  word-break: break-word;
+}
+
+.venue-details-section {
+  margin-top: 1.05rem;
+}
+
+.venue-details-section-title {
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-ksit-navy, #171973);
+  margin: 0 0 0.45rem;
+}
+
+.venue-details-description {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--color-text-secondary, #334155);
+}
+
+.venue-details-instructions {
+  margin-top: 1.05rem;
+  padding: 0.85rem 1rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 4px solid var(--color-ksit-gold, #f5a04d);
+  border-radius: 8px;
+}
+
+.venue-details-instructions-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #92400e;
+  margin-bottom: 0.3rem;
+}
+
+.venue-details-instructions p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: #78350f;
+}
+
+.venue-details-footer {
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+@media (max-width: 768px) {
+  .venue-details-specs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .venue-details-specs-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .venue-details-modal {
+    max-height: 94vh;
+  }
+}
+
+
+/* ============================================================================
+   PHASE 2B.2: VENUE DISCOVERY, ADVANCED FILTERS & SORTING
+   ============================================================================ */
+
+.venues-discovery-page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.venue-discovery-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.85rem;
+}
+
+.venue-discovery-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.venue-discovery-controls .catalog-search-wrapper {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.venue-discovery-controls .ksit-search-input {
+  width: 100%;
+}
+
+.sort-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.sort-icon-inside {
+  position: absolute;
+  left: 0.7rem;
+  color: var(--color-text-muted, #64748b);
+  pointer-events: none;
+}
+
+.venue-sort-select {
+  padding-left: 2rem !important;
+  min-width: 195px;
+  font-size: 0.86rem;
+}
+
+.venue-filter-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 38px;
+}
+
+.filter-count-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-ksit-gold, #f5a04d);
+  color: #0a1428;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.venue-advanced-panel {
+  background: #f8fafc;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 10px;
+  padding: 1rem 1.15rem;
+  margin-bottom: 1rem;
+}
+
+.venue-advanced-grid {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.venue-capacity-group {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.venue-amenity-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+
+.venue-amenity-filter-chip {
+  padding: 0.32rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: var(--color-text-secondary, #334155);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.venue-amenity-filter-chip:hover {
+  border-color: var(--color-ksit-navy, #171973);
+}
+
+.venue-amenity-filter-chip.active {
+  background: var(--color-ksit-navy, #171973);
+  border-color: var(--color-ksit-navy, #171973);
+  color: #ffffff;
+}
+
+.venue-results-meta-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+
+.venue-results-count {
+  font-size: 0.88rem;
+  color: var(--color-text-secondary, #475569);
+}
+
+.active-filter-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.active-filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.24rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border-radius: 999px;
+  border: 1px solid #bfdbfe;
+  background: #eff6ff;
+  color: var(--color-ksit-navy, #171973);
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .venue-advanced-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sort-select-wrap,
+  .venue-sort-select {
+    width: 100%;
+  }
+
+  .venue-filter-toggle-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .venues-discovery-page {
+    padding: 1rem 0.75rem 2.25rem;
+  }
+
+  .venue-capacity-group {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* ============================================================================
+   PHASE 2B.3: BOOKING SIDEBAR INSTRUCTIONS & 360PX GRID SHRINK FIX
+   ============================================================================ */
+
+@media (max-width: 480px) {
+  .ksit-nav-inner {
+    gap: 0.35rem;
+  }
+
+  .mobile-brand-title {
+    font-size: 0.78rem;
+  }
+
+  .ksit-user-pill {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.25rem 0.45rem;
+    font-size: 0.72rem;
+  }
+
+  .ksit-logout-btn {
+    padding: 0.3rem 0.45rem;
+    font-size: 0.72rem;
+  }
+}
+
+.book-venue-main,
+.book-venue-sidebar,
+.book-venue-page .form-card,
+.book-venue-page .form-control {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.booking-sidebar-instructions {
+  margin-top: 0.9rem;
+  padding: 0.7rem 0.85rem;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-left: 3px solid var(--color-ksit-gold, #f5a04d);
+  border-radius: 6px;
+}
+
+.booking-sidebar-instructions-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #92400e;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  margin-bottom: 0.25rem;
+}
+
+.booking-sidebar-instructions p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #78350f;
+}
+
+
+/* ============================================================================
+   PHASE 2B.4: CAMPUS CALENDAR ENHANCEMENT
+   ============================================================================ */
+
+.calendar-nav-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.calendar-month-select {
+  min-width: 118px;
+  font-weight: 600;
+  color: var(--color-ksit-navy);
+}
+
+.calendar-year-select {
+  min-width: 82px;
+  font-weight: 600;
+  color: var(--color-ksit-navy);
+}
+
+.calendar-today-btn {
+  font-weight: 600;
+}
+
+.calendar-month-grid {
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(10, 20, 40, 0.04);
+}
+
+.calendar-day-cell {
+  min-height: 98px;
+  padding: 0.55rem;
+  justify-content: space-between;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.calendar-day-cell.has-events:hover {
+  background-color: #f4f7ff;
+  box-shadow: inset 0 0 0 1px rgba(23, 25, 115, 0.16);
+}
+
+.calendar-day-cell.outside-month {
+  background-color: #f8fafc;
+  opacity: 0.62;
+}
+
+.calendar-day-cell.outside-month:hover {
+  opacity: 0.85;
+  background-color: #f1f5f9;
+}
+
+.calendar-day-cell.outside-month .day-number {
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.calendar-day-cell.today {
+  background-color: #eef2ff;
+  box-shadow: inset 0 0 0 1.5px var(--color-ksit-navy);
+}
+
+.calendar-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-full);
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+
+.calendar-cell-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  margin-top: auto;
+  flex-wrap: wrap;
+}
+
+.calendar-event-count-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-xs);
+  background-color: #eef2ff;
+  color: var(--color-ksit-navy);
+  border: 1px solid #c7d2fe;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.calendar-cell-status-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.cell-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.cell-dot.approved {
+  background-color: #10b981;
+}
+
+.cell-dot.pending {
+  background-color: #f59e0b;
+}
+
+.cell-dot.rejected {
+  background-color: #ef4444;
+}
+
+.cell-dot.cancelled {
+  background-color: #94a3b8;
+}
+
+.event-live-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.16rem 0.55rem;
+  border-radius: var(--radius-full);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.event-live-indicator.compact {
+  padding: 0.12rem 0.45rem;
+  font-size: 0.64rem;
+}
+
+.event-live-indicator.is-live {
+  background-color: #dcfce7;
+  color: #166534;
+  border: 1px solid #86efac;
+}
+
+.event-live-indicator.not-live {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+
+.event-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.event-live-dot.is-live {
+  background-color: #16a34a;
+  box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.65);
+  animation: ksit-live-pulse 1.6s infinite;
+}
+
+.event-live-dot.not-live {
+  background-color: #dc2626;
+}
+
+@keyframes ksit-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0.65);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(22, 163, 74, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 163, 74, 0);
+  }
+}
+
+.calendar-day-event-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.lifecycle-phase-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-full);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.lifecycle-phase-pill.upcoming {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.lifecycle-phase-pill.completed {
+  background-color: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+}
+
+@media (max-width: 768px) {
+  .toolbar-left {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+
+  .calendar-month-title {
+    width: 100%;
+    margin-left: 0;
+    font-size: 1.05rem;
+  }
+
+  .calendar-day-cell {
+    min-height: 68px;
+    padding: 0.32rem;
+  }
+
+  .calendar-event-count-badge {
+    font-size: 0.62rem;
+    padding: 0.12rem 0.3rem;
+  }
+
+  .calendar-cell-status-dots {
+    display: none;
+  }
+
+  .calendar-live-pill {
+    padding: 0.06rem 0.25rem;
+    font-size: 0.55rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .interactive-calendar-wrapper {
+    padding: 0.75rem;
+  }
+
+  .calendar-weekday-header {
+    font-size: 0.65rem;
+    padding: 0.4rem 0.15rem;
+  }
+
+  .calendar-day-cell {
+    min-height: 58px;
+    padding: 0.22rem;
+  }
+
+  .calendar-event-count-badge {
+    font-size: 0.58rem;
+    padding: 0.1rem 0.22rem;
+  }
+}
+
+
+/* ============================================================================
+   PHASE 2B.5: 360 PANORAMA VIEWER NOTICE & ERROR STATES
+   ============================================================================ */
+
+.panorama-cors-notice {
+  position: absolute;
+  left: 0.65rem;
+  right: 0.65rem;
+  bottom: 2.3rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 6px;
+  background: rgba(120, 53, 15, 0.9);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  color: #fef3c7;
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.panorama-error-state {
+  height: 100%;
+  min-height: 210px;
+  justify-content: center;
+  color: #fee2e2;
+  background: #1e293b;
+  padding: 1.25rem;
+  text-align: center;
+  flex-direction: column;
+}

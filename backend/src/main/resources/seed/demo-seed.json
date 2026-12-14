@@ -1,0 +1,277 @@
+{
+  "nextBookingSeq": 4,
+  "venues": [
+    {
+      "key": "ksit_auditorium",
+      "name": "KSIT Auditorium",
+      "type": "AUDITORIUM",
+      "building": "Main",
+      "floor": "Ground",
+      "roomNumber": "M-001",
+      "capacity": 250,
+      "description": "Primary KSIT institutional auditorium with stage lighting, acoustic paneling, and 360° virtual preview.",
+      "equipment": "Projector, Dolby Audio, Stage Lighting, Air Conditioning, Wi-Fi",
+      "bookingInstructions": "Coordinate with the AV technical desk at least 24 hours prior to the event.",
+      "media": [
+        {
+          "mediaType": "IMAGE",
+          "sourceType": "UPLOAD",
+          "seedPath": "seed/venue-media/1/9853ea9d-7367-4eb2-be2f-163fa50064db.png",
+          "fileName": "9853ea9d-7367-4eb2-be2f-163fa50064db.png",
+          "mimeType": "image/png",
+          "caption": "KSIT Auditorium Main View",
+          "displayOrder": 0,
+          "isPrimary": true
+        },
+        {
+          "mediaType": "IMAGE",
+          "sourceType": "UPLOAD",
+          "seedPath": "seed/venue-media/1/6ab32004-c05e-449d-8602-1ec4a86fc338.png",
+          "fileName": "6ab32004-c05e-449d-8602-1ec4a86fc338.png",
+          "mimeType": "image/png",
+          "caption": "Auditorium Seating Gallery",
+          "displayOrder": 1,
+          "isPrimary": false
+        },
+        {
+          "mediaType": "IMAGE",
+          "sourceType": "UPLOAD",
+          "seedPath": "seed/venue-media/1/ecafb0d0-823a-4f1f-bdc7-5d5821b19ae4.png",
+          "fileName": "ecafb0d0-823a-4f1f-bdc7-5d5821b19ae4.png",
+          "mimeType": "image/png",
+          "caption": "Stage & Acoustic Setup",
+          "displayOrder": 2,
+          "isPrimary": false
+        },
+        {
+          "mediaType": "IMAGE",
+          "sourceType": "UPLOAD",
+          "seedPath": "seed/venue-media/1/6a3986dd-5b71-4c61-b7d4-50e6059dc894.png",
+          "fileName": "6a3986dd-5b71-4c61-b7d4-50e6059dc894.png",
+          "mimeType": "image/png",
+          "caption": "Campus Event Hall View",
+          "displayOrder": 3,
+          "isPrimary": false
+        },
+        {
+          "mediaType": "PANORAMA",
+          "sourceType": "URL",
+          "mediaUrl": "https://upload.wikimedia.org/wikipedia/commons/b/b5/Exemplo_equirretangular.jpg",
+          "caption": "KSIT Auditorium 360° Equirectangular Preview",
+          "displayOrder": 0,
+          "isPrimary": false
+        }
+      ]
+    },
+    {
+      "key": "kef_hall",
+      "name": "kef",
+      "type": "AUDITORIUM",
+      "building": "vkoefv",
+      "floor": "Ground Floor",
+      "roomNumber": null,
+      "capacity": 200,
+      "description": "Campus auditorium facility with multimedia projection and air conditioning.",
+      "equipment": "Projector, Audio System, Wi-Fi, Air Conditioning",
+      "bookingInstructions": null,
+      "media": [
+        {
+          "mediaType": "IMAGE",
+          "sourceType": "UPLOAD",
+          "seedPath": "seed/venue-media/33/6bd63520-9093-475d-8628-c0a3defef642.png",
+          "fileName": "6bd63520-9093-475d-8628-c0a3defef642.png",
+          "mimeType": "image/png",
+          "caption": "Venue Photo",
+          "displayOrder": 0,
+          "isPrimary": true
+        }
+      ]
+    },
+    {
+      "key": "pano_hall",
+      "name": "utdfchgnc",
+      "type": "AUDITORIUM",
+      "building": "Main Academic Block",
+      "floor": "Ground Floor",
+      "roomNumber": null,
+      "capacity": 200,
+      "description": "Campus auditorium with uploaded 360° equirectangular panorama.",
+      "equipment": "Projector, Audio System, Wi-Fi, Air Conditioning",
+      "bookingInstructions": null,
+      "media": [
+        {
+          "mediaType": "PANORAMA",
+          "sourceType": "UPLOAD",
+          "seedPath": "seed/venue-media/40/bc457f9f-44fa-4171-84ee-46fc017b1ed5.png",
+          "fileName": "bc457f9f-44fa-4171-84ee-46fc017b1ed5.png",
+          "mimeType": "image/png",
+          "caption": "360° Venue Panorama",
+          "displayOrder": 0,
+          "isPrimary": false
+        }
+      ]
+    },
+    {
+      "key": "seminar_hall",
+      "name": "KSIT Seminar Hall",
+      "type": "SEMINAR_HALL",
+      "building": "Academic Block A",
+      "floor": "First Floor",
+      "roomNumber": "A-104",
+      "capacity": 120,
+      "description": "Dedicated department seminar hall for workshops, guest lectures, and technical talks.",
+      "equipment": "Smart Board, Projector, Podium Mic, Wi-Fi, Air Conditioning",
+      "bookingInstructions": "Confirm seating layout with department coordinator.",
+      "media": []
+    },
+    {
+      "key": "conference_room",
+      "name": "KSIT Board Conference Room",
+      "type": "CONFERENCE_HALL",
+      "building": "Administrative Block",
+      "floor": "Second Floor",
+      "roomNumber": "ADM-202",
+      "capacity": 40,
+      "description": "Executive conference hall for faculty meetings, accreditation reviews, and industry panels.",
+      "equipment": "Video Conferencing, 75-inch Display, Wireless Mic, Wi-Fi",
+      "bookingInstructions": "Reserve at least 48 hours ahead for external guest visits.",
+      "media": []
+    }
+  ],
+  "bookings": [
+    {
+      "key": "symposium_approved",
+      "bookingReference": "KSIT-201226-AUD-0001",
+      "venueKey": "ksit_auditorium",
+      "departmentName": "Computer Science & Engineering",
+      "title": "Annual Technical Symposium 2026",
+      "purpose": "Department flagship technical symposium with keynote sessions and paper presentations.",
+      "eventDate": "2026-12-20",
+      "startTime": "09:30:00",
+      "endTime": "12:30:00",
+      "wholeDay": false,
+      "attendees": 220,
+      "equipmentRequirements": "Projector, Wireless Mics, Stage Lighting",
+      "status": "APPROVED"
+    },
+    {
+      "key": "fest_wholeday",
+      "bookingReference": "KSIT-221226-AUD-0002",
+      "venueKey": "ksit_auditorium",
+      "departmentName": "Electronics & Communication",
+      "title": "KSIT Innovation & Project Expo",
+      "purpose": "Full-day campus project exhibition and industry jury evaluation.",
+      "eventDate": "2026-12-22",
+      "startTime": "00:00:00",
+      "endTime": "23:59:59",
+      "wholeDay": true,
+      "attendees": 240,
+      "equipmentRequirements": "Full Stage Audio, Display Screens",
+      "status": "APPROVED"
+    },
+    {
+      "key": "workshop_pending",
+      "bookingReference": "KSIT-281226-SEM-0003",
+      "venueKey": "seminar_hall",
+      "departmentName": "Computer Science & Engineering",
+      "title": "AI & Cloud Computing Workshop",
+      "purpose": "Hands-on technical workshop for final-year engineering students.",
+      "eventDate": "2026-12-28",
+      "startTime": "14:00:00",
+      "endTime": "16:30:00",
+      "wholeDay": false,
+      "attendees": 90,
+      "equipmentRequirements": "Smart Board, Projector, High-Speed Wi-Fi",
+      "status": "PENDING"
+    }
+  ],
+  "changeRequests": [
+    {
+      "bookingKey": "symposium_approved",
+      "requestType": "TIME_CHANGE",
+      "status": "PENDING",
+      "proposedStartTime": "10:00:00",
+      "proposedEndTime": "13:00:00",
+      "proposedWholeDay": false,
+      "proposedAttendees": 220,
+      "reason": "Keynote speaker arrival shifted by 30 minutes",
+      "remarks": "Awaiting admin schedule confirmation"
+    }
+  ],
+  "eventHistory": [
+    {
+      "bookingKey": "symposium_approved",
+      "actionType": "BOOKING_SUBMITTED",
+      "previousValue": null,
+      "newValue": "Status: PENDING | KSIT-201226-AUD-0001",
+      "actorRole": "ROLE_FACULTY",
+      "reason": "Submitted faculty booking request"
+    },
+    {
+      "bookingKey": "symposium_approved",
+      "actionType": "BOOKING_APPROVED",
+      "previousValue": "Status: PENDING",
+      "newValue": "Status: APPROVED",
+      "actorRole": "ROLE_ADMIN",
+      "reason": "Approved for CSE technical symposium"
+    },
+    {
+      "bookingKey": "fest_wholeday",
+      "actionType": "BOOKING_SUBMITTED",
+      "previousValue": null,
+      "newValue": "Status: PENDING | Whole Day | KSIT-221226-AUD-0002",
+      "actorRole": "ROLE_FACULTY",
+      "reason": "Submitted whole-day expo request"
+    },
+    {
+      "bookingKey": "fest_wholeday",
+      "actionType": "BOOKING_APPROVED",
+      "previousValue": "Status: PENDING",
+      "newValue": "Status: APPROVED",
+      "actorRole": "ROLE_ADMIN",
+      "reason": "Approved whole-day campus expo"
+    },
+    {
+      "bookingKey": "symposium_approved",
+      "actionType": "CHANGE_REQUEST_SUBMITTED",
+      "previousValue": "09:30 - 12:30",
+      "newValue": "Proposed: 10:00 - 13:00",
+      "actorRole": "ROLE_FACULTY",
+      "reason": "Keynote speaker arrival shifted by 30 minutes"
+    },
+    {
+      "bookingKey": "workshop_pending",
+      "actionType": "BOOKING_SUBMITTED",
+      "previousValue": null,
+      "newValue": "Status: PENDING | KSIT-281226-SEM-0003",
+      "actorRole": "ROLE_FACULTY",
+      "reason": "Submitted workshop reservation request"
+    }
+  ],
+  "notifications": [
+    {
+      "recipientRole": "ROLE_FACULTY",
+      "bookingKey": "symposium_approved",
+      "title": "Booking Approved: Annual Technical Symposium 2026",
+      "message": "Your booking KSIT-201226-AUD-0001 for KSIT Auditorium has been approved.",
+      "notificationType": "BOOKING_APPROVED",
+      "isRead": false
+    },
+    {
+      "recipientRole": "ROLE_FACULTY",
+      "bookingKey": "fest_wholeday",
+      "title": "Booking Approved: KSIT Innovation & Project Expo",
+      "message": "Your whole-day booking KSIT-221226-AUD-0002 for KSIT Auditorium has been approved.",
+      "notificationType": "BOOKING_APPROVED",
+      "isRead": false
+    },
+    {
+      "recipientRole": "ROLE_ADMIN",
+      "bookingKey": "workshop_pending",
+      "title": "New Booking Request: AI & Cloud Computing Workshop",
+      "message": "Rajesh submitted a booking request (KSIT-281226-SEM-0003) for KSIT Seminar Hall.",
+      "notificationType": "BOOKING_SUBMITTED",
+      "isRead": false
+    }
+  ]
+}

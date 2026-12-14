@@ -110,6 +110,7 @@ public class VenueMediaService {
         StoredMediaResult stored = mediaStorageService.storeVenueImage(venueId, file);
         try {
             if (targetType == VenueMediaType.PANORAMA) {
+                validatePanoramaDimensions(stored.width(), stored.height());
                 removeExistingPanorama(venueId);
             }
 
@@ -320,6 +321,19 @@ public class VenueMediaService {
             throw new BadRequestException("Image URL must include a valid host");
         }
         return trimmed;
+    }
+
+    private void validatePanoramaDimensions(Integer width, Integer height) {
+        if (width == null || height == null || width <= 0 || height <= 0) {
+            throw new BadRequestException("Could not verify panorama image dimensions. Please upload a valid JPEG, PNG, or WEBP equirectangular panorama.");
+        }
+        double aspect = (double) width / (double) height;
+        if (aspect < 1.80 || aspect > 2.20) {
+            throw new BadRequestException(
+                    "360° panoramas must use an equirectangular 2:1 aspect ratio (for example, 4096x2048). "
+                    + "Uploaded image is " + width + "x" + height + ". Upload ordinary photos to the Venue Gallery instead."
+            );
+        }
     }
 
     private void removeExistingPanorama(Long venueId) {

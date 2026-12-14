@@ -2,20 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
-import InteractiveCalendar from '../components/InteractiveCalendar';
+import InteractiveCalendar, { getCalendarGridRange } from '../components/InteractiveCalendar';
 import { PlusCircle, AlertCircle } from 'lucide-react';
-
-function getInitialMonthRange() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const pad = (n) => String(n).padStart(2, '0');
-  const lastDay = new Date(y, m + 1, 0).getDate();
-  return {
-    fromDate: `${y}-${pad(m + 1)}-01`,
-    toDate: `${y}-${pad(m + 1)}-${pad(lastDay)}`
-  };
-}
 
 export default function CalendarPage() {
   const { user, isAdmin, isAuthenticated } = useAuth();
@@ -28,7 +16,7 @@ export default function CalendarPage() {
   const [monthLoading, setMonthLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const activeRangeRef = useRef(getInitialMonthRange());
+  const activeRangeRef = useRef(getCalendarGridRange(new Date()));
   const requestIdRef = useRef(0);
 
   const fetchMonthBookings = useCallback(async (fromDate, toDate) => {
@@ -86,17 +74,20 @@ export default function CalendarPage() {
   }, [loadData]);
 
   const handleSelectSlotToBook = (dateStr, selectedVenueId = '') => {
+    const bookingState = {
+      eventDate: dateStr,
+      ...(selectedVenueId ? { preselectedVenueId: String(selectedVenueId) } : {})
+    };
     if (!isAuthenticated) {
-      navigate('/login');
+      navigate('/login', {
+        state: {
+          from: { pathname: '/book', state: bookingState }
+        }
+      });
     } else if (isAdmin) {
       navigate('/admin/requests');
     } else {
-      navigate('/book', {
-        state: {
-          eventDate: dateStr,
-          ...(selectedVenueId ? { preselectedVenueId: String(selectedVenueId) } : {})
-        }
-      });
+      navigate('/book', { state: bookingState });
     }
   };
 

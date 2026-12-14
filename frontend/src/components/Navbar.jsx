@@ -80,9 +80,12 @@ export default function Navbar() {
                 <span>Notice:</span>
               </div>
               <div className="ticker-content">
-                <span className="ticker-text">
-                  Campus facility reservations for technical seminars, symposia, and committee events require approval 48 hours prior to schedule.
-                </span>
+                <marquee behavior="" direction="">
+
+                  <span className="ticker-text">
+                    Campus facility reservations for technical seminars, and committee events require approval 48 hours prior to schedule.
+                  </span>
+                </marquee>
               </div>
             </div>
 

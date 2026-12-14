@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../services/api';
 import VenueImageGallery from './VenueImageGallery';
-import { X, MapPin, Users, CalendarCheck } from 'lucide-react';
+import {
+  X, MapPin, Users, CalendarCheck, Building2, Layers, DoorOpen,
+  FileText, CheckSquare
+} from 'lucide-react';
 import aimlImg from '../assets/ksit/ksit_aiml.jpg';
 import cseImg from '../assets/ksit/ksit_cse.jpg';
 import eceImg from '../assets/ksit/ksit_ece.jpg';
@@ -17,82 +20,190 @@ function getDefaultImage(type) {
   }
 }
 
+function getTypeName(type) {
+  switch (type) {
+    case 'AUDITORIUM': return 'Auditorium';
+    case 'SEMINAR_HALL': return 'Seminar Hall';
+    case 'CONFERENCE_HALL': return 'Conference Hall';
+    case 'LABORATORY': return 'Laboratory / Center';
+    default: return type || 'Campus Venue';
+  }
+}
+
 export default function VenueMediaPreviewModal({ isOpen, venue, onClose, onBook }) {
   const [media, setMedia] = useState([]);
+  const [fullVenue, setFullVenue] = useState(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!isOpen || !venue?.id) return;
     let active = true;
     setLoading(true);
-    api.getVenueMedia(venue.id)
-      .then((res) => {
-        if (active) setMedia(res.data || []);
-      })
-      .catch(() => {
-        if (active) setMedia([]);
+    setFullVenue(venue);
+
+    Promise.all([
+      api.getVenueMedia(venue.id).catch(() => ({ data: [] })),
+      api.getVenueById(venue.id).catch(() => ({ data: null }))
+    ])
+      .then(([mediaRes, venueRes]) => {
+        if (!active) return;
+        setMedia(mediaRes?.data || []);
+        if (venueRes?.data) {
+          setFullVenue(venueRes.data);
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
       });
+
     return () => { active = false; };
-  }, [isOpen, venue?.id]);
+  }, [isOpen, venue]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen || !venue) return null;
 
+  const detail = fullVenue || venue;
   const images = media.filter((m) => m.mediaType === 'IMAGE');
   const panorama = media.find((m) => m.mediaType === 'PANORAMA') || null;
-  const fallbackImg = getDefaultImage(venue.type);
-  const amenitiesList = venue.amenities
-    ? venue.amenities.split(',').map((a) => a.trim()).filter(Boolean)
+  const fallbackImg = getDefaultImage(detail.type);
+  const rawAmenities = detail.amenities || detail.equipment || '';
+  const amenitiesList = rawAmenities
+    ? rawAmenities.split(',').map((a) => a.trim()).filter(Boolean)
     : [];
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-dialog venue-preview-modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '780px' }}>
-        <div className="modal-header">
-          <div>
-            <h3 className="modal-title">{venue.name}</h3>
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', fontSize: '0.82rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
-              <span><MapPin size={13} style={{ verticalAlign: 'text-bottom' }} /> {venue.location || venue.locationSummary || 'KSIT Campus'}</span>
-              <span><Users size={13} style={{ verticalAlign: 'text-bottom' }} /> Capacity: {venue.capacity} seats</span>
+      <div
+        className="modal-dialog venue-preview-modal venue-details-modal"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="venue-details-title"
+        style={{ maxWidth: '820px' }}
+      >
+        <div className="modal-header venue-details-header">
+          <div className="venue-details-title-block">
+            <div className="venue-details-badges">
+              <span className="venue-details-type-badge">{getTypeName(detail.type)}</span>
+              {detail.code && <span className="venue-details-code-pill">{detail.code}</span>}
             </div>
+            <h3 id="venue-details-title" className="modal-title" style={{ marginTop: '0.35rem' }}>
+              {detail.name}
+            </h3>
           </div>
-          <button type="button" className="btn-close" onClick={onClose} aria-label="Close">
+          <button type="button" className="btn-close" onClick={onClose} aria-label="Close venue details">
             <X size={18} />
           </button>
         </div>
 
-        <div className="modal-body" style={{ maxHeight: '76vh', overflowY: 'auto' }}>
+        <div className="modal-body venue-details-body">
           {loading ? (
             <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-              Loading facility gallery...
+              Loading facility gallery &amp; specifications...
             </div>
           ) : (
             <VenueImageGallery
               images={images}
               panorama={panorama}
               fallbackImage={fallbackImg}
-              venueName={venue.name}
+              venueName={detail.name}
             />
           )}
 
-          {venue.description && (
-            <p style={{ marginTop: '1rem', fontSize: '0.9rem', color: 'var(--color-text-secondary)' }}>
-              {venue.description}
-            </p>
+          {/* Structured Venue Specifications */}
+          <div className="venue-details-specs-grid">
+            {detail.building && (
+              <div className="venue-spec-item">
+                <Building2 size={15} className="venue-spec-icon" />
+                <div>
+                  <span className="venue-spec-label">Building / Block</span>
+                  <span className="venue-spec-value">{detail.building}</span>
+                </div>
+              </div>
+            )}
+
+            {detail.floor && (
+              <div className="venue-spec-item">
+                <Layers size={15} className="venue-spec-icon" />
+                <div>
+                  <span className="venue-spec-label">Floor</span>
+                  <span className="venue-spec-value">{detail.floor}</span>
+                </div>
+              </div>
+            )}
+
+            {detail.roomNumber && (
+              <div className="venue-spec-item">
+                <DoorOpen size={15} className="venue-spec-icon" />
+                <div>
+                  <span className="venue-spec-label">Room Number</span>
+                  <span className="venue-spec-value">{detail.roomNumber}</span>
+                </div>
+              </div>
+            )}
+
+            {(detail.location || detail.locationSummary) && (
+              <div className="venue-spec-item">
+                <MapPin size={15} className="venue-spec-icon" />
+                <div>
+                  <span className="venue-spec-label">Location</span>
+                  <span className="venue-spec-value">{detail.location || detail.locationSummary}</span>
+                </div>
+              </div>
+            )}
+
+            {detail.capacity && (
+              <div className="venue-spec-item">
+                <Users size={15} className="venue-spec-icon" />
+                <div>
+                  <span className="venue-spec-label">Maximum Capacity</span>
+                  <span className="venue-spec-value">{detail.capacity} seats</span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {detail.description && (
+            <div className="venue-details-section">
+              <h4 className="venue-details-section-title">Facility Overview</h4>
+              <p className="venue-details-description">{detail.description}</p>
+            </div>
           )}
 
           {amenitiesList.length > 0 && (
-            <div className="amenities-chips" style={{ marginTop: '0.75rem' }}>
-              {amenitiesList.map((a, idx) => (
-                <span key={idx} className="amenity-chip">{a}</span>
-              ))}
+            <div className="venue-details-section">
+              <h4 className="venue-details-section-title">
+                <CheckSquare size={14} style={{ verticalAlign: 'text-bottom', marginRight: '0.35rem' }} />
+                Available Equipment &amp; Amenities ({amenitiesList.length})
+              </h4>
+              <div className="amenities-chips">
+                {amenitiesList.map((amenity, idx) => (
+                  <span key={idx} className="amenity-chip">{amenity}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {detail.bookingInstructions && (
+            <div className="venue-details-instructions">
+              <div className="venue-details-instructions-title">
+                <FileText size={15} />
+                <span>Booking Instructions</span>
+              </div>
+              <p>{detail.bookingInstructions}</p>
             </div>
           )}
         </div>
 
-        <div className="modal-footer">
+        <div className="modal-footer venue-details-footer">
           <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
             Close
           </button>
@@ -102,10 +213,11 @@ export default function VenueMediaPreviewModal({ isOpen, venue, onClose, onBook 
               className="ksit-btn ksit-btn-navy ksit-btn-sm"
               onClick={() => {
                 onClose();
-                onBook(venue);
+                onBook(detail);
               }}
             >
-              <CalendarCheck size={14} /> Book Facility
+              <CalendarCheck size={14} />
+              <span>Book This Venue</span>
             </button>
           )}
         </div>

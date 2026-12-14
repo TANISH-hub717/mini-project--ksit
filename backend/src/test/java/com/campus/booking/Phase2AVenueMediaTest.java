@@ -284,4 +284,30 @@ public class Phase2AVenueMediaTest {
         VenueResponse fetched = venueService.getVenueById(created.getId());
         assertEquals("https://example.com/legacy-cover.jpg", fetched.getImageUrl());
     }
+
+    @Test
+    @DisplayName("Panorama upload enforces 2:1 equirectangular aspect ratio and rejects ordinary photos")
+    void panoramaAspectRatioValidation() throws Exception {
+        MockMultipartFile ordinary4x3 = new MockMultipartFile("file", "room.png", "image/png", createTestPng(160, 120));
+        mockMvc.perform(multipart("/api/venues/{id}/media/upload", activeVenue.getId())
+                        .file(ordinary4x3)
+                        .param("mediaType", "PANORAMA")
+                        .header("Authorization", adminJwt))
+                .andExpect(status().isBadRequest());
+
+        assertTrue(venueMediaRepository
+                .findByVenueIdAndMediaTypeOrderByDisplayOrderAscIdAsc(activeVenue.getId(), VenueMediaType.PANORAMA)
+                .isEmpty());
+
+        MockMultipartFile valid2to1 = new MockMultipartFile("file", "pano.png", "image/png", createTestPng(200, 100));
+        mockMvc.perform(multipart("/api/venues/{id}/media/upload", activeVenue.getId())
+                        .file(valid2to1)
+                        .param("mediaType", "PANORAMA")
+                        .param("caption", "360 View")
+                        .header("Authorization", adminJwt))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.mediaType").value("PANORAMA"))
+                .andExpect(jsonPath("$.data.width").value(200))
+                .andExpect(jsonPath("$.data.height").value(100));
+    }
 }

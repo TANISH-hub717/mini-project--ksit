@@ -8,6 +8,7 @@ import AdminRoute from './components/AdminRoute';
 
 // Public Pages
 import LandingPage from './pages/LandingPage';
+import VenuesPage from './pages/VenuesPage';
 import CalendarPage from './pages/CalendarPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -52,7 +53,7 @@ export default function App() {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<LandingPage />} />
-            <Route path="/venues" element={<LandingPage />} />
+            <Route path="/venues" element={<VenuesPage />} />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
