@@ -264,11 +264,46 @@ public class AuthService {
             }
         }
 
-        // Retain historical audit references while deactivating the account and releasing email
+        // Retain historical audit references while deactivating the account and releasing email/UID
         user.setIsActive(false);
         user.setEmail("deleted_" + user.getId() + "_" + System.currentTimeMillis() + "@campus.deleted");
         user.setStaffId(null);
+        user.setFirebaseUid(null);
         userRepository.save(user);
+    }
+
+    @Transactional
+    public void deleteFacultyByAdmin(Long facultyId, User adminUser) {
+        User target = userRepository.findById(facultyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Faculty member not found with ID: " + facultyId));
+
+        if ("ROLE_ADMIN".equalsIgnoreCase(target.getRole())) {
+            throw new BadRequestException("Administrator accounts cannot be deleted via faculty management.");
+        }
+        if (adminUser != null && target.getId().equals(adminUser.getId())) {
+            throw new BadRequestException("You cannot delete your own account.");
+        }
+        if (!Boolean.TRUE.equals(target.getIsActive()) && target.getEmail() != null && target.getEmail().endsWith("@campus.deleted")) {
+            throw new ResourceNotFoundException("Faculty member has already been deleted.");
+        }
+
+        java.util.List<com.campus.booking.entity.Booking> userBookings =
+                bookingRepository.findByUserIdOrderByEventDateDescStartTimeDesc(target.getId());
+
+        for (com.campus.booking.entity.Booking b : userBookings) {
+            if (b.getStatus() == com.campus.booking.entity.BookingStatus.PENDING ||
+                b.getStatus() == com.campus.booking.entity.BookingStatus.APPROVED) {
+                b.setStatus(com.campus.booking.entity.BookingStatus.CANCELLED);
+                b.setRejectionReason("Faculty account was deleted by administrator.");
+                bookingRepository.save(b);
+            }
+        }
+
+        target.setIsActive(false);
+        target.setEmail("deleted_" + target.getId() + "_" + System.currentTimeMillis() + "@campus.deleted");
+        target.setStaffId(null);
+        target.setFirebaseUid(null);
+        userRepository.save(target);
     }
 
     @Transactional

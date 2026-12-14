@@ -28,6 +28,7 @@ import AdminCalendarPage from './pages/admin/AdminCalendarPage';
 import AdminDepartmentsPage from './pages/admin/AdminDepartmentsPage';
 import AdminHistoryPage from './pages/admin/AdminHistoryPage';
 import AdminChangeRequestsPage from './pages/admin/AdminChangeRequestsPage';
+import AdminFacultyPage from './pages/admin/AdminFacultyPage';
 
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -147,6 +148,14 @@ export default function App() {
               element={
                 <AdminRoute>
                   <AdminChangeRequestsPage />
+                </AdminRoute>
+              } 
+            />
+            <Route 
+              path="/admin/faculty" 
+              element={
+                <AdminRoute>
+                  <AdminFacultyPage />
                 </AdminRoute>
               } 
             />

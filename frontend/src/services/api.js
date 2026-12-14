@@ -223,5 +223,8 @@ export const api = {
   }),
   getAdminStats: () => request('/admin/dashboard/stats'),
   getFacultyList: (query = '') => request(`/admin/faculty${query ? `?query=${encodeURIComponent(query)}` : ''}`),
-  getFacultyById: (id) => request(`/admin/faculty/${id}`)
+  getFacultyById: (id) => request(`/admin/faculty/${id}`),
+  deleteFacultyMember: (id) => request(`/admin/faculty/${id}`, {
+    method: 'DELETE'
+  })
 };

@@ -5,6 +5,7 @@ import com.campus.booking.dto.ApiResponse;
 import com.campus.booking.dto.BookingApprovalRequest;
 import com.campus.booking.dto.BookingResponse;
 import com.campus.booking.security.UserPrincipal;
+import com.campus.booking.service.AuthService;
 import com.campus.booking.service.BookingService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +21,11 @@ import java.util.List;
 public class AdminController {
 
     private final BookingService bookingService;
+    private final AuthService authService;
 
-    public AdminController(BookingService bookingService) {
+    public AdminController(BookingService bookingService, AuthService authService) {
         this.bookingService = bookingService;
+        this.authService = authService;
     }
 
     @GetMapping("/bookings")
@@ -70,5 +73,13 @@ public class AdminController {
     public ResponseEntity<ApiResponse<com.campus.booking.dto.FacultyResponse>> getFacultyById(@PathVariable Long id) {
         com.campus.booking.dto.FacultyResponse faculty = bookingService.getFacultyById(id);
         return ResponseEntity.ok(ApiResponse.ok(faculty));
+    }
+
+    @DeleteMapping("/faculty/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteFacultyMember(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        authService.deleteFacultyByAdmin(id, principal.getUser());
+        return ResponseEntity.ok(ApiResponse.ok("Faculty member deleted successfully", null));
     }
 }

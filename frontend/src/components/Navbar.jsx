@@ -13,6 +13,7 @@ import {
   LogOut,
   Layers,
   Archive,
+  Users,
   Phone,
   Bell,
   GitPullRequest,
@@ -274,6 +275,14 @@ export default function Navbar() {
                   >
                     <GitPullRequest size={14} />
                     <span>Change Requests</span>
+                  </NavLink>
+                  <NavLink
+                    to="/admin/faculty"
+                    onClick={closeMobile}
+                    className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
+                  >
+                    <Users size={14} />
+                    <span>Faculty</span>
                   </NavLink>
                 </>
               ) : (

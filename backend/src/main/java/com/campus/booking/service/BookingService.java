@@ -423,10 +423,12 @@ public class BookingService {
                 ? userRepository.searchFaculty(query.trim())
                 : userRepository.findByRoleOrderByCreatedAtDesc("ROLE_FACULTY");
 
-        return list.stream().map(u -> {
-            long totalBookings = bookingRepository.findByUserIdOrderByEventDateDescStartTimeDesc(u.getId()).size();
-            return com.campus.booking.dto.FacultyResponse.fromEntity(u, totalBookings);
-        }).collect(Collectors.toList());
+        return list.stream()
+                .filter(u -> u.getEmail() == null || !u.getEmail().endsWith("@campus.deleted"))
+                .map(u -> {
+                    long totalBookings = bookingRepository.findByUserIdOrderByEventDateDescStartTimeDesc(u.getId()).size();
+                    return com.campus.booking.dto.FacultyResponse.fromEntity(u, totalBookings);
+                }).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
