@@ -454,7 +454,7 @@ h6 {
   align-items: center;
   justify-content: space-between;
   min-height: 48px;
-  gap: 1rem;
+  gap: 0.65rem;
 }
 
 .ksit-mobile-toggle {
@@ -478,25 +478,32 @@ h6 {
 .ksit-nav-menu {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   min-width: 0;
-  gap: 0.25rem;
+  gap: 0.15rem;
   list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ksit-nav-menu::-webkit-scrollbar {
+  display: none;
 }
 
 .ksit-nav-item {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.32rem;
   color: #ffffff;
   text-decoration: none;
   font-family: var(--font-heading);
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  padding: 0.55rem 0.85rem;
+  padding: 0.5rem 0.55rem;
   border-radius: var(--radius-xs);
   transition: all var(--transition-fast);
   white-space: nowrap;
+  flex-shrink: 0;
   position: relative;
 }
 
@@ -508,7 +515,6 @@ h6 {
 .ksit-nav-item.active {
   color: #ffffff;
   background-color: rgba(245, 160, 77, 0.22);
-  border-bottom: 2.5px solid var(--color-ksit-gold);
 }
 
 .ksit-nav-external {
@@ -529,6 +535,7 @@ h6 {
 .ksit-nav-auth {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
 }
 
 .auth-button-group {
@@ -4956,14 +4963,19 @@ select.form-control {
   min-width: 0;
 }
 
-@media (min-width: 961px) and (max-width: 1360px) {
+@media (min-width: 961px) {
+  .ksit-nav-bar .ksit-container {
+    max-width: 1380px;
+  }
+
   .ksit-nav-inner {
-    gap: 0.5rem;
+    gap: 0.45rem;
   }
 
   .ksit-nav-item {
-    padding: 0.48rem 0.6rem;
-    font-size: 0.8rem;
+    padding: 0.46rem 0.46rem;
+    font-size: 0.76rem;
+    gap: 0.28rem;
   }
 }
 
