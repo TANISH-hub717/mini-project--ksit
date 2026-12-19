@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import NotificationBell from './NotificationBell';
@@ -31,9 +31,32 @@ import anniversaryLogo from '../assets/ksit/25_years_logo.jpg';
 export default function Navbar() {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [pendingCount, setPendingCount] = useState(0);
   const [systemInitialized, setSystemInitialized] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const navigateToHomeSection = (sectionId = '') => {
+    closeMobile();
+    if (location.pathname !== '/') {
+      navigate(sectionId ? `/#${sectionId}` : '/');
+      return;
+    }
+    if (!sectionId) {
+      if (location.hash) {
+        navigate('/', { replace: true });
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (location.hash !== `#${sectionId}`) {
+      navigate(`/#${sectionId}`, { replace: true });
+    }
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   // Check system initialization status if not logged in
   useEffect(() => {
@@ -182,29 +205,14 @@ export default function Navbar() {
             <div className={`ksit-nav-menu ${mobileMenuOpen ? 'mobile-open' : ''}`}>
               {!isAuthenticated ? (
                 <>
-                  <NavLink
-                    to="/"
-                    end
-                    onClick={closeMobile}
-                    className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
+                  <button
+                    type="button"
+                    onClick={() => navigateToHomeSection('')}
+                    className={`ksit-nav-item ${location.pathname === '/' && !location.hash ? 'active' : ''}`}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
                   >
                     Home
-                  </NavLink>
-                  <NavLink
-                    to="/venues"
-                    onClick={closeMobile}
-                    className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
-                  >
-                    Browse Venues
-                  </NavLink>
-                  <NavLink
-                    to="/calendar"
-                    onClick={closeMobile}
-                    className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
-                  >
-                    <Calendar size={14} />
-                    <span>Campus Schedule</span>
-                  </NavLink>
+                  </button>
                   <a
                     href="https://www.ksit.ac.in/about.html"
                     target="_blank"
@@ -215,6 +223,14 @@ export default function Navbar() {
                     <span>About KSIT</span>
                     <ExternalLink size={12} />
                   </a>
+                  <NavLink
+                    to="/venues"
+                    onClick={closeMobile}
+                    className={({ isActive }) => `ksit-nav-item ${isActive ? 'active' : ''}`}
+                  >
+                    Browse Venues
+                  </NavLink>
+
                 </>
               ) : isAdmin ? (
                 <>
@@ -357,7 +373,7 @@ export default function Navbar() {
                     to="/profile"
                     onClick={closeMobile}
                     className="ksit-user-pill"
-                    title="Faculty Profile & Preferences"
+                    title={isAdmin ? 'Admin Profile & Security' : 'Faculty Profile & Preferences'}
                   >
                     <div className="user-avatar-badge">
                       {isAdmin ? <ShieldCheck size={14} /> : <UserIcon size={14} />}

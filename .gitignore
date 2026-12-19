@@ -8,6 +8,7 @@ frontend/.env.*
 !frontend/.env.example
 backend/.env
 backend/.env.*
+backend/run-local.ps1
 
 # Credentials, Keys & Service Accounts
 *service-account*.json

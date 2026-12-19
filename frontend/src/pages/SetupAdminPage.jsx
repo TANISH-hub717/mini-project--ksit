@@ -1,12 +1,21 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import PasswordField from '../components/PasswordField';
+import FormFieldLabel from '../components/FormFieldLabel';
+import EmailOtpVerificationSection from '../components/EmailOtpVerificationSection';
+import { useFormEnterNavigation } from '../utils/formNavigation';
 import PasswordInfoButton from '../components/PasswordInfoButton';
 import PasswordRequirementsChecklist from '../components/PasswordRequirementsChecklist';
 import { evaluatePasswordPolicy, getPasswordValidationError } from '../utils/passwordPolicy';
-import { ShieldCheck, Mail, User as UserIcon, Phone, IdCard, AlertCircle } from 'lucide-react';
+import {
+  ShieldCheck,
+  User as UserIcon,
+  Phone,
+  IdCard,
+  AlertCircle
+} from 'lucide-react';
 import leftLogo from '../assets/ksit/leftlogo.png';
 import sangamLogo from '../assets/ksit/sangam.jpeg';
 
@@ -21,8 +30,13 @@ export default function SetupAdminPage() {
   const [staffId, setStaffId] = useState('ADMIN-01');
   const [phone, setPhone] = useState('');
 
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [verificationCode, setVerificationCode] = useState('');
+
   const [isAllowed, setIsAllowed] = useState(true);
   const [checking, setChecking] = useState(true);
+  const staffIdInputRef = useRef(null);
+  const { formRef, handleKeyDown } = useFormEnterNavigation();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -42,6 +56,17 @@ export default function SetupAdminPage() {
     e.preventDefault();
     setError('');
 
+    if (!emailVerified) {
+      setError('Please send and verify the 6-digit OTP code for your institutional email first.');
+      return;
+    }
+
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!phone.trim() || phoneDigits.length < 10) {
+      setError('Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
     const policyErr = getPasswordValidationError(password);
     if (policyErr) {
       setError(policyErr);
@@ -60,7 +85,8 @@ export default function SetupAdminPage() {
         email: email.trim().toLowerCase(),
         password,
         staffId: staffId.trim() || null,
-        phone: phone.trim() || null
+        phone: phone.trim() || null,
+        verificationCode: verificationCode.trim()
       });
 
       navigate('/admin');
@@ -98,7 +124,7 @@ export default function SetupAdminPage() {
 
   return (
     <div className="auth-container">
-      <div className="auth-card" style={{ maxWidth: '540px' }}>
+      <div className="auth-card" style={{ maxWidth: '580px' }}>
         <div className="auth-header">
           <div className="auth-brand-logos">
             <img src={sangamLogo} alt="Kammavari Sangham" className="auth-emblem" />
@@ -115,15 +141,14 @@ export default function SetupAdminPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
-            <label className="form-label">Full Name *</label>
+            <FormFieldLabel required>Full Name</FormFieldLabel>
             <div className="input-with-icon">
               <UserIcon size={16} className="input-icon" />
-              <input 
+              <input
                 type="text"
                 className="form-control"
-                placeholder="e.g. Campus Systems Administrator"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -131,94 +156,109 @@ export default function SetupAdminPage() {
             </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Institutional Email *</label>
-            <div className="input-with-icon">
-              <Mail size={16} className="input-icon" />
-              <input 
-                type="email"
-                className="form-control"
-                placeholder="admin@college.edu"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-          </div>
+          <EmailOtpVerificationSection
+            email={email}
+            onEmailChange={setEmail}
+            fullName={fullName}
+            emailVerified={emailVerified}
+            onVerifiedChange={setEmailVerified}
+            verificationCode={verificationCode}
+            onVerificationCodeChange={setVerificationCode}
+            label="Institutional Email"
+            placeholder="abc@gmail.com"
+            otpInputId="admin-verification-code"
+            invalidEmailMessage="Please enter a valid institutional email address first."
+            expiryHint="(valid for 2 minutes)."
+            lockedHint="Verify your institutional email with the 6-digit OTP to unlock Admin Staff ID, Phone, and Password fields."
+            onClearParentError={() => setError('')}
+            onUnlockedFocus={() => staffIdInputRef.current?.focus()}
+          />
 
-          <div className="form-grid-2 form-grid-2-compact">
-            <div className="form-group">
-              <label className="form-label">Admin Staff ID</label>
-              <div className="input-with-icon">
-                <IdCard size={16} className="input-icon" />
-                <input 
-                  type="text"
-                  className="form-control"
-                  placeholder="ADMIN-01"
-                  value={staffId}
-                  onChange={(e) => setStaffId(e.target.value)}
-                />
+          {emailVerified && (
+            <>
+              <div className="form-grid-2 form-grid-2-compact">
+                <div className="form-group">
+                  <FormFieldLabel optional>Admin Staff ID</FormFieldLabel>
+                  <div className="input-with-icon">
+                    <IdCard size={16} className="input-icon" />
+                    <input
+                      ref={staffIdInputRef}
+                      type="text"
+                      className="form-control"
+                      value={staffId}
+                      onChange={(e) => setStaffId(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                <div className="form-group">
+                  <FormFieldLabel required>Contact Phone</FormFieldLabel>
+                  <div className="input-with-icon">
+                    <Phone size={16} className="input-icon" />
+                    <input
+                      type="tel"
+                      className="form-control"
+                      placeholder="10-digit mobile number"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      required
+                    />
+                  </div>
+                  {phone.trim() && phone.replace(/\D/g, '').length < 10 && (
+                    <p className="password-mismatch-msg" role="alert">
+                      Please enter a 10-digit mobile number.
+                    </p>
+                  )}
+                </div>
+
+                <div className="form-group">
+                  <div className="password-label-row">
+                    <FormFieldLabel required style={{ marginBottom: 0 }}>Admin Password</FormFieldLabel>
+                    <PasswordInfoButton />
+                  </div>
+                  <PasswordField
+                    placeholder="Min 8 chars, upper, lower, number"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="new-password"
+                    required
+                  />
+                  <PasswordRequirementsChecklist password={password} />
+                </div>
+
+                <div className="form-group">
+                  <FormFieldLabel required>Confirm Password</FormFieldLabel>
+                  <PasswordField
+                    placeholder="Re-enter password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    autoComplete="new-password"
+                    required
+                  />
+                  {confirmPassword && password !== confirmPassword && (
+                    <p className="password-mismatch-msg" role="alert">
+                      Passwords do not match.
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
 
-            <div className="form-group">
-              <label className="form-label">Emergency Phone</label>
-              <div className="input-with-icon">
-                <Phone size={16} className="input-icon" />
-                <input 
-                  type="tel"
-                  className="form-control"
-                  placeholder="+91 9999999999"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="form-group">
-              <div className="password-label-row">
-                <label className="form-label">Admin Password *</label>
-                <PasswordInfoButton />
-              </div>
-              <PasswordField 
-                placeholder="Min 8 chars, upper, lower, number"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="new-password"
-                required
-              />
-              <PasswordRequirementsChecklist password={password} />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Confirm Password *</label>
-              <PasswordField 
-                placeholder="Re-enter password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                autoComplete="new-password"
-                required
-              />
-              {confirmPassword && password !== confirmPassword && (
-                <p className="password-mismatch-msg" role="alert">
-                  Passwords do not match.
-                </p>
-              )}
-            </div>
-          </div>
-
-          <button 
-            type="submit" 
-            className="btn btn-primary btn-block"
-            disabled={
-              loading ||
-              !evaluatePasswordPolicy(password).isValid ||
-              password !== confirmPassword
-            }
-            style={{ marginTop: '1.25rem', width: '100%', backgroundColor: 'var(--color-accent-terracotta)' }}
-          >
-            <span>{loading ? 'Bootstrapping Admin...' : 'Bootstrap Administrator Account'}</span>
-          </button>
+              <button
+                type="submit"
+                className="btn btn-primary btn-block"
+                disabled={
+                  loading ||
+                  !emailVerified ||
+                  phone.replace(/\D/g, '').length < 10 ||
+                  !evaluatePasswordPolicy(password).isValid ||
+                  password !== confirmPassword
+                }
+                style={{ marginTop: '1.25rem', width: '100%', backgroundColor: 'var(--color-accent-terracotta)' }}
+              >
+                <span>{loading ? 'Bootstrapping Admin...' : 'Bootstrap Administrator Account'}</span>
+              </button>
+            </>
+          )}
         </form>
       </div>
     </div>

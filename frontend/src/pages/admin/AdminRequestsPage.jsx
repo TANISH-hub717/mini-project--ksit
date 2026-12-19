@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
 import EventManagementModal from '../../components/EventManagementModal';
 import EventTimelineModal from '../../components/EventTimelineModal';
+import FormFieldLabel from '../../components/FormFieldLabel';
 import { formatDateTime, formatBookingSlot } from '../../utils/dateFormat';
 import { 
   Clock, 
@@ -32,6 +33,15 @@ export default function AdminRequestsPage() {
   const [bookingToReject, setBookingToReject] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    if (!bookingToReject) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !actionLoading) setBookingToReject(null);
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [bookingToReject, actionLoading]);
 
   const loadRequests = useCallback(async () => {
     setError('');
@@ -350,7 +360,7 @@ export default function AdminRequestsPage() {
               </p>
 
               <div className="form-group" style={{ marginTop: '0.75rem' }}>
-                <label className="form-label">Rejection Reason *</label>
+                <FormFieldLabel required>Rejection Reason</FormFieldLabel>
                 <textarea 
                   className="form-control"
                   rows="3"

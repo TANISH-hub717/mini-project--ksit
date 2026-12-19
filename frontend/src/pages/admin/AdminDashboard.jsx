@@ -2,14 +2,15 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
 import EventManagementModal from '../../components/EventManagementModal';
+import FormFieldLabel from '../../components/FormFieldLabel';
 import { formatDate } from '../../utils/dateFormat';
-import { 
-  Building2, 
-  Calendar, 
-  Clock, 
-  CheckCircle, 
-  XCircle, 
-  AlertCircle, 
+import {
+  Building2,
+  Calendar,
+  Clock,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
   Layers,
   Users,
   Search,
@@ -32,6 +33,15 @@ export default function AdminDashboard() {
   const [bookingToReject, setBookingToReject] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    if (!bookingToReject) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !actionLoading) setBookingToReject(null);
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [bookingToReject, actionLoading]);
 
   // Faculty Management State
   const [facultyList, setFacultyList] = useState([]);
@@ -308,7 +318,7 @@ export default function AdminDashboard() {
                             <SlidersHorizontal size={14} />
                             <span>Edit</span>
                           </button>
-                          <button 
+                          <button
                             className="btn btn-outline-danger btn-sm"
                             onClick={() => {
                               setBookingToReject(booking);
@@ -320,7 +330,7 @@ export default function AdminDashboard() {
                             <XCircle size={14} />
                             <span>Reject</span>
                           </button>
-                          <button 
+                          <button
                             className="btn btn-primary btn-sm"
                             onClick={() => handleApprove(booking.id)}
                             disabled={actionLoading}
@@ -587,11 +597,11 @@ export default function AdminDashboard() {
               </p>
 
               <div className="form-group" style={{ marginTop: '0.75rem' }}>
-                <label className="form-label">Reason for Rejection * (visible to requesting faculty)</label>
-                <textarea 
+                <FormFieldLabel required>Reason for Rejection (visible to requesting faculty)</FormFieldLabel>
+                <textarea
                   className="form-control"
                   rows="3"
-                  placeholder="e.g. Mandatory university maintenance scheduled; or venue capacity exceeds safety guidelines."
+                  placeholder="e.g. Mandatory university maintenance scheduled"
                   value={rejectionReason}
                   onChange={(e) => setRejectionReason(e.target.value)}
                   required
@@ -600,16 +610,16 @@ export default function AdminDashboard() {
             </div>
 
             <div className="modal-footer">
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={() => setBookingToReject(null)}
                 disabled={actionLoading}
               >
                 Cancel
               </button>
-              <button 
-                type="button" 
+              <button
+                type="button"
                 className="btn btn-danger btn-sm"
                 onClick={handleConfirmReject}
                 disabled={actionLoading || !rejectionReason.trim()}

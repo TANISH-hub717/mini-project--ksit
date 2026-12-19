@@ -203,11 +203,17 @@ public class VenueMediaService {
 
     @Transactional
     public void deleteMedia(Long venueId, Long mediaId) {
-        venueRepository.findByIdWithLock(venueId)
+        Venue venue = venueRepository.findByIdWithLock(venueId)
                 .orElseThrow(() -> new ResourceNotFoundException("Venue not found with ID: " + venueId));
 
         VenueMedia media = venueMediaRepository.findByIdAndVenueId(mediaId, venueId)
                 .orElseThrow(() -> new ResourceNotFoundException("Media item not found for this venue"));
+
+        if (venue.getHeroMediaId() != null && venue.getHeroMediaId().equals(mediaId)) {
+            venue.setHeroMediaId(null);
+            venue.setHeroDisplayMode(null);
+            venueRepository.save(venue);
+        }
 
         boolean wasPrimaryImage = media.getMediaType() == VenueMediaType.IMAGE && Boolean.TRUE.equals(media.getIsPrimary());
         String storageKey = media.getSourceType() == VenueMediaSourceType.UPLOAD ? media.getStorageKey() : null;

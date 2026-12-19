@@ -26,6 +26,14 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final FirebaseTokenService firebaseTokenService;
+    private final EmailVerificationService emailVerificationService;
+    private final NotificationService notificationService;
+
+    @Value("${app.registration.verification.enabled:true}")
+    private boolean registrationVerificationEnabled;
+
+    @Value("${app.faculty.approval.required:true}")
+    private boolean facultyApprovalRequired;
 
     @Value("${app.admin.bootstrap.enabled:false}")
     private boolean bootstrapEnabled;
@@ -47,13 +55,17 @@ public class AuthService {
                        BookingRepository bookingRepository,
                        PasswordEncoder passwordEncoder,
                        JwtService jwtService,
-                       FirebaseTokenService firebaseTokenService) {
+                       FirebaseTokenService firebaseTokenService,
+                       EmailVerificationService emailVerificationService,
+                       NotificationService notificationService) {
         this.userRepository = userRepository;
         this.venueRepository = venueRepository;
         this.bookingRepository = bookingRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.firebaseTokenService = firebaseTokenService;
+        this.emailVerificationService = emailVerificationService;
+        this.notificationService = notificationService;
     }
 
     @PostConstruct
@@ -92,6 +104,12 @@ public class AuthService {
             throw new BadRequestException("An account with this USN / Staff ID already exists");
         }
 
+        validateRequiredPhone(req.getPhone());
+
+        if (registrationVerificationEnabled) {
+            emailVerificationService.verifyAndConsume(cleanEmail, req.getVerificationCode());
+        }
+
         // If this is the very first user in an empty system, assign ROLE_ADMIN; otherwise ROLE_FACULTY
         long totalUsers = userRepository.count();
         String assignedRole = (totalUsers == 0) ? "ROLE_ADMIN" : "ROLE_FACULTY";
@@ -107,7 +125,21 @@ public class AuthService {
                 assignedRole
         );
 
+        boolean requiresApproval = facultyApprovalRequired && "ROLE_FACULTY".equalsIgnoreCase(assignedRole);
+        if (requiresApproval) {
+            user.setIsActive(false);
+            user.setApprovalStatus("PENDING_APPROVAL");
+        } else {
+            user.setIsActive(true);
+            user.setApprovalStatus("APPROVED");
+        }
+
         User saved = userRepository.save(user);
+        if (requiresApproval) {
+            notificationService.notifyAdminsOfFacultyRegistration(saved, "Email & Password");
+            return new AuthResponse(null, UserProfileResponse.fromEntity(saved));
+        }
+
         UserPrincipal principal = new UserPrincipal(saved);
         String token = jwtService.generateToken(principal);
 
@@ -125,9 +157,7 @@ public class AuthService {
             throw new BadRequestException("Invalid email or password");
         }
 
-        if (!Boolean.TRUE.equals(user.getIsActive())) {
-            throw new BadRequestException("This account is currently deactivated. Please contact the administrator.");
-        }
+        ensureAccountApprovedAndActive(user);
 
         UserPrincipal principal = new UserPrincipal(user);
         String token = jwtService.generateToken(principal);
@@ -159,11 +189,13 @@ public class AuthService {
             }
         }
 
+        validateRequiredPhone(req.getPhone());
+
         user.setFullName(req.getFullName().trim());
         user.setStaffId(cleanStaffId);
         user.setDepartment(req.getDepartment() != null ? req.getDepartment().trim() : null);
         user.setDesignation(req.getDesignation() != null ? req.getDesignation().trim() : null);
-        user.setPhone(req.getPhone() != null ? req.getPhone().trim() : null);
+        user.setPhone(req.getPhone().trim());
 
         User updated = userRepository.save(user);
         return UserProfileResponse.fromEntity(updated);
@@ -190,23 +222,37 @@ public class AuthService {
                         && !user.getFirebaseUid().equals(firebaseUid)) {
                     throw new BadRequestException("Authentication failed: account identity mismatch");
                 }
-                if (!Boolean.TRUE.equals(user.getIsActive())) {
-                    throw new BadRequestException("This account is currently deactivated. Please contact the administrator.");
+                if ("ROLE_ADMIN".equalsIgnoreCase(user.getRole())) {
+                    throw new BadRequestException("Administrator accounts cannot be automatically linked via Firebase email matching. Please sign in with your administrator credentials.");
                 }
-                if (user.getFirebaseUid() == null || user.getFirebaseUid().isBlank()) {
-                    if ("ROLE_ADMIN".equalsIgnoreCase(user.getRole())) {
-                        throw new BadRequestException("Administrator accounts cannot be automatically linked via Firebase email matching. Please sign in with your administrator credentials.");
-                    }
-                    user.setFirebaseUid(firebaseUid);
-                    user = userRepository.save(user);
+                if (Boolean.TRUE.equals(user.getProfileCompleted()) || "REJECTED".equalsIgnoreCase(user.getApprovalStatus())) {
+                    ensureAccountApprovedAndActive(user);
                 }
+                user.setFirebaseUid(firebaseUid);
+                user = userRepository.save(user);
             }
         }
 
         if (user != null) {
-            if (!Boolean.TRUE.equals(user.getIsActive())) {
+            if ("REJECTED".equalsIgnoreCase(user.getApprovalStatus())) {
+                throw new BadRequestException("Your faculty registration request was declined by the administrator.");
+            }
+            if (user.getEmail() != null && user.getEmail().endsWith("@campus.deleted")) {
                 throw new BadRequestException("This account is currently deactivated. Please contact the administrator.");
             }
+
+            if ("ROLE_FACULTY".equalsIgnoreCase(user.getRole()) && Boolean.FALSE.equals(user.getProfileCompleted())) {
+                if ((user.getFullName() == null || user.getFullName().isBlank() || "Faculty Member".equals(user.getFullName()))
+                        && fbData.getName() != null && !fbData.getName().isBlank()) {
+                    user.setFullName(fbData.getName().trim());
+                    user = userRepository.save(user);
+                }
+                UserPrincipal onboardingPrincipal = new UserPrincipal(user);
+                String onboardingToken = jwtService.generateToken(onboardingPrincipal);
+                return new AuthResponse(onboardingToken, UserProfileResponse.fromEntity(user));
+            }
+
+            ensureAccountApprovedAndActive(user);
             if ((user.getFullName() == null || user.getFullName().isBlank()) && fbData.getName() != null) {
                 user.setFullName(fbData.getName());
                 user = userRepository.save(user);
@@ -231,12 +277,131 @@ public class AuthService {
                     assignedRole
             );
             user.setFirebaseUid(firebaseUid);
+            user.setPasswordConfigured(false);
+            if ("ROLE_FACULTY".equalsIgnoreCase(assignedRole)) {
+                // Keep onboarding incomplete and unapproved until mandatory profile + password are submitted.
+                user.setProfileCompleted(false);
+                user.setIsActive(false);
+                user.setApprovalStatus("PENDING_APPROVAL");
+            } else {
+                user.setProfileCompleted(true);
+                user.setIsActive(true);
+                user.setApprovalStatus("APPROVED");
+            }
             user = userRepository.save(user);
         }
 
         UserPrincipal principal = new UserPrincipal(user);
         String token = jwtService.generateToken(principal);
         return new AuthResponse(token, UserProfileResponse.fromEntity(user));
+    }
+
+    @Transactional
+    public UserProfileResponse saveOnboardingDraft(User currentUser, GoogleOnboardingDraftRequest req) {
+        User user = getIncompleteFacultyUserOrThrow(currentUser);
+
+        if (req.getFullName() != null && !req.getFullName().trim().isBlank()) {
+            user.setFullName(req.getFullName().trim());
+        }
+        if (req.getDepartment() != null) {
+            user.setDepartment(req.getDepartment().trim().isBlank() ? null : req.getDepartment().trim());
+        }
+        if (req.getDesignation() != null) {
+            user.setDesignation(req.getDesignation().trim().isBlank() ? null : req.getDesignation().trim());
+        }
+        if (req.getPhone() != null) {
+            user.setPhone(req.getPhone().trim().isBlank() ? null : req.getPhone().trim());
+        }
+        if (req.getStaffId() != null) {
+            String cleanStaffId = req.getStaffId().trim().isBlank() ? null : req.getStaffId().trim();
+            if (cleanStaffId != null) {
+                String existing = user.getStaffId();
+                if ((existing == null || !existing.equalsIgnoreCase(cleanStaffId))
+                        && userRepository.existsByStaffIdIgnoreCase(cleanStaffId)) {
+                    throw new BadRequestException("Another user already has this Staff ID / Faculty ID");
+                }
+            }
+            user.setStaffId(cleanStaffId);
+        }
+
+        User saved = userRepository.save(user);
+        return UserProfileResponse.fromEntity(saved);
+    }
+
+    @Transactional
+    public AuthResponse completeGoogleOnboarding(User currentUser, CompleteGoogleProfileRequest req) {
+        User user = getIncompleteFacultyUserOrThrow(currentUser);
+
+        validateRequiredPhone(req.getPhone());
+
+        if (!req.getPassword().equals(req.getConfirmPassword())) {
+            throw new BadRequestException("Passwords do not match");
+        }
+
+        String cleanStaffId = (req.getStaffId() != null && !req.getStaffId().trim().isBlank())
+                ? req.getStaffId().trim()
+                : null;
+        if (cleanStaffId != null) {
+            String existing = user.getStaffId();
+            if ((existing == null || !existing.equalsIgnoreCase(cleanStaffId))
+                    && userRepository.existsByStaffIdIgnoreCase(cleanStaffId)) {
+                throw new BadRequestException("An account with this Faculty ID / Staff ID already exists");
+            }
+        }
+
+        if (registrationVerificationEnabled) {
+            emailVerificationService.verifyAndConsumeOnboardingPasswordCode(user.getEmail(), req.getVerificationCode());
+        }
+
+        user.setFullName(req.getFullName().trim());
+        user.setDepartment(req.getDepartment().trim());
+        user.setDesignation(req.getDesignation().trim());
+        user.setPhone(req.getPhone().trim());
+        user.setStaffId(cleanStaffId);
+        user.setPasswordHash(passwordEncoder.encode(req.getPassword()));
+        user.setPasswordConfigured(true);
+        user.setProfileCompleted(true);
+
+        boolean requiresApproval = facultyApprovalRequired;
+        if (requiresApproval) {
+            user.setApprovalStatus("PENDING_APPROVAL");
+            user.setIsActive(false);
+        } else {
+            user.setApprovalStatus("APPROVED");
+            user.setIsActive(true);
+        }
+
+        User saved = userRepository.save(user);
+        if (requiresApproval) {
+            notificationService.notifyAdminsOfFacultyRegistration(saved, "Google Sign-In");
+            return new AuthResponse(null, UserProfileResponse.fromEntity(saved));
+        }
+
+        UserPrincipal principal = new UserPrincipal(saved);
+        String token = jwtService.generateToken(principal);
+        return new AuthResponse(token, UserProfileResponse.fromEntity(saved));
+    }
+
+    private User getIncompleteFacultyUserOrThrow(User currentUser) {
+        if (currentUser == null) {
+            throw new BadRequestException("Authentication is required");
+        }
+        User user = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (!"ROLE_FACULTY".equalsIgnoreCase(user.getRole())) {
+            throw new BadRequestException("Only faculty accounts complete faculty onboarding.");
+        }
+        if ("REJECTED".equalsIgnoreCase(user.getApprovalStatus())) {
+            throw new BadRequestException("Your faculty registration request was declined by the administrator.");
+        }
+        if (user.getEmail() != null && user.getEmail().endsWith("@campus.deleted")) {
+            throw new BadRequestException("This account is currently deactivated.");
+        }
+        if (Boolean.TRUE.equals(user.getProfileCompleted())) {
+            throw new BadRequestException("Faculty profile is already completed.");
+        }
+        return user;
     }
 
     @Transactional
@@ -307,16 +472,91 @@ public class AuthService {
     }
 
     @Transactional
-    public void changePassword(User currentUser, ChangePasswordRequest req) {
+    public FacultyResponse approveFacultyByAdmin(Long facultyId, User adminUser) {
+        User target = userRepository.findById(facultyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Faculty member not found with ID: " + facultyId));
+
+        if ("ROLE_ADMIN".equalsIgnoreCase(target.getRole())) {
+            throw new BadRequestException("Administrator accounts do not require faculty approval.");
+        }
+        if (target.getEmail() != null && target.getEmail().endsWith("@campus.deleted")) {
+            throw new ResourceNotFoundException("Faculty member has been deleted.");
+        }
+        if (Boolean.FALSE.equals(target.getProfileCompleted())) {
+            throw new BadRequestException("Cannot approve faculty member before they complete their mandatory onboarding profile.");
+        }
+
+        boolean wasAlreadyApproved = "APPROVED".equalsIgnoreCase(target.getApprovalStatus())
+                && Boolean.TRUE.equals(target.getIsActive());
+
+        target.setIsActive(true);
+        target.setApprovalStatus("APPROVED");
+        User saved = userRepository.save(target);
+
+        if (!wasAlreadyApproved) {
+            notificationService.notifyFacultyOfAccountDecision(saved, true, null);
+        }
+
+        long totalBookings = bookingRepository.findByUserIdOrderByEventDateDescStartTimeDesc(saved.getId()).size();
+        return FacultyResponse.fromEntity(saved, totalBookings);
+    }
+
+    @Transactional
+    public FacultyResponse rejectFacultyByAdmin(Long facultyId, String reason, User adminUser) {
+        User target = userRepository.findById(facultyId)
+                .orElseThrow(() -> new ResourceNotFoundException("Faculty member not found with ID: " + facultyId));
+
+        if ("ROLE_ADMIN".equalsIgnoreCase(target.getRole())) {
+            throw new BadRequestException("Administrator accounts cannot be rejected via faculty management.");
+        }
+        if (target.getEmail() != null && target.getEmail().endsWith("@campus.deleted")) {
+            throw new ResourceNotFoundException("Faculty member has been deleted.");
+        }
+
+        target.setIsActive(false);
+        target.setApprovalStatus("REJECTED");
+        User saved = userRepository.save(target);
+
+        notificationService.notifyFacultyOfAccountDecision(saved, false, reason);
+
+        long totalBookings = bookingRepository.findByUserIdOrderByEventDateDescStartTimeDesc(saved.getId()).size();
+        return FacultyResponse.fromEntity(saved, totalBookings);
+    }
+
+    private void ensureAccountApprovedAndActive(User user) {
+        if ("PENDING_APPROVAL".equalsIgnoreCase(user.getApprovalStatus())) {
+            throw new BadRequestException("Your faculty account is pending administrator approval. You will receive an email once approved.");
+        }
+        if ("REJECTED".equalsIgnoreCase(user.getApprovalStatus())) {
+            throw new BadRequestException("Your faculty registration request was declined by the administrator.");
+        }
+        if (!Boolean.TRUE.equals(user.getIsActive())) {
+            throw new BadRequestException("This account is currently deactivated. Please contact the administrator.");
+        }
+    }
+
+    @Transactional
+    public UserProfileResponse changePassword(User currentUser, ChangePasswordRequest req) {
         User user = userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        if (!passwordEncoder.matches(req.getCurrentPassword(), user.getPasswordHash())) {
-            throw new BadRequestException("Incorrect current password");
+        if (Boolean.TRUE.equals(user.getPasswordConfigured())) {
+            if (req.getCurrentPassword() == null || req.getCurrentPassword().isBlank()) {
+                throw new BadRequestException("Current password is required");
+            }
+            if (!passwordEncoder.matches(req.getCurrentPassword(), user.getPasswordHash())) {
+                throw new BadRequestException("Incorrect current password");
+            }
+        }
+
+        if (registrationVerificationEnabled) {
+            emailVerificationService.verifyAndConsumePasswordChangeCode(user.getEmail(), req.getVerificationCode());
         }
 
         user.setPasswordHash(passwordEncoder.encode(req.getNewPassword()));
-        userRepository.save(user);
+        user.setPasswordConfigured(true);
+        User saved = userRepository.save(user);
+        return UserProfileResponse.fromEntity(saved);
     }
 
     @Transactional(readOnly = true)
@@ -340,6 +580,12 @@ public class AuthService {
             throw new BadRequestException("Email already in use");
         }
 
+        validateRequiredPhone(req.getPhone());
+
+        if (registrationVerificationEnabled) {
+            emailVerificationService.verifyAndConsume(cleanEmail, req.getVerificationCode());
+        }
+
         String cleanStaffId = (req.getStaffId() != null && !req.getStaffId().trim().isBlank())
                 ? req.getStaffId().trim()
                 : null;
@@ -360,5 +606,15 @@ public class AuthService {
         String token = jwtService.generateToken(principal);
 
         return new AuthResponse(token, UserProfileResponse.fromEntity(saved));
+    }
+
+    private void validateRequiredPhone(String phone) {
+        if (phone == null || phone.trim().isBlank()) {
+            throw new BadRequestException("Contact phone number is required");
+        }
+        String phoneDigits = phone.replaceAll("\\D", "");
+        if (phoneDigits.length() < 10) {
+            throw new BadRequestException("Please enter a valid 10-digit mobile number");
+        }
     }
 }

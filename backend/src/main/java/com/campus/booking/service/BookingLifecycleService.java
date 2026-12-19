@@ -32,17 +32,20 @@ public class BookingLifecycleService {
     private final EventChangeRequestRepository changeRequestRepository;
     private final EventHistoryService eventHistoryService;
     private final NotificationService notificationService;
+    private final BookingConflictChecker conflictChecker;
 
     public BookingLifecycleService(BookingRepository bookingRepository,
                                    VenueRepository venueRepository,
                                    EventChangeRequestRepository changeRequestRepository,
                                    EventHistoryService eventHistoryService,
-                                   NotificationService notificationService) {
+                                   NotificationService notificationService,
+                                   BookingConflictChecker conflictChecker) {
         this.bookingRepository = bookingRepository;
         this.venueRepository = venueRepository;
         this.changeRequestRepository = changeRequestRepository;
         this.eventHistoryService = eventHistoryService;
         this.notificationService = notificationService;
+        this.conflictChecker = conflictChecker;
     }
 
     @Transactional
@@ -81,6 +84,17 @@ public class BookingLifecycleService {
                 currentUser,
                 "Event details updated by faculty organiser"
         );
+
+        if (!"ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole())) {
+            String venueName = saved.getVenue() != null ? saved.getVenue().getName() : "Campus Venue";
+            notificationService.notifyAdmins(
+                    saved,
+                    "Event Details Updated: " + saved.getTitle(),
+                    currentUser.getFullName() + " updated event details for " + saved.getBookingReference()
+                            + " (" + venueName + "). Updated details: " + newSummary,
+                    "DETAILS_EDITED"
+            );
+        }
 
         return enrichBookingResponse(saved);
     }
@@ -157,17 +171,18 @@ public class BookingLifecycleService {
                 throw new BadRequestException("Proposed venue, date, time, or attendees must differ from the current booking");
             }
 
-            long overlaps = bookingRepository.countOverlappingBookingsExcluding(
+            BookingConflictChecker.ConflictEvaluation conflict = conflictChecker.evaluate(
                     targetVenue.getId(),
                     targetDate,
                     targetStart,
                     targetEnd,
+                    targetWholeDay,
                     BLOCKING_STATUSES,
                     booking.getId()
             );
 
-            if (overlaps > 0) {
-                throw new BookingConflictException("The proposed venue and time slot already has an overlapping booking");
+            if (conflict.hasConflict()) {
+                throw new BookingConflictException(conflict.message());
             }
 
             cr.setProposedVenue(targetVenue);
@@ -346,17 +361,18 @@ public class BookingLifecycleService {
 
         validateSlotAndCapacity(targetVenue, cr.getProposedEventDate(), targetStart, targetEnd, cr.getProposedAttendees(), targetWholeDay);
 
-        long overlaps = bookingRepository.countOverlappingBookingsExcluding(
+        BookingConflictChecker.ConflictEvaluation conflict = conflictChecker.evaluate(
                 targetVenue.getId(),
                 cr.getProposedEventDate(),
                 targetStart,
                 targetEnd,
+                targetWholeDay,
                 BLOCKING_STATUSES,
                 booking.getId()
         );
 
-        if (overlaps > 0) {
-            throw new BookingConflictException("Cannot approve: the requested venue and time slot is no longer available. Original booking remains intact.");
+        if (conflict.hasConflict()) {
+            throw new BookingConflictException("Cannot approve: " + conflict.message() + " Original booking remains intact.");
         }
 
         String previousSlot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees(), Boolean.TRUE.equals(booking.getWholeDay()));
@@ -430,17 +446,18 @@ public class BookingLifecycleService {
 
         validateSlotAndCapacity(targetVenue, req.getEventDate(), targetStart, targetEnd, req.getAttendees(), targetWholeDay);
 
-        long overlaps = bookingRepository.countOverlappingBookingsExcluding(
+        BookingConflictChecker.ConflictEvaluation conflict = conflictChecker.evaluate(
                 targetVenue.getId(),
                 req.getEventDate(),
                 targetStart,
                 targetEnd,
+                targetWholeDay,
                 BLOCKING_STATUSES,
                 booking.getId()
         );
 
-        if (overlaps > 0) {
-            throw new BookingConflictException("Cannot update event: target venue already has a conflicting booking in this time slot");
+        if (conflict.hasConflict()) {
+            throw new BookingConflictException("Cannot update event: " + conflict.message());
         }
 
         String previousSnapshot = formatSlotSummary(booking.getVenue(), booking.getEventDate(), booking.getStartTime(), booking.getEndTime(), booking.getAttendees(), Boolean.TRUE.equals(booking.getWholeDay()))
@@ -529,18 +546,19 @@ public class BookingLifecycleService {
                 dto.setProposedSlotAvailable(false);
                 dto.setAvailabilityMessage("Expected attendees (" + r.getProposedAttendees() + ") exceeds venue capacity (" + r.getProposedVenue().getCapacity() + ")");
             } else {
-                long overlaps = bookingRepository.countOverlappingBookingsExcluding(
+                BookingConflictChecker.ConflictEvaluation conflict = conflictChecker.evaluate(
                         r.getProposedVenue().getId(),
                         r.getProposedEventDate(),
                         r.getProposedStartTime(),
                         r.getProposedEndTime(),
+                        Boolean.TRUE.equals(r.getProposedWholeDay()),
                         BLOCKING_STATUSES,
                         r.getBooking().getId()
                 );
-                dto.setProposedSlotAvailable(overlaps == 0);
-                dto.setAvailabilityMessage(overlaps == 0
-                        ? "Proposed slot is available"
-                        : "Conflict detected: another booking overlaps this slot");
+                dto.setProposedSlotAvailable(!conflict.hasConflict());
+                dto.setAvailabilityMessage(conflict.hasConflict()
+                        ? conflict.message()
+                        : "Proposed slot is available (30-minute inter-event buffer respected)");
             }
         }
         return dto;

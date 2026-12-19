@@ -1,6 +1,7 @@
 package com.campus.booking.dto;
 
 import com.campus.booking.entity.Venue;
+import com.campus.booking.entity.VenueMediaType;
 import com.campus.booking.entity.VenueType;
 import java.time.LocalDateTime;
 
@@ -17,6 +18,12 @@ public class VenueResponse {
     private String description;
     private String equipment;
     private Boolean isActive;
+    private Boolean isFeatured;
+    private Integer featuredOrder;
+    private Long heroMediaId;
+    private VenueMediaType heroDisplayMode;
+    private String heroMediaUrl;
+    private String heroMediaCaption;
     private String bookingInstructions;
     private String imageUrl;
     private LocalDateTime createdAt;
@@ -39,6 +46,10 @@ public class VenueResponse {
         res.setDescription(venue.getDescription());
         res.setEquipment(venue.getEquipment());
         res.setIsActive(venue.getIsActive());
+        res.setIsFeatured(venue.getIsFeatured());
+        res.setFeaturedOrder(venue.getFeaturedOrder());
+        res.setHeroMediaId(venue.getHeroMediaId());
+        res.setHeroDisplayMode(venue.getHeroDisplayMode());
         res.setBookingInstructions(venue.getBookingInstructions());
         res.setCreatedAt(venue.getCreatedAt());
         res.setUpdatedAt(venue.getUpdatedAt());
@@ -131,6 +142,54 @@ public class VenueResponse {
 
     public void setIsActive(Boolean active) {
         isActive = active;
+    }
+
+    public Boolean getIsFeatured() {
+        return isFeatured;
+    }
+
+    public void setIsFeatured(Boolean featured) {
+        isFeatured = featured;
+    }
+
+    public Integer getFeaturedOrder() {
+        return featuredOrder;
+    }
+
+    public void setFeaturedOrder(Integer featuredOrder) {
+        this.featuredOrder = featuredOrder;
+    }
+
+    public Long getHeroMediaId() {
+        return heroMediaId;
+    }
+
+    public void setHeroMediaId(Long heroMediaId) {
+        this.heroMediaId = heroMediaId;
+    }
+
+    public VenueMediaType getHeroDisplayMode() {
+        return heroDisplayMode;
+    }
+
+    public void setHeroDisplayMode(VenueMediaType heroDisplayMode) {
+        this.heroDisplayMode = heroDisplayMode;
+    }
+
+    public String getHeroMediaUrl() {
+        return heroMediaUrl;
+    }
+
+    public void setHeroMediaUrl(String heroMediaUrl) {
+        this.heroMediaUrl = heroMediaUrl;
+    }
+
+    public String getHeroMediaCaption() {
+        return heroMediaCaption;
+    }
+
+    public void setHeroMediaCaption(String heroMediaCaption) {
+        this.heroMediaCaption = heroMediaCaption;
     }
 
     public String getBookingInstructions() {

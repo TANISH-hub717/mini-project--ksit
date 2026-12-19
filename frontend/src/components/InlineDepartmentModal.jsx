@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import FormFieldLabel from './FormFieldLabel';
+import { useFormEnterNavigation } from '../utils/formNavigation';
 import { X, Building2, Plus, AlertCircle } from 'lucide-react';
 
 export default function InlineDepartmentModal({ isOpen, onClose, onCreated }) {
@@ -8,6 +10,16 @@ export default function InlineDepartmentModal({ isOpen, onClose, onCreated }) {
   const [type, setType] = useState('DEPARTMENT');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { formRef, handleKeyDown } = useFormEnterNavigation();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !loading && onClose) onClose();
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [isOpen, loading, onClose]);
 
   if (!isOpen) return null;
 
@@ -72,7 +84,7 @@ export default function InlineDepartmentModal({ isOpen, onClose, onCreated }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleSubmit}>
           <div className="modal-body">
             {error && (
               <div className="alert alert-error">
@@ -82,8 +94,8 @@ export default function InlineDepartmentModal({ isOpen, onClose, onCreated }) {
             )}
 
             <div className="form-group">
-              <label className="form-label">Classification Type *</label>
-              <select 
+              <FormFieldLabel required>Classification Type</FormFieldLabel>
+              <select
                 className="form-control"
                 value={type}
                 onChange={(e) => setType(e.target.value)}
@@ -97,11 +109,10 @@ export default function InlineDepartmentModal({ isOpen, onClose, onCreated }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Full Name *</label>
-              <input 
+              <FormFieldLabel required>Full Name</FormFieldLabel>
+              <input
                 type="text"
                 className="form-control"
-                placeholder="e.g. Department of Computer Science & Engineering"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 required
@@ -109,11 +120,10 @@ export default function InlineDepartmentModal({ isOpen, onClose, onCreated }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Short Code / Acronym (Optional)</label>
-              <input 
+              <FormFieldLabel optional>Short Code / Acronym</FormFieldLabel>
+              <input
                 type="text"
                 className="form-control"
-                placeholder="e.g. CSE or ROBOTICS"
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
               />
@@ -121,16 +131,16 @@ export default function InlineDepartmentModal({ isOpen, onClose, onCreated }) {
           </div>
 
           <div className="modal-footer">
-            <button 
-              type="button" 
+            <button
+              type="button"
               className="btn btn-secondary btn-sm"
               onClick={onClose}
               disabled={loading}
             >
               Cancel
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="btn btn-primary btn-sm"
               disabled={loading}
             >

@@ -58,6 +58,7 @@ export default function PasswordField({
         type="button"
         onClick={toggleVisibility}
         tabIndex={-1}
+        data-skip-enter-nav="true"
         aria-label={visible ? 'Hide password' : 'Show password'}
         title={visible ? 'Hide password' : 'Show password'}
         style={{

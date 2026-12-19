@@ -13,6 +13,8 @@ public class AvailabilityResponse {
     private LocalDate eventDate;
     private LocalTime startTime;
     private LocalTime endTime;
+    private LocalTime earliestAvailableStartTime;
+    private boolean bufferConflict;
     private List<BookedSlotDto> bookedSlots;
 
     public AvailabilityResponse() {
@@ -129,5 +131,21 @@ public class AvailabilityResponse {
 
     public void setBookedSlots(List<BookedSlotDto> bookedSlots) {
         this.bookedSlots = bookedSlots;
+    }
+
+    public LocalTime getEarliestAvailableStartTime() {
+        return earliestAvailableStartTime;
+    }
+
+    public void setEarliestAvailableStartTime(LocalTime earliestAvailableStartTime) {
+        this.earliestAvailableStartTime = earliestAvailableStartTime;
+    }
+
+    public boolean isBufferConflict() {
+        return bufferConflict;
+    }
+
+    public void setBufferConflict(boolean bufferConflict) {
+        this.bufferConflict = bufferConflict;
     }
 }

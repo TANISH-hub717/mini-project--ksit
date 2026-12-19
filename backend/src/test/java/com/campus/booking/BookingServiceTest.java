@@ -224,8 +224,8 @@ public class BookingServiceTest {
     }
 
     @Test
-    @DisplayName("Should allow adjacent bookings on the same day (e.g. 10:00-12:00 and 12:00-14:00)")
-    void testAllowAdjacentBookings() {
+    @DisplayName("Should enforce 30-minute inter-event buffer between consecutive bookings (12:00 rejected, 12:30 allowed)")
+    void testEnforceInterEventBufferAfterBooking() {
         LocalDate eventDate = LocalDate.now().plusDays(6);
 
         // Booking 1: 10:00 to 12:00
@@ -239,17 +239,29 @@ public class BookingServiceTest {
         req1.setAttendees(100);
         bookingService.createBooking(req1, facultyUserA);
 
-        // Booking 2: 12:00 to 14:00 (Starts exactly when Booking 1 ends)
-        BookingRequest req2 = new BookingRequest();
-        req2.setVenueId(auditorium.getId());
-        req2.setDepartmentCellId(cseDepartment.getId());
-        req2.setTitle("Afternoon Session");
-        req2.setEventDate(eventDate);
-        req2.setStartTime(LocalTime.of(12, 0));
-        req2.setEndTime(LocalTime.of(14, 0));
-        req2.setAttendees(120);
+        // Booking 2a: 12:00 to 14:00 violates mandatory 30-minute buffer
+        BookingRequest backToBack = new BookingRequest();
+        backToBack.setVenueId(auditorium.getId());
+        backToBack.setDepartmentCellId(cseDepartment.getId());
+        backToBack.setTitle("Back-to-Back Rejected");
+        backToBack.setEventDate(eventDate);
+        backToBack.setStartTime(LocalTime.of(12, 0));
+        backToBack.setEndTime(LocalTime.of(14, 0));
+        backToBack.setAttendees(120);
 
-        BookingResponse res2 = bookingService.createBooking(req2, facultyUserB);
+        assertThrows(BookingConflictException.class, () -> bookingService.createBooking(backToBack, facultyUserB));
+
+        // Booking 2b: 12:30 to 14:00 respects 30-minute buffer after 12:00
+        BookingRequest withBuffer = new BookingRequest();
+        withBuffer.setVenueId(auditorium.getId());
+        withBuffer.setDepartmentCellId(cseDepartment.getId());
+        withBuffer.setTitle("Afternoon Session");
+        withBuffer.setEventDate(eventDate);
+        withBuffer.setStartTime(LocalTime.of(12, 30));
+        withBuffer.setEndTime(LocalTime.of(14, 0));
+        withBuffer.setAttendees(120);
+
+        BookingResponse res2 = bookingService.createBooking(withBuffer, facultyUserB);
         assertNotNull(res2);
         assertEquals(BookingStatus.PENDING, res2.getStatus());
     }

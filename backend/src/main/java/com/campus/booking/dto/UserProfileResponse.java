@@ -14,6 +14,9 @@ public class UserProfileResponse {
     private String phone;
     private String role;
     private Boolean isActive;
+    private Boolean passwordConfigured;
+    private Boolean profileCompleted;
+    private String approvalStatus;
     private LocalDateTime createdAt;
 
     public UserProfileResponse() {
@@ -31,6 +34,9 @@ public class UserProfileResponse {
         res.setPhone(user.getPhone());
         res.setRole(user.getRole());
         res.setIsActive(user.getIsActive());
+        res.setPasswordConfigured(user.getPasswordConfigured());
+        res.setProfileCompleted(user.getProfileCompleted());
+        res.setApprovalStatus(user.getApprovalStatus());
         res.setCreatedAt(user.getCreatedAt());
         return res;
     }
@@ -105,6 +111,30 @@ public class UserProfileResponse {
 
     public void setIsActive(Boolean active) {
         isActive = active;
+    }
+
+    public Boolean getPasswordConfigured() {
+        return passwordConfigured;
+    }
+
+    public void setPasswordConfigured(Boolean passwordConfigured) {
+        this.passwordConfigured = passwordConfigured;
+    }
+
+    public Boolean getProfileCompleted() {
+        return profileCompleted;
+    }
+
+    public void setProfileCompleted(Boolean profileCompleted) {
+        this.profileCompleted = profileCompleted;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
     }
 
     public LocalDateTime getCreatedAt() {

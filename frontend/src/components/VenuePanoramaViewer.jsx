@@ -74,11 +74,54 @@ function fitTextureSource(img, maxTexSize) {
   return offscreen;
 }
 
-export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 'Venue' }) {
+export default function VenuePanoramaViewer({
+  panoramaUrl,
+  caption,
+  venueName = 'Venue',
+  autoRotate = false,
+  rotationDurationMs = 10000,
+  autoPaused = false,
+  compactHero = false,
+  onRevolutionComplete,
+  onInteraction,
+  onInteractionStart,
+  onInteractionEnd,
+  onLoadError
+}) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const dragRef = useRef({ active: false, lastX: 0, lastY: 0 });
   const viewRef = useRef({ yaw: 0, pitch: 0, fov: 1.25 });
+  const autoProgressRef = useRef({ radians: 0, panUnits: 0, completed: false, lastTs: null });
+
+  const autoRotateRef = useRef(autoRotate);
+  const autoPausedRef = useRef(autoPaused);
+  const rotationDurationRef = useRef(rotationDurationMs);
+  const onRevolutionCompleteRef = useRef(onRevolutionComplete);
+  const onInteractionRef = useRef(onInteraction);
+  const onInteractionStartRef = useRef(onInteractionStart);
+  const onInteractionEndRef = useRef(onInteractionEnd);
+  const onLoadErrorRef = useRef(onLoadError);
+
+  useEffect(() => {
+    autoRotateRef.current = autoRotate;
+    autoPausedRef.current = autoPaused;
+    rotationDurationRef.current = rotationDurationMs;
+    onRevolutionCompleteRef.current = onRevolutionComplete;
+    onInteractionRef.current = onInteraction;
+    onInteractionStartRef.current = onInteractionStart;
+    onInteractionEndRef.current = onInteractionEnd;
+    onLoadErrorRef.current = onLoadError;
+  }, [
+    autoRotate,
+    autoPaused,
+    rotationDurationMs,
+    onRevolutionComplete,
+    onInteraction,
+    onInteractionStart,
+    onInteractionEnd,
+    onLoadError
+  ]);
 
   const [mode, setMode] = useState('webgl'); // 'webgl' | 'pan2d' | 'error'
   const [panOffset, setPanOffset] = useState({ x: 50, y: 50 });
@@ -111,6 +154,7 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
     setPanOffset({ x: 50, y: 50 });
     setZoom2d(1);
     viewRef.current = { yaw: 0, pitch: 0, fov: 1.25 };
+    autoProgressRef.current = { radians: 0, panUnits: 0, completed: false, lastTs: null };
 
     const img = new Image();
     img.crossOrigin = 'anonymous';
@@ -233,8 +277,30 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
         drawFrame();
         setLoaded(true);
 
-        const render = () => {
+        const render = (now) => {
           if (cancelled) return;
+          if (
+            autoRotateRef.current &&
+            !autoPausedRef.current &&
+            !dragRef.current.active &&
+            !autoProgressRef.current.completed
+          ) {
+            if (autoProgressRef.current.lastTs == null) {
+              autoProgressRef.current.lastTs = now;
+            } else {
+              const dtMs = Math.min(100, Math.max(0, now - autoProgressRef.current.lastTs));
+              autoProgressRef.current.lastTs = now;
+              const step = (dtMs * (Math.PI * 2)) / Math.max(3000, rotationDurationRef.current);
+              viewRef.current.yaw += step;
+              autoProgressRef.current.radians += step;
+              if (autoProgressRef.current.radians >= Math.PI * 2) {
+                autoProgressRef.current.completed = true;
+                onRevolutionCompleteRef.current?.();
+              }
+            }
+          } else {
+            autoProgressRef.current.lastTs = null;
+          }
           drawFrame();
           rafId = requestAnimationFrame(render);
         };
@@ -263,6 +329,7 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
           setMode('error');
           setErrorDetail('The panorama image could not be loaded. Verify the URL is accessible or upload the file directly.');
           setLoaded(true);
+          onLoadErrorRef.current?.();
         }
       };
       fallbackProbe.src = resolvedUrl;
@@ -276,6 +343,59 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
       if (glCleanup) glCleanup();
     };
   }, [resolvedUrl]);
+
+  useEffect(() => {
+    if (mode !== 'pan2d' || !loaded || !autoRotate || autoPaused) return;
+    let cancelled = false;
+    let rafId = null;
+    let lastTs = null;
+
+    const stepPan2d = (now) => {
+      if (cancelled) return;
+      if (!dragRef.current.active && !autoProgressRef.current.completed) {
+        if (lastTs != null) {
+          const dtMs = Math.min(100, Math.max(0, now - lastTs));
+          const deltaPct = (dtMs * 100) / Math.max(3000, rotationDurationRef.current);
+          autoProgressRef.current.panUnits += deltaPct;
+          setPanOffset((prev) => ({
+            ...prev,
+            x: (prev.x + deltaPct) % 100
+          }));
+          if (autoProgressRef.current.panUnits >= 100) {
+            autoProgressRef.current.completed = true;
+            onRevolutionCompleteRef.current?.();
+            return;
+          }
+        }
+        lastTs = now;
+      } else {
+        lastTs = null;
+      }
+      rafId = requestAnimationFrame(stepPan2d);
+    };
+
+    rafId = requestAnimationFrame(stepPan2d);
+    return () => {
+      cancelled = true;
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [mode, loaded, autoRotate, autoPaused]);
+
+  useEffect(() => {
+    const finishActiveDrag = () => {
+      if (!dragRef.current.active) return;
+      dragRef.current.active = false;
+      onInteractionEndRef.current?.();
+    };
+    window.addEventListener('mouseup', finishActiveDrag);
+    window.addEventListener('touchend', finishActiveDrag);
+    window.addEventListener('touchcancel', finishActiveDrag);
+    return () => {
+      window.removeEventListener('mouseup', finishActiveDrag);
+      window.removeEventListener('touchend', finishActiveDrag);
+      window.removeEventListener('touchcancel', finishActiveDrag);
+    };
+  }, []);
 
   if (!panoramaUrl) {
     return (
@@ -294,6 +414,8 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
     const clientX = e.touches ? e.touches[0].clientX : e.clientX;
     const clientY = e.touches ? e.touches[0].clientY : e.clientY;
     dragRef.current = { active: true, lastX: clientX, lastY: clientY };
+    onInteractionStartRef.current?.();
+    onInteractionRef.current?.();
   };
 
   const handlePointerMove = (e) => {
@@ -317,7 +439,9 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
   };
 
   const handlePointerUp = () => {
+    if (!dragRef.current.active) return;
     dragRef.current.active = false;
+    onInteractionEndRef.current?.();
   };
 
   const handleZoom = (delta) => {
@@ -330,8 +454,10 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
 
   const handleReset = () => {
     viewRef.current = { yaw: 0, pitch: 0, fov: 1.25 };
+    autoProgressRef.current = { radians: 0, panUnits: 0, completed: false, lastTs: null };
     setPanOffset({ x: 50, y: 50 });
     setZoom2d(1);
+    onInteractionRef.current?.();
   };
 
   const toggleFullscreen = async () => {
@@ -346,7 +472,7 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
   return (
     <div
       ref={containerRef}
-      className={`panorama-viewer-shell ${isFullscreen ? 'is-fullscreen' : ''}`}
+      className={`panorama-viewer-shell ${isFullscreen ? 'is-fullscreen' : ''} ${compactHero ? 'is-hero-compact' : ''}`}
       onMouseDown={handlePointerDown}
       onMouseMove={handlePointerMove}
       onMouseUp={handlePointerUp}
@@ -354,6 +480,7 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
       onTouchStart={handlePointerDown}
       onTouchMove={handlePointerMove}
       onTouchEnd={handlePointerUp}
+      onTouchCancel={handlePointerUp}
       role="region"
       aria-label={`${venueName} 360 degree panorama`}
       tabIndex={0}
@@ -402,33 +529,37 @@ export default function VenuePanoramaViewer({ panoramaUrl, caption, venueName = 
         <div className="panorama-hud-top">
           <span className="panorama-badge">
             <Compass size={14} />{' '}
-            {mode === 'webgl' ? '360° Interactive View • Drag to explore' : '2D Pan Preview • Drag to pan'}
+            {compactHero
+              ? (mode === 'webgl' ? '360° Auto Preview • Drag to explore' : '360° Preview • Drag to pan')
+              : (mode === 'webgl' ? '360° Interactive View • Drag to explore' : '2D Pan Preview • Drag to pan')}
           </span>
-          <div className="panorama-controls">
-            <button type="button" className="panorama-ctrl-btn" onClick={() => handleZoom(-0.18)} title="Zoom in" aria-label="Zoom in">
-              <ZoomIn size={15} />
-            </button>
-            <button type="button" className="panorama-ctrl-btn" onClick={() => handleZoom(0.18)} title="Zoom out" aria-label="Zoom out">
-              <ZoomOut size={15} />
-            </button>
-            <button type="button" className="panorama-ctrl-btn" onClick={handleReset} title="Reset view" aria-label="Reset view">
-              <RotateCcw size={15} />
-            </button>
-            <button type="button" className="panorama-ctrl-btn" onClick={toggleFullscreen} title="Toggle fullscreen" aria-label="Toggle fullscreen">
-              {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-            </button>
-          </div>
+          {!compactHero && (
+            <div className="panorama-controls">
+              <button type="button" className="panorama-ctrl-btn" onClick={() => handleZoom(-0.18)} title="Zoom in" aria-label="Zoom in">
+                <ZoomIn size={15} />
+              </button>
+              <button type="button" className="panorama-ctrl-btn" onClick={() => handleZoom(0.18)} title="Zoom out" aria-label="Zoom out">
+                <ZoomOut size={15} />
+              </button>
+              <button type="button" className="panorama-ctrl-btn" onClick={handleReset} title="Reset view" aria-label="Reset view">
+                <RotateCcw size={15} />
+              </button>
+              <button type="button" className="panorama-ctrl-btn" onClick={toggleFullscreen} title="Toggle fullscreen" aria-label="Toggle fullscreen">
+                {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+              </button>
+            </div>
+          )}
         </div>
       )}
 
-      {statusNotice && mode === 'pan2d' && (
+      {statusNotice && mode === 'pan2d' && !compactHero && (
         <div className="panorama-cors-notice" role="status">
           <AlertCircle size={13} />
           <span>{statusNotice}</span>
         </div>
       )}
 
-      {caption && mode !== 'error' && <div className="panorama-caption-bar">{caption}</div>}
+      {caption && mode !== 'error' && !compactHero && <div className="panorama-caption-bar">{caption}</div>}
     </div>
   );
 }

@@ -75,6 +75,24 @@ public class AdminController {
         return ResponseEntity.ok(ApiResponse.ok(faculty));
     }
 
+    @PutMapping("/faculty/{id}/approve")
+    public ResponseEntity<ApiResponse<com.campus.booking.dto.FacultyResponse>> approveFacultyMember(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        com.campus.booking.dto.FacultyResponse approved = authService.approveFacultyByAdmin(id, principal.getUser());
+        return ResponseEntity.ok(ApiResponse.ok("Faculty registration approved successfully", approved));
+    }
+
+    @PutMapping("/faculty/{id}/reject")
+    public ResponseEntity<ApiResponse<com.campus.booking.dto.FacultyResponse>> rejectFacultyMember(
+            @PathVariable Long id,
+            @RequestBody(required = false) java.util.Map<String, String> body,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        String reason = body != null ? body.get("reason") : null;
+        com.campus.booking.dto.FacultyResponse rejected = authService.rejectFacultyByAdmin(id, reason, principal.getUser());
+        return ResponseEntity.ok(ApiResponse.ok("Faculty registration declined", rejected));
+    }
+
     @DeleteMapping("/faculty/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteFacultyMember(
             @PathVariable Long id,

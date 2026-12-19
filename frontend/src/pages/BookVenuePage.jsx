@@ -3,6 +3,9 @@ import { useLocation, Link } from 'react-router-dom';
 import { api } from '../services/api';
 import InlineDepartmentModal from '../components/InlineDepartmentModal';
 import TimeSlotPicker from '../components/TimeSlotPicker';
+import UnifiedDatePicker from '../components/UnifiedDatePicker';
+import FormFieldLabel from '../components/FormFieldLabel';
+import { useFormEnterNavigation } from '../utils/formNavigation';
 import VenueImageGallery from '../components/VenueImageGallery';
 import { formatBookingSlot } from '../utils/dateFormat';
 import campusImg from '../assets/ksit/Slide1.jpg';
@@ -50,6 +53,7 @@ export default function BookVenuePage() {
   const [purpose, setPurpose] = useState('');
   const [eventDate, setEventDate] = useState(defaultDate);
   const [wholeDay, setWholeDay] = useState(false);
+  const { formRef, handleKeyDown, focusFirstInvalid } = useFormEnterNavigation();
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
   const [attendees, setAttendees] = useState('');
@@ -60,6 +64,7 @@ export default function BookVenuePage() {
   const [showDeptModal, setShowDeptModal] = useState(false);
   const [checkingAvailability, setCheckingAvailability] = useState(false);
   const [availabilityResult, setAvailabilityResult] = useState(null);
+  const [checkedSignature, setCheckedSignature] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [bookingSuccess, setBookingSuccess] = useState(null);
@@ -109,29 +114,43 @@ export default function BookVenuePage() {
     return () => { active = false; };
   }, [venueId]);
 
+  const buildSlotSignature = () =>
+    `${venueId}|${eventDate}|${wholeDay}|${wholeDay ? 'WHOLE' : `${startTime}-${endTime}`}`;
+
+  const toMinutes = (hhmm) => {
+    if (!hhmm || hhmm.length < 5) return null;
+    const [h, m] = hhmm.split(':').map(Number);
+    return Number.isNaN(h) || Number.isNaN(m) ? null : h * 60 + m;
+  };
+
   const handleVenueChange = (e) => {
     setVenueId(e.target.value);
     setAvailabilityResult(null);
+    setCheckedSignature('');
   };
 
   const handleDateChange = (e) => {
     setEventDate(e.target.value);
     setAvailabilityResult(null);
+    setCheckedSignature('');
   };
 
   const handleStartTimeChange = (val) => {
     setStartTime(val);
     setAvailabilityResult(null);
+    setCheckedSignature('');
   };
 
   const handleEndTimeChange = (val) => {
     setEndTime(val);
     setAvailabilityResult(null);
+    setCheckedSignature('');
   };
 
   const handleDurationModeChange = (isWhole) => {
     setWholeDay(isWhole);
     setAvailabilityResult(null);
+    setCheckedSignature('');
     setError('');
     if (isWhole && eventDate <= minDate) {
       setEventDate(getTomorrowIsoString());
@@ -153,18 +172,37 @@ export default function BookVenuePage() {
         return;
       }
     } else {
-      if (!startTime || !endTime) {
-        setError('Please select both start and end times.');
+      const startInput = document.getElementById('booking-start-time');
+      const endInput = document.getElementById('booking-end-time');
+      if (startInput?.validationMessage) {
+        setError(startInput.validationMessage);
+        startInput.focus();
         return;
       }
-      if (startTime >= endTime) {
+      if (endInput?.validationMessage) {
+        setError(endInput.validationMessage);
+        endInput.focus();
+        return;
+      }
+      if (!startTime || !endTime) {
+        setError('Please select both start and end times in valid 24-hour HH:mm format.');
+        return;
+      }
+      const startMins = toMinutes(startTime);
+      const endMins = toMinutes(endTime);
+      if (startMins == null || endMins == null || startMins >= endMins) {
         setError('Start time must be strictly before end time.');
+        return;
+      }
+      if (endMins - startMins < 15) {
+        setError('Booking duration must be at least 15 minutes.');
         return;
       }
     }
 
     setError('');
     setCheckingAvailability(true);
+    const sigAtCheck = buildSlotSignature();
     try {
       const payload = {
         venueId: Number(venueId),
@@ -180,6 +218,7 @@ export default function BookVenuePage() {
 
       if (res.success && res.data) {
         setAvailabilityResult(res.data);
+        setCheckedSignature(sigAtCheck);
       }
     } catch (err) {
       setError(err.message || 'Availability check failed.');
@@ -199,37 +238,73 @@ export default function BookVenuePage() {
 
     if (!venueId) {
       setError('Please choose a venue.');
+      focusFirstInvalid();
       return;
     }
 
     if (!departmentCellId) {
       setError('Please select a sponsoring department or student club.');
+      focusFirstInvalid();
       return;
     }
 
     if (!title.trim()) {
       setError('Please enter an event title.');
+      focusFirstInvalid();
       return;
     }
 
     if (wholeDay) {
       if (!eventDate || eventDate <= minDate) {
         setError('Whole Day bookings are only permitted for future dates.');
+        focusFirstInvalid();
         return;
       }
     } else {
-      if (!startTime || !endTime) {
-        setError('Please select both start and end times.');
+      const startInput = document.getElementById('booking-start-time');
+      const endInput = document.getElementById('booking-end-time');
+      if (startInput?.validationMessage) {
+        setError(startInput.validationMessage);
+        startInput.focus();
         return;
       }
-      if (startTime >= endTime) {
+      if (endInput?.validationMessage) {
+        setError(endInput.validationMessage);
+        endInput.focus();
+        return;
+      }
+      if (!startTime || !endTime) {
+        setError('Please select both start and end times in valid 24-hour HH:mm format.');
+        focusFirstInvalid();
+        return;
+      }
+      const startMins = toMinutes(startTime);
+      const endMins = toMinutes(endTime);
+      if (startMins == null || endMins == null || startMins >= endMins) {
         setError('Start time must be before end time.');
+        focusFirstInvalid();
+        return;
+      }
+      if (endMins - startMins < 15) {
+        setError('Booking duration must be at least 15 minutes.');
+        focusFirstInvalid();
         return;
       }
     }
 
+    if (!availabilityResult || checkedSignature !== buildSlotSignature()) {
+      setError('Please click Check Live Availability after selecting or modifying the venue, date, or time slot.');
+      return;
+    }
+
+    if (!availabilityResult.available) {
+      setError(availabilityResult.message || 'The selected venue and time slot is unavailable.');
+      return;
+    }
+
     if (selectedVenue && Number(attendees) > selectedVenue.capacity) {
       setError(`Attendees (${attendees}) cannot exceed venue capacity (${selectedVenue.capacity}).`);
+      focusFirstInvalid();
       return;
     }
 
@@ -386,7 +461,7 @@ export default function BookVenuePage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="book-venue-layout">
+      <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleSubmit} className="book-venue-layout">
         {/* Left Column: Form Details */}
         <div className="book-venue-main">
           {/* Section 1: Venue & Sponsoring Department */}
@@ -395,7 +470,7 @@ export default function BookVenuePage() {
 
             <div className="form-grid-2">
               <div className="form-group">
-                <label className="form-label">Select Facility / Venue *</label>
+                <FormFieldLabel required>Select Facility / Venue</FormFieldLabel>
                 <select
                   className="form-control"
                   value={venueId}
@@ -413,7 +488,7 @@ export default function BookVenuePage() {
 
               <div className="form-group">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <label className="form-label">Department / Society / Cell *</label>
+                  <FormFieldLabel required>Department / Society / Cell</FormFieldLabel>
                   <button
                     type="button"
                     onClick={() => setShowDeptModal(true)}
@@ -477,13 +552,13 @@ export default function BookVenuePage() {
 
             <div className={wholeDay ? 'form-grid-2' : 'form-grid-3'}>
               <div className="form-group">
-                <label className="form-label">Event Date *</label>
-                <input
-                  type="date"
-                  className="form-control"
+                <FormFieldLabel htmlFor="booking-event-date" required>Event Date</FormFieldLabel>
+                <UnifiedDatePicker
+                  id="booking-event-date"
                   value={eventDate}
                   min={wholeDay ? getTomorrowIsoString() : minDate}
-                  onChange={handleDateChange}
+                  onChange={(val) => handleDateChange({ target: { value: val } })}
+                  ariaLabel="Event Date"
                   required
                 />
               </div>
@@ -497,24 +572,24 @@ export default function BookVenuePage() {
               ) : (
                 <>
                   <div className="form-group">
-                    <label className="form-label">Start Time (24h) *</label>
+                    <FormFieldLabel htmlFor="booking-start-time" required>Start Time (24h)</FormFieldLabel>
                     <TimeSlotPicker
                       id="booking-start-time"
                       value={startTime}
                       onChange={handleStartTimeChange}
-                      placeholder="e.g. 09:00"
+                      placeholder="HH:MM"
                       required
                     />
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">End Time (24h) *</label>
+                    <FormFieldLabel htmlFor="booking-end-time" required>End Time (24h)</FormFieldLabel>
                     <TimeSlotPicker
                       id="booking-end-time"
                       value={endTime}
                       onChange={handleEndTimeChange}
                       minTime={startTime || null}
-                      placeholder="e.g. 17:00"
+                      placeholder="HH:MM"
                       required
                     />
                   </div>
@@ -529,14 +604,29 @@ export default function BookVenuePage() {
                   <div className="alert alert-success">
                     <CheckCircle2 size={18} />
                     <div>
-                      <strong>Slot Available:</strong> No conflicting bookings found for this venue and time interval.
+                      <strong>Slot Available:</strong>{' '}
+                      {availabilityResult.message || 'No conflicting bookings found for this venue and time interval.'}
                     </div>
                   </div>
                 ) : (
                   <div className="alert alert-error">
                     <AlertCircle size={18} />
                     <div>
-                      <strong>Slot Unavailable:</strong> {availabilityResult.message || 'Another event is already scheduled during this interval.'}
+                      <strong>Slot Unavailable:</strong>{' '}
+                      {availabilityResult.message || 'Another event is already scheduled during this interval.'}
+                      {availabilityResult.earliestAvailableStartTime && (
+                        <div style={{ marginTop: '0.3rem', fontSize: '0.82rem', fontWeight: 600 }}>
+                          Earliest available start time: {String(availabilityResult.earliestAvailableStartTime).slice(0, 5)}
+                        </div>
+                      )}
+                      {Array.isArray(availabilityResult.bookedSlots) && availabilityResult.bookedSlots.length > 0 && (
+                        <div style={{ marginTop: '0.35rem', fontSize: '0.78rem', opacity: 0.92 }}>
+                          Scheduled on {availabilityResult.eventDate} (30-min buffer applies before &amp; after):{' '}
+                          {availabilityResult.bookedSlots
+                            .map((s) => `${String(s.startTime).slice(0, 5)}–${String(s.endTime).slice(0, 5)}`)
+                            .join(', ')}
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}
@@ -549,11 +639,11 @@ export default function BookVenuePage() {
             <h3 className="form-card-title">3. Event Specifications & Technical Needs</h3>
 
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label className="form-label">Event Title / Purpose *</label>
+              <FormFieldLabel required>Event Title / Purpose</FormFieldLabel>
               <input
                 type="text"
                 className="form-control"
-                placeholder="e.g. Annual Tech Symposium 2026"
+                placeholder="Title of the event"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
@@ -561,7 +651,7 @@ export default function BookVenuePage() {
             </div>
 
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label className="form-label">Brief Description & Objective</label>
+              <FormFieldLabel optional>Brief Description & Objective</FormFieldLabel>
               <textarea
                 className="form-control"
                 rows="3"
@@ -573,7 +663,7 @@ export default function BookVenuePage() {
 
             <div className="form-grid-2">
               <div className="form-group">
-                <label className="form-label">Expected Attendees *</label>
+                <FormFieldLabel required>Expected Attendees</FormFieldLabel>
                 <input
                   type="number"
                   className="form-control"
@@ -591,7 +681,7 @@ export default function BookVenuePage() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Audio / Visual / Technical Equipment</label>
+                <FormFieldLabel optional>Audio / Visual / Technical Equipment</FormFieldLabel>
                 <input
                   type="text"
                   className="form-control"

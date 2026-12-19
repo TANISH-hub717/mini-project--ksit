@@ -2,6 +2,9 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import VenueMediaManagerModal from '../../components/VenueMediaManagerModal';
+import AdminFeaturedVenuesModal from '../../components/AdminFeaturedVenuesModal';
+import FormFieldLabel from '../../components/FormFieldLabel';
+import { useFormEnterNavigation } from '../../utils/formNavigation';
 import {
   Building2,
   Plus,
@@ -13,7 +16,8 @@ import {
   AlertCircle,
   X,
   Search,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Sparkles
 } from 'lucide-react';
 
 export default function AdminVenuesPage() {
@@ -28,20 +32,29 @@ export default function AdminVenuesPage() {
   const [editingVenue, setEditingVenue] = useState(null);
   const [venueToDelete, setVenueToDelete] = useState(null);
   const [mediaVenue, setMediaVenue] = useState(null);
+  const [showFeaturedModal, setShowFeaturedModal] = useState(false);
+  const { formRef, handleKeyDown } = useFormEnterNavigation();
+
+  useEffect(() => {
+    if (!showModal) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setShowModal(false);
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [showModal]);
   const [mediaPostCreate, setMediaPostCreate] = useState(false);
   const [modalLoading, setModalLoading] = useState(false);
 
   // Form Fields
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
-  const [type, setType] = useState('AUDITORIUM');
-  const [capacity, setCapacity] = useState(200);
+  const [type, setType] = useState('');
+  const [capacity, setCapacity] = useState('');
   const [building, setBuilding] = useState('');
   const [floor, setFloor] = useState('');
   const [roomNumber, setRoomNumber] = useState('');
   const [amenities, setAmenities] = useState('');
   const [description, setDescription] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
 
   const loadVenues = useCallback(async () => {
     setError('');
@@ -64,30 +77,26 @@ export default function AdminVenuesPage() {
   const openAddModal = () => {
     setEditingVenue(null);
     setName('');
-    setCode('');
-    setType('AUDITORIUM');
-    setCapacity(200);
-    setBuilding('Main Academic Block');
-    setFloor('Ground Floor');
+    setType('');
+    setCapacity('');
+    setBuilding('');
+    setFloor('');
     setRoomNumber('');
-    setAmenities('Projector, Audio System, Wi-Fi, Air Conditioning');
+    setAmenities('');
     setDescription('');
-    setImageUrl('');
     setShowModal(true);
   };
 
   const openEditModal = (venue) => {
     setEditingVenue(venue);
     setName(venue.name || '');
-    setCode(venue.code || '');
-    setType(venue.type || 'AUDITORIUM');
-    setCapacity(venue.capacity || 100);
-    setBuilding(venue.building || (venue.location ? venue.location.split(',')[0].trim() : 'Main Academic Block'));
-    setFloor(venue.floor || (venue.location && venue.location.split(',').length > 1 ? venue.location.split(',')[1].trim() : 'Ground Floor'));
+    setType(venue.type || '');
+    setCapacity(venue.capacity || '');
+    setBuilding(venue.building || (venue.location ? venue.location.split(',')[0].trim() : ''));
+    setFloor(venue.floor || (venue.location && venue.location.split(',').length > 1 ? venue.location.split(',')[1].trim() : ''));
     setRoomNumber(venue.roomNumber || '');
     setAmenities(venue.amenities || venue.equipment || '');
     setDescription(venue.description || '');
-    setImageUrl(venue.imageUrl || '');
     setShowModal(true);
   };
 
@@ -98,6 +107,16 @@ export default function AdminVenuesPage() {
 
     if (!name.trim()) {
       setError('Venue name is required.');
+      return;
+    }
+
+    if (!type) {
+      setError('Please select a venue classification.');
+      return;
+    }
+
+    if (!capacity || Number(capacity) < 1) {
+      setError('Please enter a valid seating capacity.');
       return;
     }
 
@@ -112,7 +131,7 @@ export default function AdminVenuesPage() {
 
       const payload = {
         name: name.trim(),
-        code: code.trim() ? code.trim().toUpperCase() : null,
+        code: editingVenue?.code || null,
         type,
         capacity: Number(capacity),
         building: building.trim(),
@@ -122,7 +141,7 @@ export default function AdminVenuesPage() {
         amenities: amenities.trim() || null,
         equipment: amenities.trim() || null,
         description: description.trim() || null,
-        imageUrl: imageUrl.trim() || null
+        imageUrl: editingVenue?.imageUrl || null
       };
 
       if (editingVenue) {
@@ -205,10 +224,24 @@ export default function AdminVenuesPage() {
           <p className="page-subtitle">Configure campus auditoriums, seminar halls, conference halls, and laboratories.</p>
         </div>
 
-        <button className="btn btn-primary" onClick={openAddModal}>
-          <Plus size={16} />
-          <span>Add New Venue</span>
-        </button>
+        <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => setShowFeaturedModal(true)}
+            disabled={loading || venues.length === 0}
+          >
+            <Sparkles size={16} style={{ color: 'var(--color-ksit-gold)' }} />
+            <span>
+              Hero Featured ({venues.filter((v) => (v.isActive ?? v.active) && (v.isFeatured ?? v.featured)).length})
+            </span>
+          </button>
+
+          <button className="btn btn-primary" onClick={openAddModal}>
+            <Plus size={16} />
+            <span>Add New Venue</span>
+          </button>
+        </div>
       </div>
 
       {success && (
@@ -280,6 +313,26 @@ export default function AdminVenuesPage() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                       <Building2 size={16} style={{ color: 'var(--color-primary)' }} />
                       <strong style={{ color: 'var(--color-text-main)' }}>{venue.name}</strong>
+                      {(venue.isActive ?? venue.active) && (venue.isFeatured ?? venue.featured) && (
+                        <span
+                          style={{
+                            fontSize: '0.68rem',
+                            fontWeight: 700,
+                            padding: '0.12rem 0.42rem',
+                            background: '#fef3c7',
+                            color: '#92400e',
+                            border: '1px solid #fde68a',
+                            borderRadius: '999px'
+                          }}
+                        >
+                          Hero #{(venue.featuredOrder ?? 0) + 1}
+                          {venue.heroDisplayMode === 'PANORAMA'
+                            ? ' • 360°'
+                            : venue.heroDisplayMode === 'IMAGE'
+                              ? ' • Photo'
+                              : ''}
+                        </span>
+                      )}
                       {venue.code && (
                         <span style={{ fontSize: '0.7rem', padding: '0.1rem 0.35rem', background: 'var(--color-bg-subtle)', borderRadius: '3px' }}>
                           {venue.code}
@@ -375,40 +428,29 @@ export default function AdminVenuesPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSaveVenue}>
+            <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleSaveVenue}>
               <div className="modal-body">
-                <div className="form-grid-2 form-grid-2-wide">
-                  <div className="form-group">
-                    <label className="form-label">Venue / Hall Name *</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-group">
-                    <label className="form-label">Code / Acronym</label>
-                    <input
-                      type="text"
-                      className="form-control"
-                      value={code}
-                      onChange={(e) => setCode(e.target.value)}
-                    />
-                  </div>
+                <div className="form-group">
+                  <FormFieldLabel required>Venue / Hall Name</FormFieldLabel>
+                  <input
+                    type="text"
+                    className="form-control"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
                 </div>
 
                 <div className="form-grid-2">
                   <div className="form-group">
-                    <label className="form-label">Venue Classification *</label>
+                    <FormFieldLabel required>Venue Classification</FormFieldLabel>
                     <select
                       className="form-control"
                       value={type}
                       onChange={(e) => setType(e.target.value)}
                       required
                     >
+                      <option value="">Select Option...</option>
                       <option value="AUDITORIUM">Auditorium</option>
                       <option value="SEMINAR_HALL">Seminar Hall</option>
                       <option value="CONFERENCE_HALL">Conference Hall</option>
@@ -417,11 +459,12 @@ export default function AdminVenuesPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Seating Capacity *</label>
+                    <FormFieldLabel required>Seating Capacity</FormFieldLabel>
                     <input
                       type="number"
                       className="form-control"
                       min="1"
+                      placeholder="Enter seating capacity"
                       value={capacity}
                       onChange={(e) => setCapacity(e.target.value)}
                       required
@@ -432,22 +475,27 @@ export default function AdminVenuesPage() {
                 {/* Explicit Building, Floor, and Room Number */}
                 <div className="form-grid-3 form-grid-3-venue">
                   <div className="form-group">
-                    <label className="form-label">Building / Block *</label>
-                    <input
-                      type="text"
+                    <FormFieldLabel required>Building / Block</FormFieldLabel>
+                    <select
                       className="form-control"
                       value={building}
                       onChange={(e) => setBuilding(e.target.value)}
                       required
-                    />
+                    >
+                      <option value="">Select Option...</option>
+                      <option value="New Block">New Block</option>
+                      <option value="Old Block">Old Block</option>
+                      {building && building !== 'New Block' && building !== 'Old Block' && (
+                        <option value={building}>{building}</option>
+                      )}
+                    </select>
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Floor *</label>
+                    <FormFieldLabel required>Floor</FormFieldLabel>
                     <input
                       type="text"
                       className="form-control"
-
                       value={floor}
                       onChange={(e) => setFloor(e.target.value)}
                       required
@@ -455,11 +503,10 @@ export default function AdminVenuesPage() {
                   </div>
 
                   <div className="form-group">
-                    <label className="form-label">Room No.</label>
+                    <FormFieldLabel optional>Room No.</FormFieldLabel>
                     <input
                       type="text"
                       className="form-control"
-
                       value={roomNumber}
                       onChange={(e) => setRoomNumber(e.target.value)}
                     />
@@ -467,7 +514,7 @@ export default function AdminVenuesPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Standard Amenities / Equipment</label>
+                  <FormFieldLabel optional>Standard Amenities / Equipment</FormFieldLabel>
                   <input
                     type="text"
                     className="form-control"
@@ -477,24 +524,12 @@ export default function AdminVenuesPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Description / Acoustic Specifications</label>
+                  <FormFieldLabel optional>Description</FormFieldLabel>
                   <textarea
                     className="form-control"
                     rows="2"
-
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label className="form-label">Preview Image URL (Optional)</label>
-                  <input
-                    type="url"
-                    className="form-control"
-
-                    value={imageUrl}
-                    onChange={(e) => setImageUrl(e.target.value)}
                   />
                 </div>
               </div>
@@ -542,6 +577,18 @@ export default function AdminVenuesPage() {
           setMediaPostCreate(false);
         }}
         onMediaChanged={loadVenues}
+      />
+
+      <AdminFeaturedVenuesModal
+        isOpen={showFeaturedModal}
+        venues={venues}
+        onClose={() => setShowFeaturedModal(false)}
+        onSaved={(savedFeatured) => {
+          setSuccess(
+            `Homepage hero carousel updated (${savedFeatured.length} featured ${savedFeatured.length === 1 ? 'venue' : 'venues'}).`
+          );
+          loadVenues();
+        }}
       />
     </div>
   );

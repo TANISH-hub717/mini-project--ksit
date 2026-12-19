@@ -56,6 +56,9 @@ export function AuthProvider({ children }) {
     const res = await api.register(registrationData);
     if (res.success && res.data) {
       const { token: jwtToken, user: userProfile } = res.data;
+      if (!jwtToken) {
+        return { pendingApproval: true, user: userProfile, message: res.message };
+      }
       setToken(jwtToken);
       setUser(userProfile);
       localStorage.setItem(TOKEN_KEY, jwtToken);
@@ -88,17 +91,25 @@ export function AuthProvider({ children }) {
     throw new Error(res.message || 'Profile update failed');
   };
 
-  const changePassword = async (currentPassword, newPassword) => {
-    const res = await api.changePassword({ currentPassword, newPassword });
+  const changePassword = async (currentPassword, newPassword, verificationCode) => {
+    const res = await api.changePassword({ currentPassword, newPassword, verificationCode });
     if (!res.success) {
       throw new Error(res.message || 'Password change failed');
     }
+    if (res.data) {
+      setUser(res.data);
+      localStorage.setItem(USER_KEY, JSON.stringify(res.data));
+    }
+    return res.data;
   };
 
   const loginWithFirebaseToken = async (idToken) => {
     const res = await api.firebaseSync(idToken);
     if (res.success && res.data) {
       const { token: jwtToken, user: userProfile } = res.data;
+      if (!jwtToken) {
+        return { pendingApproval: true, user: userProfile, message: res.message };
+      }
       setToken(jwtToken);
       setUser(userProfile);
       localStorage.setItem(TOKEN_KEY, jwtToken);
@@ -106,6 +117,30 @@ export function AuthProvider({ children }) {
       return userProfile;
     }
     throw new Error(res.message || 'Firebase synchronization failed');
+  };
+
+  const saveOnboardingDraft = async (draftData) => {
+    const res = await api.saveOnboardingDraft(draftData);
+    if (res.success && res.data) {
+      setUser(res.data);
+      localStorage.setItem(USER_KEY, JSON.stringify(res.data));
+      return res.data;
+    }
+    throw new Error(res.message || 'Could not save onboarding progress');
+  };
+
+  const completeGoogleProfile = async (profileData) => {
+    const res = await api.completeGoogleProfile(profileData);
+    if (res.success && res.data) {
+      const completedUser = res.data.user;
+      logout();
+      return {
+        pendingApproval: true,
+        user: completedUser,
+        message: res.message
+      };
+    }
+    throw new Error(res.message || 'Profile completion failed');
   };
 
   const logout = () => {
@@ -118,6 +153,7 @@ export function AuthProvider({ children }) {
   const isAdmin = user?.role === 'ROLE_ADMIN';
   const isFaculty = user?.role === 'ROLE_FACULTY';
   const isAuthenticated = !!token && !!user;
+  const isOnboarding = Boolean(isAuthenticated && isFaculty && user?.profileCompleted === false);
 
   const value = {
     user,
@@ -126,12 +162,15 @@ export function AuthProvider({ children }) {
     isAuthenticated,
     isAdmin,
     isFaculty,
+    isOnboarding,
     login,
     loginWithFirebaseToken,
     register,
     bootstrapAdmin,
     updateProfile,
     changePassword,
+    saveOnboardingDraft,
+    completeGoogleProfile,
     logout
   };
 

@@ -6,7 +6,7 @@ import { Bell, CheckCheck, Clock } from 'lucide-react';
 import { formatDateTime } from '../utils/dateFormat';
 
 export default function NotificationBell({ onNavigate }) {
-  const { isAuthenticated, isAdmin } = useAuth();
+  const { isAuthenticated, isAdmin, isOnboarding } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -15,7 +15,7 @@ export default function NotificationBell({ onNavigate }) {
   const wrapperRef = useRef(null);
 
   const loadNotifications = useCallback(async (silent = true) => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isOnboarding) return;
     try {
       if (!silent) setLoading(true);
       const res = await api.getNotifications();
@@ -26,14 +26,14 @@ export default function NotificationBell({ onNavigate }) {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, isOnboarding]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || isOnboarding) return;
     loadNotifications(true);
     const interval = setInterval(() => loadNotifications(true), 30000);
     return () => clearInterval(interval);
-  }, [isAuthenticated, loadNotifications]);
+  }, [isAuthenticated, isOnboarding, loadNotifications]);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -41,11 +41,22 @@ export default function NotificationBell({ onNavigate }) {
         setOpen(false);
       }
     };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+    if (open) {
+      document.addEventListener('keydown', handleEsc);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [open]);
 
-  if (!isAuthenticated) return null;
+  if (!isAuthenticated || isOnboarding) return null;
 
   const handleToggle = () => {
     const next = !open;
@@ -67,7 +78,9 @@ export default function NotificationBell({ onNavigate }) {
     if (onNavigate) onNavigate();
 
     if (isAdmin) {
-      if (item.notificationType?.includes('REQUESTED')) {
+      if (item.notificationType?.startsWith('FACULTY_REGISTRATION')) {
+        navigate('/admin/faculty');
+      } else if (item.notificationType?.includes('REQUESTED')) {
         navigate('/admin/change-requests');
       } else {
         navigate('/admin/requests');

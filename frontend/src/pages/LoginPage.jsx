@@ -4,12 +4,14 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { firebaseAuthService } from '../config/firebase';
 import PasswordField from '../components/PasswordField';
+import FormFieldLabel from '../components/FormFieldLabel';
+import { useFormEnterNavigation } from '../utils/formNavigation';
 import { Mail, AlertCircle, ArrowRight, ShieldCheck, CheckCircle2, X } from 'lucide-react';
 import leftLogo from '../assets/ksit/leftlogo.png';
 import sangamLogo from '../assets/ksit/sangam.jpeg';
 
 export default function LoginPage() {
-  const { login, loginWithFirebaseToken, isAuthenticated, isAdmin } = useAuth();
+  const { login, loginWithFirebaseToken, isAuthenticated, isAdmin, isOnboarding } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -18,11 +20,25 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState('');
+  const [pendingApprovalMessage, setPendingApprovalMessage] = useState(
+    () => location.state?.pendingApprovalMessage || ''
+  );
   const [systemInitialized, setSystemInitialized] = useState(true);
 
   // Forgot password modal state
   const [showForgotModal, setShowForgotModal] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
+  const { formRef, handleKeyDown } = useFormEnterNavigation();
+  const { formRef: forgotFormRef, handleKeyDown: handleForgotKeyDown } = useFormEnterNavigation();
+
+  useEffect(() => {
+    if (!showForgotModal) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape') setShowForgotModal(false);
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [showForgotModal]);
   const [resetLoading, setResetLoading] = useState(false);
   const [resetSuccess, setResetSuccess] = useState(false);
   const [resetError, setResetError] = useState('');
@@ -46,13 +62,17 @@ export default function LoginPage() {
   // If already authenticated, redirect
   useEffect(() => {
     if (isAuthenticated) {
+      if (isOnboarding) {
+        navigate('/complete-profile', { replace: true });
+        return;
+      }
       const from = location.state?.from;
       const target = !isAdmin && isSafeInternalPath(from?.pathname)
         ? { pathname: from.pathname, state: from.state }
         : { pathname: isAdmin ? '/admin' : '/dashboard' };
       navigate(target.pathname, { replace: true, state: target.state });
     }
-  }, [isAuthenticated, isAdmin, navigate, location]);
+  }, [isAuthenticated, isAdmin, isOnboarding, navigate, location]);
 
   // Check system status
   useEffect(() => {
@@ -115,8 +135,18 @@ export default function LoginPage() {
     try {
       const fbUser = await firebaseAuthService.signInWithGoogle();
       const idToken = await fbUser.getIdToken();
-      const userProfile = await loginWithFirebaseToken(idToken);
-      const target = resolvePostLoginTarget(userProfile.role === 'ROLE_ADMIN');
+      const result = await loginWithFirebaseToken(idToken);
+      if (result?.pendingApproval) {
+        setPendingApprovalMessage(
+          `Account created for ${result.user?.email || 'your Google email'}! Your faculty registration is pending administrator approval. You will receive an email with a sign-in link once approved.`
+        );
+        return;
+      }
+      if (result?.role === 'ROLE_FACULTY' && result?.profileCompleted === false) {
+        navigate('/complete-profile', { replace: true });
+        return;
+      }
+      const target = resolvePostLoginTarget(result.role === 'ROLE_ADMIN');
       navigate(target.pathname, { replace: true, state: target.state });
     } catch (err) {
       console.error('Google Sign-in failed:', err);
@@ -192,6 +222,13 @@ export default function LoginPage() {
           </div>
         )}
 
+        {pendingApprovalMessage && (
+          <div className="alert alert-info" style={{ marginBottom: '1.25rem' }}>
+            <ShieldCheck size={18} style={{ flexShrink: 0 }} />
+            <span>{pendingApprovalMessage}</span>
+          </div>
+        )}
+
         {/* Google Authentication Button */}
         <button
           type="button"
@@ -223,9 +260,9 @@ export default function LoginPage() {
           <div style={{ flex: 1, height: '1px', background: 'var(--color-border)' }}></div>
         </div>
 
-        <form onSubmit={handleSubmit} className="auth-form">
+        <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleSubmit} className="auth-form">
           <div className="form-group">
-            <label className="form-label">College Email Address</label>
+            <FormFieldLabel required>College Email Address</FormFieldLabel>
             <div className="input-with-icon">
               <Mail size={16} className="input-icon" />
               <input
@@ -242,7 +279,7 @@ export default function LoginPage() {
 
           <div className="form-group">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-              <label className="form-label" style={{ marginBottom: 0 }}>Password</label>
+              <FormFieldLabel required style={{ marginBottom: 0 }}>Password</FormFieldLabel>
               <button
                 type="button"
                 onClick={() => {
@@ -336,7 +373,7 @@ export default function LoginPage() {
                 <X size={18} />
               </button>
             </div>
-            <form onSubmit={handleForgotPassword}>
+            <form ref={forgotFormRef} onKeyDown={handleForgotKeyDown} onSubmit={handleForgotPassword}>
               <div className="modal-body">
                 {resetSuccess ? (
                   <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
@@ -357,7 +394,7 @@ export default function LoginPage() {
                       </div>
                     )}
                     <div className="form-group">
-                      <label className="form-label">College Email Address *</label>
+                      <FormFieldLabel required>College Email Address</FormFieldLabel>
                       <input
                         type="email"
                         className="form-control"

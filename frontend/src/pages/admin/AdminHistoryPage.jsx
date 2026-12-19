@@ -3,6 +3,7 @@ import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import EventTimelineModal, { EventTimelineList } from '../../components/EventTimelineModal';
 import EventManagementModal from '../../components/EventManagementModal';
+import UnifiedDatePicker from '../../components/UnifiedDatePicker';
 import { formatDate, formatDateTime, formatBookingSlot } from '../../utils/dateFormat';
 import { 
   Archive, 
@@ -28,6 +29,8 @@ export default function AdminHistoryPage() {
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [venueFilter, setVenueFilter] = useState('');
   const [deptFilter, setDeptFilter] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Details modal, Timeline modal, Manage modal & Cancellation dialog
@@ -90,6 +93,8 @@ export default function AdminHistoryPage() {
     if (statusFilter !== 'ALL' && b.status !== statusFilter) return false;
     if (venueFilter && String(b.venueId) !== String(venueFilter)) return false;
     if (deptFilter && String(b.departmentCellId) !== String(deptFilter)) return false;
+    if (fromDate && (!b.eventDate || b.eventDate < fromDate)) return false;
+    if (toDate && (!b.eventDate || b.eventDate > toDate)) return false;
 
     const q = searchQuery.toLowerCase();
     return !q || 
@@ -197,6 +202,38 @@ export default function AdminHistoryPage() {
           </select>
         </div>
 
+        <div className="filter-group" style={{ minWidth: '165px' }}>
+          <label className="form-label">From Date</label>
+          <UnifiedDatePicker
+            value={fromDate}
+            onChange={(val) => {
+              setFromDate(val);
+              if (val && toDate && val > toDate) setToDate('');
+            }}
+            max={toDate || ''}
+            placeholder="From date"
+            ariaLabel="Filter from date"
+            clearable
+            compact
+          />
+        </div>
+
+        <div className="filter-group" style={{ minWidth: '165px' }}>
+          <label className="form-label">To Date</label>
+          <UnifiedDatePicker
+            value={toDate}
+            onChange={(val) => {
+              setToDate(val);
+              if (val && fromDate && val < fromDate) setFromDate('');
+            }}
+            min={fromDate || ''}
+            placeholder="To date"
+            ariaLabel="Filter to date"
+            clearable
+            compact
+          />
+        </div>
+
         <div className="filter-group" style={{ flex: 1, minWidth: '220px' }}>
           <label className="form-label">Search</label>
           <div style={{ position: 'relative' }}>
@@ -221,14 +258,17 @@ export default function AdminHistoryPage() {
       ) : activeView === 'ACTIVITY' ? (
         (() => {
           const q = searchQuery.toLowerCase();
-          const filteredLogs = auditLogs.filter((log) =>
-            !q ||
-            (log.eventTitle || '').toLowerCase().includes(q) ||
-            (log.bookingReference || '').toLowerCase().includes(q) ||
-            (log.actorName || '').toLowerCase().includes(q) ||
-            (log.actionType || '').toLowerCase().includes(q) ||
-            (log.reason || '').toLowerCase().includes(q)
-          );
+          const filteredLogs = auditLogs.filter((log) => {
+            const logDate = (log.createdAt || '').slice(0, 10);
+            if (fromDate && (!logDate || logDate < fromDate)) return false;
+            if (toDate && (!logDate || logDate > toDate)) return false;
+            return !q ||
+              (log.eventTitle || '').toLowerCase().includes(q) ||
+              (log.bookingReference || '').toLowerCase().includes(q) ||
+              (log.actorName || '').toLowerCase().includes(q) ||
+              (log.actionType || '').toLowerCase().includes(q) ||
+              (log.reason || '').toLowerCase().includes(q);
+          });
           if (filteredLogs.length === 0) {
             return (
               <div className="empty-state">

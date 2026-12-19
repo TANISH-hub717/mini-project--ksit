@@ -37,6 +37,7 @@ public class BookingService {
     private final NotificationService notificationService;
     private final EventChangeRequestRepository changeRequestRepository;
     private final BookingReferenceGenerator referenceGenerator;
+    private final BookingConflictChecker conflictChecker;
 
     private static final List<BookingStatus> BLOCKING_STATUSES =
             Arrays.asList(BookingStatus.PENDING, BookingStatus.APPROVED);
@@ -49,7 +50,8 @@ public class BookingService {
                           EventHistoryService eventHistoryService,
                           NotificationService notificationService,
                           EventChangeRequestRepository changeRequestRepository,
-                          BookingReferenceGenerator referenceGenerator) {
+                          BookingReferenceGenerator referenceGenerator,
+                          BookingConflictChecker conflictChecker) {
         this.bookingRepository = bookingRepository;
         this.venueRepository = venueRepository;
         this.departmentCellRepository = departmentCellRepository;
@@ -59,9 +61,10 @@ public class BookingService {
         this.notificationService = notificationService;
         this.changeRequestRepository = changeRequestRepository;
         this.referenceGenerator = referenceGenerator;
+        this.conflictChecker = conflictChecker;
     }
 
-    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponse createBooking(BookingRequest req, User currentUser) {
         boolean isWholeDay = Boolean.TRUE.equals(req.getWholeDay());
         LocalDate today = LocalDate.now();
@@ -121,17 +124,19 @@ public class BookingService {
             throw new BadRequestException("The selected department or institutional cell is inactive");
         }
 
-        // 7. Atomic Concurrency & Overlap Prevention
-        long overlaps = bookingRepository.countOverlappingBookings(
+        // 7. Atomic Concurrency, Overlap & 30-Minute Inter-Event Buffer Prevention
+        BookingConflictChecker.ConflictEvaluation conflict = conflictChecker.evaluate(
                 venue.getId(),
                 req.getEventDate(),
                 effectiveStart,
                 effectiveEnd,
-                BLOCKING_STATUSES
+                isWholeDay,
+                BLOCKING_STATUSES,
+                null
         );
 
-        if (overlaps > 0) {
-            throw new BookingConflictException("The selected venue already has a booking during this time interval");
+        if (conflict.hasConflict()) {
+            throw new BookingConflictException(conflict.message());
         }
 
         // 8. Generate unique sequential booking reference: KSIT-DDMMYY-CODE-NNNN
@@ -315,12 +320,21 @@ public class BookingService {
                     "Your event \"" + updated.getTitle() + "\" (" + updated.getBookingReference() + ") was cancelled by an administrator. Reason: " + cancelReason,
                     "EVENT_CANCELLED"
             );
+        } else if (!isAdmin) {
+            String venueName = updated.getVenue() != null ? updated.getVenue().getName() : "Campus Venue";
+            notificationService.notifyAdmins(
+                    updated,
+                    "Booking Cancelled by Faculty: " + updated.getTitle(),
+                    currentUser.getFullName() + " cancelled their pending booking (" + updated.getBookingReference()
+                            + ") for " + venueName + ". Reason: " + cancelReason,
+                    "BOOKING_CANCELLED_BY_FACULTY"
+            );
         }
 
         return enrichResponse(updated);
     }
 
-    @Transactional(isolation = Isolation.REPEATABLE_READ)
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public BookingResponse reviewBooking(Long id, BookingApprovalRequest req, User adminUser) {
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Booking not found with ID: " + id));
@@ -330,18 +344,20 @@ public class BookingService {
         }
 
         if (req.getStatus() == BookingStatus.APPROVED) {
-            // Re-verify availability to ensure no race condition
-            long overlaps = bookingRepository.countOverlappingBookingsExcluding(
+            venueRepository.findByIdWithLock(booking.getVenue().getId());
+            // Re-verify availability including 30-minute inter-event buffer against APPROVED reservations
+            BookingConflictChecker.ConflictEvaluation conflict = conflictChecker.evaluate(
                     booking.getVenue().getId(),
                     booking.getEventDate(),
                     booking.getStartTime(),
                     booking.getEndTime(),
+                    Boolean.TRUE.equals(booking.getWholeDay()),
                     List.of(BookingStatus.APPROVED),
                     booking.getId()
             );
 
-            if (overlaps > 0) {
-                throw new BookingConflictException("Cannot approve: Venue has an overlapping approved reservation");
+            if (conflict.hasConflict()) {
+                throw new BookingConflictException("Cannot approve: " + conflict.message());
             }
 
             booking.setStatus(BookingStatus.APPROVED);
@@ -375,9 +391,6 @@ public class BookingService {
                         : "Your booking \"" + updated.getTitle() + "\" (" + updated.getBookingReference() + ") was rejected. Reason: " + updated.getRejectionReason(),
                 action
         );
-
-        // Notify faculty member of administration decision
-        emailService.sendBookingDecisionToFaculty(updated, req.getStatus().name(), req.getRejectionReason());
 
         return enrichResponse(updated);
     }

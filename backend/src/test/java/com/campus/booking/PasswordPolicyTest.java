@@ -16,6 +16,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +28,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@TestPropertySource(properties = {
+        "app.registration.verification.enabled=false",
+        "app.faculty.approval.required=false"
+})
 @Transactional
 @SuppressWarnings("null")
 public class PasswordPolicyTest {
@@ -102,13 +107,13 @@ public class PasswordPolicyTest {
     void testRegisterAcceptsValidPasswords() throws Exception {
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"valid1@campus.edu\",\"password\":\"Abcdef12\",\"fullName\":\"Valid One\"}"))
+                        .content("{\"email\":\"valid1@campus.edu\",\"password\":\"Abcdef12\",\"fullName\":\"Valid One\",\"phone\":\"9876543210\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.token").isNotEmpty());
 
         mockMvc.perform(post("/api/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"email\":\"valid2@campus.edu\",\"password\":\"Abcdef12!@#\",\"fullName\":\"Valid Two\"}"))
+                        .content("{\"email\":\"valid2@campus.edu\",\"password\":\"Abcdef12!@#\",\"fullName\":\"Valid Two\",\"phone\":\"9876543211\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.token").isNotEmpty());
     }

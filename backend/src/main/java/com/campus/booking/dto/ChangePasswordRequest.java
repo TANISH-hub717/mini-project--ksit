@@ -5,12 +5,13 @@ import jakarta.validation.constraints.NotBlank;
 
 public class ChangePasswordRequest {
 
-    @NotBlank(message = "Current password is required")
     private String currentPassword;
 
     @NotBlank(message = "New password is required")
     @ValidPassword
     private String newPassword;
+
+    private String verificationCode;
 
     public ChangePasswordRequest() {
     }
@@ -34,5 +35,13 @@ public class ChangePasswordRequest {
 
     public void setNewPassword(String newPassword) {
         this.newPassword = newPassword;
+    }
+
+    public String getVerificationCode() {
+        return verificationCode;
+    }
+
+    public void setVerificationCode(String verificationCode) {
+        this.verificationCode = verificationCode;
     }
 }

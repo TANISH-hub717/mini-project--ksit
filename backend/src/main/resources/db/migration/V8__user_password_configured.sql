@@ -1,0 +1,2 @@
+ALTER TABLE app_user
+    ADD COLUMN password_configured BOOLEAN NOT NULL DEFAULT TRUE;

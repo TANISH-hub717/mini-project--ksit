@@ -41,6 +41,15 @@ public class User {
     @Column(name = "firebase_uid", unique = true, length = 128)
     private String firebaseUid;
 
+    @Column(name = "password_configured", nullable = false)
+    private Boolean passwordConfigured = true;
+
+    @Column(name = "approval_status", nullable = false, length = 20)
+    private String approvalStatus = "APPROVED"; // PENDING_APPROVAL, APPROVED, REJECTED
+
+    @Column(name = "profile_completed", nullable = false)
+    private Boolean profileCompleted = true;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -70,6 +79,15 @@ public class User {
         }
         if (isActive == null) {
             isActive = true;
+        }
+        if (passwordConfigured == null) {
+            passwordConfigured = true;
+        }
+        if (approvalStatus == null) {
+            approvalStatus = "APPROVED";
+        }
+        if (profileCompleted == null) {
+            profileCompleted = true;
         }
         if (role == null) {
             role = "ROLE_FACULTY";
@@ -173,6 +191,30 @@ public class User {
 
     public void setFirebaseUid(String firebaseUid) {
         this.firebaseUid = firebaseUid;
+    }
+
+    public Boolean getPasswordConfigured() {
+        return passwordConfigured;
+    }
+
+    public void setPasswordConfigured(Boolean passwordConfigured) {
+        this.passwordConfigured = passwordConfigured;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
+    }
+
+    public Boolean getProfileCompleted() {
+        return profileCompleted;
+    }
+
+    public void setProfileCompleted(Boolean profileCompleted) {
+        this.profileCompleted = profileCompleted;
     }
 
     public LocalDateTime getCreatedAt() {

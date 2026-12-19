@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { api, resolveMediaUrl } from '../services/api';
 import ConfirmationDialog from './ConfirmationDialog';
 import VenuePanoramaViewer from './VenuePanoramaViewer';
+import FormFieldLabel from './FormFieldLabel';
+import { useFormEnterNavigation } from '../utils/formNavigation';
 import {
   X, Upload, Link as LinkIcon, Star, Trash2, ArrowUp, ArrowDown,
   Compass, Image as ImageIcon, AlertCircle, CheckCircle2, Save
@@ -23,6 +25,17 @@ export default function VenueMediaManagerModal({
 
   // Multi-file upload queue with client-side previews
   const [pendingFiles, setPendingFiles] = useState([]);
+  const { formRef: urlFormRef, handleKeyDown: handleUrlKeyDown } = useFormEnterNavigation();
+  const { formRef: panoFormRef, handleKeyDown: handlePanoKeyDown } = useFormEnterNavigation();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !submitting && onClose) onClose();
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [isOpen, submitting, onClose]);
   const [uploadCaption, setUploadCaption] = useState('');
 
   // External URL add form
@@ -458,8 +471,8 @@ export default function VenueMediaManagerModal({
               </div>
 
               {/* External Image URL */}
-              <form className="media-admin-box" onSubmit={handleAddImageUrl}>
-                <label className="form-label">Or Add External Image URL (https://)</label>
+              <form ref={urlFormRef} onKeyDown={handleUrlKeyDown} className="media-admin-box" onSubmit={handleAddImageUrl}>
+                <FormFieldLabel optional>Or Add External Image URL (https://)</FormFieldLabel>
                 <input
                   type="url"
                   className="form-control"
@@ -617,7 +630,7 @@ export default function VenueMediaManagerModal({
               </div>
             )}
 
-            <form className="media-admin-box" onSubmit={handleSavePanorama}>
+            <form ref={panoFormRef} onKeyDown={handlePanoKeyDown} className="media-admin-box" onSubmit={handleSavePanorama}>
               <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.6rem', flexWrap: 'wrap' }}>
                 <button
                   type="button"

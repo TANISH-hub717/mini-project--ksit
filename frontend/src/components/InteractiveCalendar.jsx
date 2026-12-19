@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { formatBookingSlot, formatDate } from '../utils/dateFormat';
+import UnifiedDatePicker from './UnifiedDatePicker';
 import {
   Calendar as CalendarIcon,
   ChevronLeft,
@@ -101,7 +102,6 @@ export default function InteractiveCalendar({
 }) {
   const [currentDate, setCurrentDate] = useState(() => new Date());
   const currentDateRef = useRef(currentDate);
-  const datePickerRef = useRef(null);
   const [now, setNow] = useState(() => new Date());
   const [selectedDateStr, setSelectedDateStr] = useState(() => formatLocalIsoDate(new Date()));
   const [viewMode, setViewMode] = useState('month'); // 'month' | 'list'
@@ -166,8 +166,7 @@ export default function InteractiveCalendar({
     navigateToMonth(targetToday, formatLocalIsoDate(targetToday));
   };
 
-  const handleDatePickerChange = (e) => {
-    const val = e.target.value;
+  const handleDatePickerChange = (val) => {
     if (!val || !/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
     const [y, m, d] = val.split('-').map(Number);
     navigateToMonth(new Date(y, m - 1, d), val);
@@ -470,20 +469,12 @@ export default function InteractiveCalendar({
               <ChevronLeft size={16} />
             </button>
 
-            <div
-              className="calendar-date-picker-box"
-              onClick={() => datePickerRef.current?.showPicker?.()}
-            >
-              <CalendarIcon size={15} className="calendar-date-picker-icon" />
-              <input
-                ref={datePickerRef}
-                type="date"
-                className="calendar-date-picker-input"
-                aria-label="Select calendar date"
-                value={selectedDateStr}
-                onChange={handleDatePickerChange}
-              />
-            </div>
+            <UnifiedDatePicker
+              compact
+              value={selectedDateStr}
+              onChange={handleDatePickerChange}
+              ariaLabel="Select calendar date"
+            />
 
             <button
               type="button"

@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
+import FormFieldLabel from '../../components/FormFieldLabel';
+import { useFormEnterNavigation } from '../../utils/formNavigation';
 import {
   Layers,
   Plus,
@@ -22,6 +24,16 @@ export default function AdminDepartmentsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingDept, setEditingDept] = useState(null);
   const [modalLoading, setModalLoading] = useState(false);
+  const { formRef, handleKeyDown } = useFormEnterNavigation();
+
+  useEffect(() => {
+    if (!showModal) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !modalLoading) setShowModal(false);
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [showModal, modalLoading]);
 
   // Form Fields
   const [name, setName] = useState('');
@@ -186,7 +198,7 @@ export default function AdminDepartmentsPage() {
           <input
             type="text"
             className="form-control"
-            placeholder="Search catalog by name or code..."
+            placeholder="Search catalog by name"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{ paddingLeft: '2.25rem', width: '100%' }}
@@ -288,10 +300,10 @@ export default function AdminDepartmentsPage() {
               </button>
             </div>
 
-            <form onSubmit={handleSave}>
+            <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleSave}>
               <div className="modal-body">
                 <div className="form-group">
-                  <label className="form-label">Classification Type *</label>
+                  <FormFieldLabel required>Classification Type</FormFieldLabel>
                   <select
                     className="form-control"
                     value={type}
@@ -307,7 +319,7 @@ export default function AdminDepartmentsPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Full Entity Name *</label>
+                  <FormFieldLabel required>Full Entity Name</FormFieldLabel>
                   <input
                     type="text"
                     className="form-control"
@@ -319,7 +331,7 @@ export default function AdminDepartmentsPage() {
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Short Code / Acronym (Optional)</label>
+                  <FormFieldLabel optional>Short Code / Acronym</FormFieldLabel>
                   <input
                     type="text"
                     className="form-control"

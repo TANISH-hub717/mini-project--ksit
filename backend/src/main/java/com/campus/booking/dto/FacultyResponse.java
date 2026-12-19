@@ -14,6 +14,8 @@ public class FacultyResponse {
     private String phone;
     private String role;
     private Boolean isActive;
+    private Boolean profileCompleted;
+    private String approvalStatus;
     private LocalDateTime createdAt;
     private long totalBookings;
 
@@ -38,7 +40,7 @@ public class FacultyResponse {
 
     public static FacultyResponse fromEntity(User user, long totalBookings) {
         if (user == null) return null;
-        return new FacultyResponse(
+        FacultyResponse res = new FacultyResponse(
                 user.getId(),
                 user.getEmail(),
                 user.getFullName(),
@@ -51,6 +53,9 @@ public class FacultyResponse {
                 user.getCreatedAt(),
                 totalBookings
         );
+        res.setApprovalStatus(user.getApprovalStatus());
+        res.setProfileCompleted(user.getProfileCompleted());
+        return res;
     }
 
     public Long getId() {
@@ -123,6 +128,22 @@ public class FacultyResponse {
 
     public void setIsActive(Boolean isActive) {
         this.isActive = isActive;
+    }
+
+    public Boolean getProfileCompleted() {
+        return profileCompleted;
+    }
+
+    public void setProfileCompleted(Boolean profileCompleted) {
+        this.profileCompleted = profileCompleted;
+    }
+
+    public String getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public void setApprovalStatus(String approvalStatus) {
+        this.approvalStatus = approvalStatus;
     }
 
     public LocalDateTime getCreatedAt() {

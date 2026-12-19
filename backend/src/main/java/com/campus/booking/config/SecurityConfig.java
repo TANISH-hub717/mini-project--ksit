@@ -83,14 +83,14 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/bootstrap-admin", "/api/auth/firebase-sync").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/auth/send-registration-code", "/api/auth/verify-registration-code", "/api/auth/bootstrap-admin", "/api/auth/firebase-sync").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/system-status").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/venues/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/venues/check-availability").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/departments").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/departments").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/departments").hasAnyRole("FACULTY", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/designations").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/designations").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/designations").hasAnyRole("FACULTY", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/bookings/calendar").permitAll()
                         .requestMatchers("/error").permitAll()
 
@@ -100,11 +100,16 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/venues/**").hasRole("ADMIN")
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                        // Authenticated faculty & admin operations
-                        .requestMatchers("/api/auth/profile", "/api/auth/change-password", "/api/auth/account").authenticated()
-                        .requestMatchers("/api/bookings/**").authenticated()
+                        // Google onboarding endpoints (strictly restricted to incomplete faculty onboarding sessions)
+                        .requestMatchers(HttpMethod.GET, "/api/auth/profile").hasAnyRole("FACULTY", "ADMIN", "ONBOARDING")
+                        .requestMatchers("/api/auth/onboarding/**", "/api/auth/complete-profile").hasRole("ONBOARDING")
 
-                        .anyRequest().authenticated()
+                        // Authenticated faculty & admin operations (incomplete onboarding accounts blocked with 403)
+                        .requestMatchers("/api/auth/profile", "/api/auth/change-password", "/api/auth/send-password-change-code", "/api/auth/verify-password-change-code", "/api/auth/account").hasAnyRole("FACULTY", "ADMIN")
+                        .requestMatchers("/api/bookings/**").hasAnyRole("FACULTY", "ADMIN")
+                        .requestMatchers("/api/notifications/**").hasAnyRole("FACULTY", "ADMIN")
+
+                        .anyRequest().hasAnyRole("FACULTY", "ADMIN")
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

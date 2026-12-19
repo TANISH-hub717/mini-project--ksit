@@ -18,6 +18,7 @@ public interface VenueRepository extends JpaRepository<Venue, Long> {
     @Query("SELECT v FROM Venue v WHERE v.id = :id")
     Optional<Venue> findByIdWithLock(@Param("id") Long id);
     List<Venue> findAllByIsActiveTrueOrderByNameAsc();
+    List<Venue> findAllByIsFeaturedTrueAndIsActiveTrueOrderByFeaturedOrderAscNameAsc();
     List<Venue> findByTypeAndIsActiveTrueOrderByNameAsc(VenueType type);
     List<Venue> findAllByOrderByNameAsc();
     boolean existsByNameIgnoreCase(String name);

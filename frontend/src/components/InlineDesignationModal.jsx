@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
+import FormFieldLabel from './FormFieldLabel';
+import { useFormEnterNavigation } from '../utils/formNavigation';
 import { X, Award, AlertCircle } from 'lucide-react';
 
 export default function InlineDesignationModal({ isOpen, onClose, onCreated }) {
@@ -7,6 +9,16 @@ export default function InlineDesignationModal({ isOpen, onClose, onCreated }) {
   const [category, setCategory] = useState('FACULTY');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const { formRef, handleKeyDown } = useFormEnterNavigation();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !loading && onClose) onClose();
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [isOpen, loading, onClose]);
 
   if (!isOpen) return null;
 
@@ -67,7 +79,7 @@ export default function InlineDesignationModal({ isOpen, onClose, onCreated }) {
           </button>
         </div>
 
-        <form onSubmit={handleSubmit}>
+        <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleSubmit}>
           <div className="modal-body">
             {error && (
               <div className="alert alert-error">
@@ -77,8 +89,8 @@ export default function InlineDesignationModal({ isOpen, onClose, onCreated }) {
             )}
 
             <div className="form-group">
-              <label className="form-label">Category *</label>
-              <select 
+              <FormFieldLabel required>Category</FormFieldLabel>
+              <select
                 className="form-control"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
@@ -92,11 +104,10 @@ export default function InlineDesignationModal({ isOpen, onClose, onCreated }) {
             </div>
 
             <div className="form-group">
-              <label className="form-label">Designation Title *</label>
-              <input 
+              <FormFieldLabel required>Designation Title</FormFieldLabel>
+              <input
                 type="text"
                 className="form-control"
-                placeholder="e.g. Associate Professor & Research Fellow"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
@@ -109,16 +120,16 @@ export default function InlineDesignationModal({ isOpen, onClose, onCreated }) {
           </div>
 
           <div className="modal-footer">
-            <button 
-              type="button" 
-              className="btn btn-secondary" 
+            <button
+              type="button"
+              className="btn btn-secondary"
               onClick={onClose}
               disabled={loading}
             >
               Cancel
             </button>
-            <button 
-              type="submit" 
+            <button
+              type="submit"
               className="btn btn-primary"
               disabled={loading}
             >

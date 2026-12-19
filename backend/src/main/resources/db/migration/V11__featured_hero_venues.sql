@@ -1,0 +1,5 @@
+ALTER TABLE venue
+    ADD COLUMN is_featured BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE venue
+    ADD COLUMN featured_order INTEGER;

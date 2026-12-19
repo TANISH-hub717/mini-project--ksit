@@ -3,6 +3,9 @@ import { api } from '../services/api';
 import { EventTimelineList } from './EventTimelineModal';
 import ConfirmationDialog from './ConfirmationDialog';
 import TimeSlotPicker from './TimeSlotPicker';
+import UnifiedDatePicker from './UnifiedDatePicker';
+import FormFieldLabel from './FormFieldLabel';
+import { useFormEnterNavigation } from '../utils/formNavigation';
 import { formatBookingSlot } from '../utils/dateFormat';
 import {
   X, Edit3, CalendarClock, Building2, XCircle, History,
@@ -47,6 +50,10 @@ export default function EventManagementModal({
   const [equipment, setEquipment] = useState('');
   const [setup, setSetup] = useState('');
   const [remarks, setRemarks] = useState('');
+  const { formRef, handleKeyDown } = useFormEnterNavigation();
+  const { formRef: changeFormRef, handleKeyDown: handleChangeKeyDown } = useFormEnterNavigation();
+  const { formRef: cancelFormRef, handleKeyDown: handleCancelKeyDown } = useFormEnterNavigation();
+  const { formRef: adminFormRef, handleKeyDown: handleAdminKeyDown } = useFormEnterNavigation();
 
   // Change request state (Faculty)
   const [proposedVenueId, setProposedVenueId] = useState('');
@@ -65,6 +72,15 @@ export default function EventManagementModal({
   const [confirmSaveOpen, setConfirmSaveOpen] = useState(false);
   const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !confirmSaveOpen && !confirmCancelOpen && onClose) onClose();
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [isOpen, confirmSaveOpen, confirmCancelOpen, onClose]);
 
   useEffect(() => {
     if (!isOpen || !booking) return;
@@ -370,30 +386,30 @@ export default function EventManagementModal({
 
           {/* TAB 1: Faculty Direct Details Edit */}
           {activeTab === 'details' && canDirectEditFaculty && (
-            <form onSubmit={handleFacultyDirectSave}>
+            <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleFacultyDirectSave}>
               <div className="alert alert-info" style={{ marginBottom: '1rem', fontSize: '0.84rem' }}>
                 Non-resource details (title, description, equipment, setup remarks) update immediately. Venue, date, time, or capacity changes require administrative approval.
               </div>
               <div className="form-group">
-                <label className="form-label">Event Title *</label>
+                <FormFieldLabel required>Event Title</FormFieldLabel>
                 <input type="text" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} required />
               </div>
               <div className="form-group">
-                <label className="form-label">Event Purpose / Description</label>
+                <FormFieldLabel optional>Event Purpose / Description</FormFieldLabel>
                 <textarea className="form-control" rows={3} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
               </div>
               <div className="form-grid-2">
                 <div className="form-group">
-                  <label className="form-label">Equipment Requirements</label>
+                  <FormFieldLabel optional>Equipment Requirements</FormFieldLabel>
                   <input type="text" className="form-control" value={equipment} onChange={(e) => setEquipment(e.target.value)} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Setup Requirements</label>
+                  <FormFieldLabel optional>Setup Requirements</FormFieldLabel>
                   <input type="text" className="form-control" value={setup} onChange={(e) => setSetup(e.target.value)} />
                 </div>
               </div>
               <div className="form-group">
-                <label className="form-label">Additional Remarks / Contact Notes</label>
+                <FormFieldLabel optional>Additional Remarks / Contact Notes</FormFieldLabel>
                 <input type="text" className="form-control" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
@@ -406,18 +422,19 @@ export default function EventManagementModal({
 
           {/* TAB 2 & 3: Postponement / Date-Time / Venue Change Request */}
           {(activeTab === 'postpone' || activeTab === 'venue') && canRequestChanges && (
-            <div>
+            <form ref={changeFormRef} onKeyDown={handleChangeKeyDown} onSubmit={(e) => e.preventDefault()}>
               <div className="comparison-banner">
                 <strong>Current Confirmed Slot:</strong> {booking.venueName} &bull; {formatBookingSlot(booking.eventDate, booking.startTime, booking.endTime, booking.wholeDay)} &bull; {booking.attendees} attendees
               </div>
 
               <div className="form-grid-2" style={{ marginTop: '1rem' }}>
                 <div className="form-group">
-                  <label className="form-label">Target Venue *</label>
+                  <FormFieldLabel required>Target Venue</FormFieldLabel>
                   <select
                     className="form-control"
                     value={proposedVenueId}
                     onChange={(e) => { setProposedVenueId(e.target.value); setAvailability(null); }}
+                    required
                   >
                     {venues.map((v) => (
                       <option key={v.id} value={v.id}>{v.name} (Cap: {v.capacity})</option>
@@ -425,19 +442,20 @@ export default function EventManagementModal({
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Expected Attendance *</label>
+                  <FormFieldLabel required>Expected Attendance</FormFieldLabel>
                   <input
                     type="number"
                     min="1"
                     className="form-control"
                     value={proposedAttendees}
                     onChange={(e) => setProposedAttendees(e.target.value)}
+                    required
                   />
                 </div>
               </div>
 
               <div className="form-group" style={{ marginBottom: '0.85rem' }}>
-                <label className="form-label">Booking Duration *</label>
+                <FormFieldLabel required>Booking Duration</FormFieldLabel>
                 <div style={{ display: 'inline-flex', border: '1px solid var(--color-border)', borderRadius: '6px', overflow: 'hidden', background: 'var(--color-surface)' }}>
                   <button
                     type="button"
@@ -460,34 +478,36 @@ export default function EventManagementModal({
 
               <div className={proposedWholeDay ? 'form-grid-2' : 'form-grid-3'}>
                 <div className="form-group">
-                  <label className="form-label">Proposed Event Date *</label>
-                  <input
-                    type="date"
-                    min={proposedWholeDay ? getTomorrowIso() : getTodayIso()}
-                    className="form-control"
+                  <FormFieldLabel required>Proposed Event Date</FormFieldLabel>
+                  <UnifiedDatePicker
                     value={proposedDate}
-                    onChange={(e) => { setProposedDate(e.target.value); setAvailability(null); }}
+                    min={proposedWholeDay ? getTomorrowIso() : getTodayIso()}
+                    onChange={(val) => { setProposedDate(val); setAvailability(null); }}
+                    ariaLabel="Proposed Event Date"
+                    required
                   />
                 </div>
                 {!proposedWholeDay ? (
                   <>
                     <div className="form-group">
-                      <label className="form-label" htmlFor="faculty-proposed-start">Proposed Start Time *</label>
+                      <FormFieldLabel htmlFor="faculty-proposed-start" required>Proposed Start Time</FormFieldLabel>
                       <TimeSlotPicker
                         id="faculty-proposed-start"
                         value={proposedStart}
                         onChange={(val) => { setProposedStart(val); setAvailability(null); }}
                         placeholder="Select start time"
+                        required
                       />
                     </div>
                     <div className="form-group">
-                      <label className="form-label" htmlFor="faculty-proposed-end">Proposed End Time *</label>
+                      <FormFieldLabel htmlFor="faculty-proposed-end" required>Proposed End Time</FormFieldLabel>
                       <TimeSlotPicker
                         id="faculty-proposed-end"
                         value={proposedEnd}
                         onChange={(val) => { setProposedEnd(val); setAvailability(null); }}
                         placeholder="Select end time"
                         minTime={proposedStart}
+                        required
                       />
                     </div>
                   </>
@@ -505,24 +525,30 @@ export default function EventManagementModal({
                   {checkingAvail ? 'Checking...' : 'Check Proposed Slot Availability'}
                 </button>
                 {availability && (
-                  <span className={`status-badge ${availability.available ? 'status-approved' : 'status-rejected'}`}>
-                    {availability.available ? 'Slot Available' : 'Conflict: ' + availability.message}
+                  <span
+                    className={`status-badge ${availability.available ? 'status-approved' : 'status-rejected'}`}
+                    style={{ whiteSpace: 'normal', lineHeight: 1.35 }}
+                  >
+                    {availability.available
+                      ? 'Slot Available (30-min buffer respected)'
+                      : `Conflict: ${availability.message}`}
                   </span>
                 )}
               </div>
 
               <div className="form-group">
-                <label className="form-label">Reason for {activeTab === 'venue' ? 'Venue Change' : 'Postponement / Rescheduling'} *</label>
+                <FormFieldLabel required>Reason for {activeTab === 'venue' ? 'Venue Change' : 'Postponement / Rescheduling'}</FormFieldLabel>
                 <textarea
                   className="form-control"
                   rows={3}
                   placeholder="Explain why this change is required..."
                   value={changeReason}
                   onChange={(e) => setChangeReason(e.target.value)}
+                  required
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">Additional Remarks (Optional)</label>
+                <FormFieldLabel optional>Additional Remarks</FormFieldLabel>
                 <input
                   type="text"
                   className="form-control"
@@ -542,23 +568,24 @@ export default function EventManagementModal({
                   {submitting ? 'Submitting...' : activeTab === 'venue' ? 'Submit Venue Change Request' : 'Submit Postponement Request'}
                 </button>
               </div>
-            </div>
+            </form>
           )}
 
           {/* TAB 4: Faculty Cancellation Request */}
           {activeTab === 'cancel' && canRequestChanges && (
-            <div>
+            <form ref={cancelFormRef} onKeyDown={handleCancelKeyDown} onSubmit={(e) => e.preventDefault()}>
               <div className="alert alert-warning" style={{ marginBottom: '1rem' }}>
                 Your confirmed booking remains active until an administrator approves this cancellation request.
               </div>
               <div className="form-group">
-                <label className="form-label">Cancellation Reason *</label>
+                <FormFieldLabel required>Cancellation Reason</FormFieldLabel>
                 <textarea
                   className="form-control"
                   rows={3}
                   placeholder="Provide the reason for cancelling this event..."
                   value={changeReason}
                   onChange={(e) => setChangeReason(e.target.value)}
+                  required
                 />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -572,36 +599,36 @@ export default function EventManagementModal({
                   {submitting ? 'Submitting...' : 'Submit Cancellation Request'}
                 </button>
               </div>
-            </div>
+            </form>
           )}
 
           {/* ADMIN DIRECT MANAGE */}
           {activeTab === 'adminManage' && mode === 'admin' && !isClosed && (
-            <div>
+            <form ref={adminFormRef} onKeyDown={handleAdminKeyDown} onSubmit={(e) => e.preventDefault()}>
               <div className="form-group">
-                <label className="form-label">Event Title *</label>
-                <input type="text" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} />
+                <FormFieldLabel required>Event Title</FormFieldLabel>
+                <input type="text" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} required />
               </div>
               <div className="form-group">
-                <label className="form-label">Purpose / Description</label>
+                <FormFieldLabel optional>Purpose / Description</FormFieldLabel>
                 <textarea className="form-control" rows={2} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
               </div>
               <div className="form-grid-2">
                 <div className="form-group">
-                  <label className="form-label">Venue *</label>
-                  <select className="form-control" value={proposedVenueId} onChange={(e) => { setProposedVenueId(e.target.value); setAvailability(null); }}>
+                  <FormFieldLabel required>Venue</FormFieldLabel>
+                  <select className="form-control" value={proposedVenueId} onChange={(e) => { setProposedVenueId(e.target.value); setAvailability(null); }} required>
                     {venues.map((v) => (
                       <option key={v.id} value={v.id}>{v.name} (Cap: {v.capacity})</option>
                     ))}
                   </select>
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Expected Attendees *</label>
-                  <input type="number" min="1" className="form-control" value={proposedAttendees} onChange={(e) => setProposedAttendees(e.target.value)} />
+                  <FormFieldLabel required>Expected Attendees</FormFieldLabel>
+                  <input type="number" min="1" className="form-control" value={proposedAttendees} onChange={(e) => setProposedAttendees(e.target.value)} required />
                 </div>
               </div>
               <div className="form-group" style={{ marginBottom: '0.85rem' }}>
-                <label className="form-label">Booking Duration *</label>
+                <FormFieldLabel required>Booking Duration</FormFieldLabel>
                 <div style={{ display: 'inline-flex', border: '1px solid var(--color-border)', borderRadius: '6px', overflow: 'hidden', background: 'var(--color-surface)' }}>
                   <button
                     type="button"
@@ -624,34 +651,36 @@ export default function EventManagementModal({
 
               <div className={proposedWholeDay ? 'form-grid-2' : 'form-grid-3'}>
                 <div className="form-group">
-                  <label className="form-label">Event Date *</label>
-                  <input
-                    type="date"
-                    min={proposedWholeDay ? getTomorrowIso() : getTodayIso()}
-                    className="form-control"
+                  <FormFieldLabel required>Event Date</FormFieldLabel>
+                  <UnifiedDatePicker
                     value={proposedDate}
-                    onChange={(e) => { setProposedDate(e.target.value); setAvailability(null); }}
+                    min={proposedWholeDay ? getTomorrowIso() : getTodayIso()}
+                    onChange={(val) => { setProposedDate(val); setAvailability(null); }}
+                    ariaLabel="Event Date"
+                    required
                   />
                 </div>
                 {!proposedWholeDay ? (
                   <>
                     <div className="form-group">
-                      <label className="form-label" htmlFor="admin-proposed-start">Start Time *</label>
+                      <FormFieldLabel htmlFor="admin-proposed-start" required>Start Time</FormFieldLabel>
                       <TimeSlotPicker
                         id="admin-proposed-start"
                         value={proposedStart}
                         onChange={(val) => { setProposedStart(val); setAvailability(null); }}
                         placeholder="Select start time"
+                        required
                       />
                     </div>
                     <div className="form-group">
-                      <label className="form-label" htmlFor="admin-proposed-end">End Time *</label>
+                      <FormFieldLabel htmlFor="admin-proposed-end" required>End Time</FormFieldLabel>
                       <TimeSlotPicker
                         id="admin-proposed-end"
                         value={proposedEnd}
                         onChange={(val) => { setProposedEnd(val); setAvailability(null); }}
                         placeholder="Select end time"
                         minTime={proposedStart}
+                        required
                       />
                     </div>
                   </>
@@ -665,16 +694,16 @@ export default function EventManagementModal({
               </div>
               <div className="form-grid-2">
                 <div className="form-group">
-                  <label className="form-label">Equipment Requirements</label>
+                  <FormFieldLabel optional>Equipment Requirements</FormFieldLabel>
                   <input type="text" className="form-control" value={equipment} onChange={(e) => setEquipment(e.target.value)} />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Setup Requirements</label>
+                  <FormFieldLabel optional>Setup Requirements</FormFieldLabel>
                   <input type="text" className="form-control" value={setup} onChange={(e) => setSetup(e.target.value)} />
                 </div>
               </div>
               <div className="form-group">
-                <label className="form-label">Additional Remarks / Notes</label>
+                <FormFieldLabel optional>Additional Remarks / Notes</FormFieldLabel>
                 <input type="text" className="form-control" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
               </div>
               <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
@@ -682,19 +711,25 @@ export default function EventManagementModal({
                   {checkingAvail ? 'Checking...' : 'Check Slot Availability'}
                 </button>
                 {availability && (
-                  <span className={`status-badge ${availability.available ? 'status-approved' : 'status-rejected'}`}>
-                    {availability.available ? 'Slot Available' : 'Conflict: ' + availability.message}
+                  <span
+                    className={`status-badge ${availability.available ? 'status-approved' : 'status-rejected'}`}
+                    style={{ whiteSpace: 'normal', lineHeight: 1.35 }}
+                  >
+                    {availability.available
+                      ? 'Slot Available (30-min buffer respected)'
+                      : `Conflict: ${availability.message}`}
                   </span>
                 )}
               </div>
               <div className="form-group">
-                <label className="form-label">Administrative Reason (Sent to Faculty &amp; Recorded in History) *</label>
+                <FormFieldLabel required>Administrative Reason (Sent to Faculty &amp; Recorded in History)</FormFieldLabel>
                 <textarea
                   className="form-control"
                   rows={2}
                   placeholder="Reason for direct administrative update..."
                   value={adminReason}
                   onChange={(e) => setAdminReason(e.target.value)}
+                  required
                 />
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -707,7 +742,7 @@ export default function EventManagementModal({
                   Apply Administrative Update
                 </button>
               </div>
-            </div>
+            </form>
           )}
 
           {/* ADMIN DIRECT CANCEL */}

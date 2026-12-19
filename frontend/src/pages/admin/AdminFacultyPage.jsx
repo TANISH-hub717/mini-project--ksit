@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
+import FormFieldLabel from '../../components/FormFieldLabel';
 import { formatDate } from '../../utils/dateFormat';
 import {
   Users,
@@ -11,7 +12,10 @@ import {
   Mail,
   Phone,
   Building2,
-  BadgeCheck
+  BadgeCheck,
+  UserCheck,
+  XCircle,
+  X
 } from 'lucide-react';
 
 export default function AdminFacultyPage() {
@@ -20,8 +24,23 @@ export default function AdminFacultyPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED'
   const [facultyToDelete, setFacultyToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
+  const [processingId, setProcessingId] = useState(null);
+
+  // Decline modal
+  const [facultyToReject, setFacultyToReject] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+
+  useEffect(() => {
+    if (!facultyToReject) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !processingId) setFacultyToReject(null);
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [facultyToReject, processingId]);
 
   const loadFaculty = useCallback(async (query = '') => {
     setError('');
@@ -40,6 +59,46 @@ export default function AdminFacultyPage() {
   useEffect(() => {
     loadFaculty();
   }, [loadFaculty]);
+
+  const handleApproveFaculty = async (member) => {
+    if (processingId) return;
+    setProcessingId(member.id);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await api.approveFacultyMember(member.id);
+      if (res.success && res.data) {
+        setFaculty((prev) => prev.map((f) => (f.id === member.id ? res.data : f)));
+        setSuccess(`Approved "${member.fullName}". Notification and email confirmation with sign-in link sent to ${member.email}.`);
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to approve faculty registration.');
+    } finally {
+      setProcessingId(null);
+    }
+  };
+
+  const handleConfirmReject = async () => {
+    if (!facultyToReject || processingId) return;
+    const target = facultyToReject;
+    setProcessingId(target.id);
+    setError('');
+    setSuccess('');
+    try {
+      const res = await api.rejectFacultyMember(target.id, rejectReason.trim());
+      if (res.success && res.data) {
+        setFaculty((prev) => prev.map((f) => (f.id === target.id ? res.data : f)));
+        setSuccess(`Declined registration for "${target.fullName}". Notification and email sent to ${target.email}.`);
+        setFacultyToReject(null);
+        setRejectReason('');
+      }
+    } catch (err) {
+      setError(err.message || 'Failed to decline faculty registration.');
+      setFacultyToReject(null);
+    } finally {
+      setProcessingId(null);
+    }
+  };
 
   const handleConfirmDelete = async () => {
     if (!facultyToDelete || deleting) return;
@@ -61,17 +120,73 @@ export default function AdminFacultyPage() {
     }
   };
 
-  const filteredFaculty = faculty.filter((f) => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) return true;
+  const pendingCount = faculty.filter(
+    (f) => (f.approvalStatus || 'APPROVED') === 'PENDING_APPROVAL' && f.profileCompleted !== false
+  ).length;
+
+  const filteredFaculty = faculty
+    .filter((f) => {
+      const status = f.approvalStatus || 'APPROVED';
+      if (statusFilter === 'PENDING_APPROVAL') {
+        if (status !== 'PENDING_APPROVAL' || f.profileCompleted === false) return false;
+      } else if (statusFilter !== 'ALL' && status !== statusFilter) {
+        return false;
+      }
+      const q = searchQuery.trim().toLowerCase();
+      if (!q) return true;
+      return (
+        (f.fullName || '').toLowerCase().includes(q) ||
+        (f.email || '').toLowerCase().includes(q) ||
+        (f.staffId || '').toLowerCase().includes(q) ||
+        (f.department || '').toLowerCase().includes(q) ||
+        (f.designation || '').toLowerCase().includes(q)
+      );
+    })
+    .sort((a, b) => {
+      const aPending = (a.approvalStatus || 'APPROVED') === 'PENDING_APPROVAL' ? 0 : 1;
+      const bPending = (b.approvalStatus || 'APPROVED') === 'PENDING_APPROVAL' ? 0 : 1;
+      return aPending - bPending;
+    });
+
+  const renderStatusBadge = (member) => {
+    if (member.profileCompleted === false && (member.approvalStatus || 'PENDING_APPROVAL') !== 'REJECTED') {
+      return (
+        <span
+          className="status-badge"
+          style={{ backgroundColor: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1' }}
+        >
+          Onboarding Incomplete
+        </span>
+      );
+    }
+    const approval = member.approvalStatus || 'APPROVED';
+    if (approval === 'PENDING_APPROVAL') {
+      return (
+        <span
+          className="status-badge"
+          style={{ backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A' }}
+        >
+          Pending Approval
+        </span>
+      );
+    }
+    if (approval === 'REJECTED') {
+      return (
+        <span
+          className="status-badge"
+          style={{ backgroundColor: 'var(--color-status-error-bg)', color: 'var(--color-status-error-text)', border: '1px solid var(--color-status-error-border)' }}
+        >
+          Declined
+        </span>
+      );
+    }
+    const isActive = member.isActive ?? member.active ?? true;
     return (
-      (f.fullName || '').toLowerCase().includes(q) ||
-      (f.email || '').toLowerCase().includes(q) ||
-      (f.staffId || '').toLowerCase().includes(q) ||
-      (f.department || '').toLowerCase().includes(q) ||
-      (f.designation || '').toLowerCase().includes(q)
+      <span className={`status-badge ${isActive ? 'confirmed' : 'cancelled'}`}>
+        {isActive ? 'Active' : 'Inactive'}
+      </span>
     );
-  });
+  };
 
   return (
     <div className="admin-venues-page">
@@ -84,7 +199,7 @@ export default function AdminFacultyPage() {
             <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
           </div>
           <h1 className="page-title">Faculty &amp; Staff Accounts</h1>
-          <p className="page-subtitle">View registered faculty organisers, inspect booking counts, or remove faculty accounts when required.</p>
+          <p className="page-subtitle">Approve first-time faculty registrations, inspect booking counts, or manage faculty accounts.</p>
         </div>
       </div>
 
@@ -102,6 +217,30 @@ export default function AdminFacultyPage() {
         </div>
       )}
 
+      <div className="bookings-tabs-bar" style={{ marginBottom: '1rem' }}>
+        <button
+          type="button"
+          className={`tab-btn ${statusFilter === 'ALL' ? 'active' : ''}`}
+          onClick={() => setStatusFilter('ALL')}
+        >
+          All Faculty ({faculty.length})
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${statusFilter === 'PENDING_APPROVAL' ? 'active' : ''}`}
+          onClick={() => setStatusFilter('PENDING_APPROVAL')}
+        >
+          Pending Approval ({pendingCount})
+        </button>
+        <button
+          type="button"
+          className={`tab-btn ${statusFilter === 'APPROVED' ? 'active' : ''}`}
+          onClick={() => setStatusFilter('APPROVED')}
+        >
+          Approved ({faculty.filter((f) => (f.approvalStatus || 'APPROVED') === 'APPROVED').length})
+        </button>
+      </div>
+
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', gap: '1rem', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '0.875rem', color: 'var(--color-text-secondary)' }}>
           Showing <strong>{filteredFaculty.length}</strong> faculty {filteredFaculty.length === 1 ? 'member' : 'members'}
@@ -112,7 +251,7 @@ export default function AdminFacultyPage() {
           <input
             type="text"
             className="form-control"
-            placeholder="Search by name, email, staff ID, dept..."
+            placeholder="Search by name, dept..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{ paddingLeft: '2.25rem', width: '100%' }}
@@ -145,9 +284,11 @@ export default function AdminFacultyPage() {
             </thead>
             <tbody>
               {filteredFaculty.map((member) => {
-                const isActive = member.isActive ?? member.active ?? true;
+                const approval = member.approvalStatus || 'APPROVED';
+                const isPending = approval === 'PENDING_APPROVAL' && member.profileCompleted !== false;
+                const canApprove = (isPending || approval === 'REJECTED') && member.profileCompleted !== false;
                 return (
-                  <tr key={member.id}>
+                  <tr key={member.id} style={isPending ? { backgroundColor: '#fffbeb' } : undefined}>
                     <td>
                       <div style={{ fontWeight: 700, color: 'var(--color-text-main)' }}>{member.fullName}</div>
                       <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.3rem', marginTop: '0.15rem' }}>
@@ -180,28 +321,93 @@ export default function AdminFacultyPage() {
                     <td>
                       <span className="status-badge confirmed">{member.totalBookings ?? 0} total</span>
                     </td>
-                    <td>
-                      <span className={`status-badge ${isActive ? 'confirmed' : 'cancelled'}`}>
-                        {isActive ? 'Active' : 'Inactive'}
-                      </span>
-                    </td>
+                    <td>{renderStatusBadge(member)}</td>
                     <td style={{ textAlign: 'right' }}>
-                      <button
-                        type="button"
-                        className="btn btn-outline-danger btn-sm"
-                        onClick={() => setFacultyToDelete(member)}
-                        title={`Delete ${member.fullName}`}
-                        aria-label={`Delete ${member.fullName}`}
-                      >
-                        <Trash2 size={14} />
-                        <span>Delete</span>
-                      </button>
+                      <div style={{ display: 'inline-flex', gap: '0.45rem', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                        {canApprove && (
+                          <button
+                            type="button"
+                            className="btn btn-primary btn-sm"
+                            onClick={() => handleApproveFaculty(member)}
+                            disabled={processingId === member.id}
+                            title={`Approve ${member.fullName}`}
+                          >
+                            <UserCheck size={14} />
+                            <span>{processingId === member.id ? 'Approving...' : 'Approve'}</span>
+                          </button>
+                        )}
+                        {isPending && (
+                          <button
+                            type="button"
+                            className="btn btn-outline-danger btn-sm"
+                            onClick={() => {
+                              setFacultyToReject(member);
+                              setRejectReason('');
+                            }}
+                            disabled={processingId === member.id}
+                            title={`Decline ${member.fullName}`}
+                          >
+                            <XCircle size={14} />
+                            <span>Decline</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-outline-danger btn-sm"
+                          onClick={() => setFacultyToDelete(member)}
+                          title={`Delete ${member.fullName}`}
+                          aria-label={`Delete ${member.fullName}`}
+                        >
+                          <Trash2 size={14} />
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Decline Modal */}
+      {facultyToReject && (
+        <div className="modal-overlay" onClick={() => !processingId && setFacultyToReject(null)}>
+          <div className="modal-dialog" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '460px' }}>
+            <div className="modal-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <XCircle size={18} style={{ color: 'var(--color-accent-terracotta)' }} />
+                <h3 className="modal-title">Decline Faculty Registration</h3>
+              </div>
+              <button type="button" className="btn-close" onClick={() => setFacultyToReject(null)} disabled={Boolean(processingId)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="modal-body">
+              <p style={{ fontSize: '0.9rem', color: 'var(--color-text-secondary)', marginBottom: '0.75rem' }}>
+                Decline registration for <strong>{facultyToReject.fullName}</strong> ({facultyToReject.email})? They will be notified by email.
+              </p>
+              <div className="form-group">
+                <FormFieldLabel optional>Reason for Declining</FormFieldLabel>
+                <textarea
+                  className="form-control"
+                  rows={3}
+                  placeholder="eg : Unable to recognize you"
+                  value={rejectReason}
+                  onChange={(e) => setRejectReason(e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setFacultyToReject(null)} disabled={Boolean(processingId)}>
+                Cancel
+              </button>
+              <button type="button" className="btn btn-danger btn-sm" onClick={handleConfirmReject} disabled={Boolean(processingId)}>
+                {processingId ? 'Declining...' : 'Confirm Decline'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

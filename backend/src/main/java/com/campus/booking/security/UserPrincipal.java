@@ -36,8 +36,25 @@ public class UserPrincipal implements UserDetails {
         return user.getStaffId();
     }
 
+    public boolean isOnboarding() {
+        if (!"ROLE_FACULTY".equalsIgnoreCase(user.getRole())) {
+            return false;
+        }
+        if (Boolean.TRUE.equals(user.getProfileCompleted())) {
+            return false;
+        }
+        if ("REJECTED".equalsIgnoreCase(user.getApprovalStatus())) {
+            return false;
+        }
+        String email = user.getEmail();
+        return email == null || !email.endsWith("@campus.deleted");
+    }
+
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
+        if (isOnboarding()) {
+            return Collections.singletonList(new SimpleGrantedAuthority("ROLE_ONBOARDING"));
+        }
         return Collections.singletonList(new SimpleGrantedAuthority(user.getRole()));
     }
 
@@ -68,6 +85,13 @@ public class UserPrincipal implements UserDetails {
 
     @Override
     public boolean isEnabled() {
+        if (isOnboarding()) {
+            return true;
+        }
+        if ("ROLE_FACULTY".equalsIgnoreCase(user.getRole())
+                && !"APPROVED".equalsIgnoreCase(user.getApprovalStatus())) {
+            return false;
+        }
         return Boolean.TRUE.equals(user.getIsActive());
     }
 }

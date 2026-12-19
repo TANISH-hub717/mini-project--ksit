@@ -66,6 +66,14 @@ export const api = {
     method: 'POST',
     body: JSON.stringify(userData)
   }),
+  sendRegistrationCode: (payload) => request('/auth/send-registration-code', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  verifyRegistrationCode: (payload) => request('/auth/verify-registration-code', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
   getSystemStatus: () => request('/auth/system-status'),
   bootstrapAdmin: (adminData) => request('/auth/bootstrap-admin', {
     method: 'POST',
@@ -80,6 +88,28 @@ export const api = {
     method: 'PUT',
     body: JSON.stringify(passwordData)
   }),
+  sendPasswordChangeCode: () => request('/auth/send-password-change-code', {
+    method: 'POST'
+  }),
+  verifyPasswordChangeCode: (payload) => request('/auth/verify-password-change-code', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  sendOnboardingCode: () => request('/auth/onboarding/send-code', {
+    method: 'POST'
+  }),
+  verifyOnboardingCode: (payload) => request('/auth/onboarding/verify-code', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  saveOnboardingDraft: (draftData) => request('/auth/onboarding/draft', {
+    method: 'PUT',
+    body: JSON.stringify(draftData)
+  }),
+  completeGoogleProfile: (profileData) => request('/auth/complete-profile', {
+    method: 'POST',
+    body: JSON.stringify(profileData)
+  }),
   firebaseSync: (idToken) => request('/auth/firebase-sync', {
     method: 'POST',
     body: JSON.stringify({ idToken })
@@ -93,6 +123,11 @@ export const api = {
     const query = type ? `?type=${type}` : '';
     return request(`/venues${query}`);
   },
+  getFeaturedVenues: () => request('/venues/featured'),
+  updateFeaturedVenues: (payload) => request('/venues/featured', {
+    method: 'PUT',
+    body: JSON.stringify(Array.isArray(payload) ? { venueIds: payload } : payload)
+  }),
   getAdminVenues: () => request('/venues/admin/all'),
   getVenueById: (id) => request(`/venues/${id}`),
   checkAvailability: (params) => request('/venues/check-availability', {
@@ -224,6 +259,13 @@ export const api = {
   getAdminStats: () => request('/admin/dashboard/stats'),
   getFacultyList: (query = '') => request(`/admin/faculty${query ? `?query=${encodeURIComponent(query)}` : ''}`),
   getFacultyById: (id) => request(`/admin/faculty/${id}`),
+  approveFacultyMember: (id) => request(`/admin/faculty/${id}/approve`, {
+    method: 'PUT'
+  }),
+  rejectFacultyMember: (id, reason = '') => request(`/admin/faculty/${id}/reject`, {
+    method: 'PUT',
+    body: JSON.stringify({ reason })
+  }),
   deleteFacultyMember: (id) => request(`/admin/faculty/${id}`, {
     method: 'DELETE'
   })

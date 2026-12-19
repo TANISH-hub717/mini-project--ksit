@@ -39,6 +39,19 @@ public class Venue {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    @Column(name = "is_featured", nullable = false)
+    private Boolean isFeatured = false;
+
+    @Column(name = "featured_order")
+    private Integer featuredOrder;
+
+    @Column(name = "hero_media_id")
+    private Long heroMediaId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "hero_display_mode", length = 20)
+    private VenueMediaType heroDisplayMode;
+
     @Column(name = "booking_instructions", columnDefinition = "TEXT")
     private String bookingInstructions;
 
@@ -72,6 +85,9 @@ public class Venue {
         }
         if (isActive == null) {
             isActive = true;
+        }
+        if (isFeatured == null) {
+            isFeatured = false;
         }
     }
 
@@ -172,6 +188,38 @@ public class Venue {
 
     public void setIsActive(Boolean active) {
         isActive = active;
+    }
+
+    public Boolean getIsFeatured() {
+        return isFeatured;
+    }
+
+    public void setIsFeatured(Boolean featured) {
+        isFeatured = featured;
+    }
+
+    public Integer getFeaturedOrder() {
+        return featuredOrder;
+    }
+
+    public void setFeaturedOrder(Integer featuredOrder) {
+        this.featuredOrder = featuredOrder;
+    }
+
+    public Long getHeroMediaId() {
+        return heroMediaId;
+    }
+
+    public void setHeroMediaId(Long heroMediaId) {
+        this.heroMediaId = heroMediaId;
+    }
+
+    public VenueMediaType getHeroDisplayMode() {
+        return heroDisplayMode;
+    }
+
+    public void setHeroDisplayMode(VenueMediaType heroDisplayMode) {
+        this.heroDisplayMode = heroDisplayMode;
     }
 
     public String getBookingInstructions() {

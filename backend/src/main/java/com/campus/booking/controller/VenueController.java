@@ -3,6 +3,7 @@ package com.campus.booking.controller;
 import com.campus.booking.dto.ApiResponse;
 import com.campus.booking.dto.AvailabilityCheckRequest;
 import com.campus.booking.dto.AvailabilityResponse;
+import com.campus.booking.dto.FeaturedVenuesRequest;
 import com.campus.booking.dto.VenueRequest;
 import com.campus.booking.dto.VenueResponse;
 import com.campus.booking.entity.VenueType;
@@ -32,6 +33,20 @@ public class VenueController {
                 ? venueService.getVenuesByType(type)
                 : venueService.getAllActiveVenues();
         return ResponseEntity.ok(ApiResponse.ok(list));
+    }
+
+    @GetMapping("/featured")
+    public ResponseEntity<ApiResponse<List<VenueResponse>>> getFeaturedVenues() {
+        List<VenueResponse> list = venueService.getFeaturedActiveVenues();
+        return ResponseEntity.ok(ApiResponse.ok(list));
+    }
+
+    @PutMapping("/featured")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<VenueResponse>>> updateFeaturedVenues(
+            @Valid @RequestBody FeaturedVenuesRequest request) {
+        List<VenueResponse> list = venueService.updateFeaturedVenues(request);
+        return ResponseEntity.ok(ApiResponse.ok("Homepage featured venues updated successfully", list));
     }
 
     @GetMapping("/admin/all")

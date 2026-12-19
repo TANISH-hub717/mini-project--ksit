@@ -189,7 +189,7 @@ export default function VenueCatalogSection({
             <input
               type="text"
               className="ksit-search-input"
-              placeholder="Search name, code, block, floor, room, or equipment..."
+              placeholder="Search name, block, floor or room"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               aria-label="Search campus venues"
@@ -241,7 +241,7 @@ export default function VenueCatalogSection({
                   type="number"
                   min="1"
                   className="form-control"
-                  placeholder="e.g. 50"
+                  placeholder="In numbers"
                   value={minCapacity}
                   onChange={(e) => setMinCapacity(e.target.value)}
                 />
@@ -253,7 +253,7 @@ export default function VenueCatalogSection({
                   type="number"
                   min="1"
                   className="form-control"
-                  placeholder="e.g. 500"
+                  placeholder="In numbers"
                   value={maxCapacity}
                   onChange={(e) => setMaxCapacity(e.target.value)}
                 />

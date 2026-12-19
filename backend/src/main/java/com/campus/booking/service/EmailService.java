@@ -1,5 +1,6 @@
 package com.campus.booking.service;
 
+import com.campus.booking.dto.NotificationEmailPayload;
 import com.campus.booking.entity.Booking;
 
 public interface EmailService {
@@ -7,4 +8,10 @@ public interface EmailService {
     void sendNewBookingNotificationToReceptionist(Booking booking);
 
     void sendBookingDecisionToFaculty(Booking booking, String decision, String remarks);
+
+    boolean sendRegistrationVerificationCode(String toEmail, String fullName, String code);
+
+    boolean sendPasswordChangeVerificationCode(String toEmail, String fullName, String code);
+
+    void sendPortalNotificationEmail(NotificationEmailPayload payload);
 }

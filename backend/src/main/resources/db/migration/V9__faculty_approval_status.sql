@@ -1,0 +1,2 @@
+ALTER TABLE app_user
+    ADD COLUMN approval_status VARCHAR(20) NOT NULL DEFAULT 'APPROVED';

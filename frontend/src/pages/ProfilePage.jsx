@@ -9,6 +9,8 @@ import PasswordRequirementsChecklist from '../components/PasswordRequirementsChe
 import { evaluatePasswordPolicy, getPasswordValidationError } from '../utils/passwordPolicy';
 import InlineDepartmentModal from '../components/InlineDepartmentModal';
 import InlineDesignationModal from '../components/InlineDesignationModal';
+import FormFieldLabel from '../components/FormFieldLabel';
+import { useFormEnterNavigation } from '../utils/formNavigation';
 import {
   User as UserIcon,
   Mail,
@@ -22,6 +24,8 @@ import {
   AlertTriangle,
   Plus,
   Shield,
+  ShieldCheck,
+  RefreshCw,
   HelpCircle
 } from 'lucide-react';
 
@@ -52,6 +56,22 @@ export default function ProfilePage() {
   const [savingPassword, setSavingPassword] = useState(false);
   const [passwordSuccess, setPasswordSuccess] = useState('');
   const [passwordError, setPasswordError] = useState('');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [sendingOtp, setSendingOtp] = useState(false);
+  const [verifyingOtp, setVerifyingOtp] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpMailDelivered, setOtpMailDelivered] = useState(true);
+  const { formRef: profileFormRef, handleKeyDown: handleProfileKeyDown } = useFormEnterNavigation();
+  const { formRef: passwordFormRef, handleKeyDown: handlePasswordKeyDown } = useFormEnterNavigation();
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const id = setTimeout(() => setOtpCooldown((c) => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(id);
+  }, [otpCooldown]);
 
   // Forgot password flow from profile
   const [resetSending, setResetSending] = useState(false);
@@ -64,8 +84,9 @@ export default function ProfilePage() {
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
-  // Check if current user logged in with Google provider
+  // Check if current user logged in with Google provider or has not configured a local password yet
   const isGoogleAccount = auth?.currentUser?.providerData?.some(p => p.providerId === 'google.com');
+  const needsInitialPasswordSetup = user?.passwordConfigured === false;
 
   useEffect(() => {
     api.getDepartments().then(res => {
@@ -91,6 +112,12 @@ export default function ProfilePage() {
       return;
     }
 
+    const phoneDigits = phone.replace(/\D/g, '');
+    if (!phone.trim() || phoneDigits.length < 10) {
+      setProfileError('Please enter a valid 10-digit contact number.');
+      return;
+    }
+
     setSavingProfile(true);
     try {
       await updateProfile({
@@ -113,7 +140,7 @@ export default function ProfilePage() {
     setPasswordError('');
     setPasswordSuccess('');
 
-    if (!currentPassword || !newPassword) {
+    if ((!needsInitialPasswordSetup && !currentPassword) || !newPassword) {
       setPasswordError('Please fill in all password fields.');
       return;
     }
@@ -129,10 +156,15 @@ export default function ProfilePage() {
       return;
     }
 
+    if (!otpVerified) {
+      setPasswordError('Please send and verify the 6-digit email verification code first.');
+      return;
+    }
+
     setSavingPassword(true);
     try {
       // 1. Update backend password
-      await changePassword(currentPassword, newPassword);
+      await changePassword(currentPassword, newPassword, otpCode.trim());
 
       // 2. Also update Firebase password if user is logged into Firebase
       try {
@@ -145,6 +177,10 @@ export default function ProfilePage() {
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
+      setOtpSent(false);
+      setOtpVerified(false);
+      setOtpCode('');
+      setOtpError('');
     } catch (err) {
       const msg = err.message || 'Failed to update password. Please check your current password.';
       if (msg.toLowerCase().includes('incorrect current password') && auth?.currentUser) {
@@ -156,6 +192,44 @@ export default function ProfilePage() {
       }
     } finally {
       setSavingPassword(false);
+    }
+  };
+
+  const handleSendPasswordOtp = async () => {
+    if (otpCooldown > 0 || sendingOtp) return;
+    setPasswordError('');
+    setPasswordSuccess('');
+    setOtpError('');
+    setSendingOtp(true);
+    try {
+      const res = await api.sendPasswordChangeCode();
+      setOtpMailDelivered(Boolean(res.data?.mailDelivered));
+      setOtpCooldown(res.data?.resendCooldownSeconds || 60);
+      setOtpCode('');
+      setOtpVerified(false);
+      setOtpSent(true);
+    } catch (err) {
+      setOtpError(err.message || 'Could not send verification code.');
+    } finally {
+      setSendingOtp(false);
+    }
+  };
+
+  const handleVerifyPasswordOtp = async () => {
+    const clean = otpCode.trim();
+    if (!/^\d{6}$/.test(clean)) {
+      setOtpError('Please enter the 6-digit verification code.');
+      return;
+    }
+    setOtpError('');
+    setVerifyingOtp(true);
+    try {
+      await api.verifyPasswordChangeCode({ code: clean });
+      setOtpVerified(true);
+    } catch (err) {
+      setOtpError(err.message || 'Invalid verification code.');
+    } finally {
+      setVerifyingOtp(false);
     }
   };
 
@@ -237,7 +311,7 @@ export default function ProfilePage() {
             </div>
           )}
 
-          <form onSubmit={handleUpdateProfile}>
+          <form ref={profileFormRef} onKeyDown={handleProfileKeyDown} onSubmit={handleUpdateProfile}>
             {/* College Email (Read-Only) */}
             <div className="form-group" style={{ marginBottom: '1rem' }}>
               <label className="form-label">College Email Address (Immutable)</label>
@@ -268,7 +342,7 @@ export default function ProfilePage() {
 
             {/* Full Name */}
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label className="form-label">Full Name *</label>
+              <FormFieldLabel required>Full Name</FormFieldLabel>
               <div className="input-with-icon">
                 <UserIcon size={16} className="input-icon" />
                 <input
@@ -283,9 +357,7 @@ export default function ProfilePage() {
 
             {/* Staff / Faculty ID (Optional) */}
             <div className="form-group" style={{ marginBottom: '1rem' }}>
-              <label className="form-label">
-                Staff / Faculty ID <span style={{ color: 'var(--color-text-muted)', fontWeight: 400 }}>(Optional)</span>
-              </label>
+              <FormFieldLabel optional>Staff / Faculty ID</FormFieldLabel>
               <div className="input-with-icon">
                 <IdCard size={16} className="input-icon" />
                 <input
@@ -354,17 +426,23 @@ export default function ProfilePage() {
 
             {/* Contact Phone */}
             <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-              <label className="form-label">Contact Phone</label>
+              <FormFieldLabel required>Contact Phone</FormFieldLabel>
               <div className="input-with-icon">
                 <Phone size={16} className="input-icon" />
                 <input
                   type="tel"
                   className="form-control"
-
+                  placeholder="10-digit mobile number"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  required
                 />
               </div>
+              {phone.trim() && phone.replace(/\D/g, '').length < 10 && (
+                <p className="password-mismatch-msg" role="alert">
+                  Please enter a 10-digit mobile number.
+                </p>
+              )}
             </div>
 
             <button
@@ -387,125 +465,240 @@ export default function ProfilePage() {
               <h3 className="form-card-title" style={{ margin: 0 }}>Security & Password</h3>
             </div>
 
-            {isGoogleAccount ? (
-              <div className="alert alert-info">
-                <CheckCircle2 size={18} />
+            {needsInitialPasswordSetup ? (
+              <div className="alert alert-info" style={{ marginBottom: '1rem', fontSize: '0.84rem' }}>
+                <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
                 <div>
-                  <strong>Google Authentication Active</strong>
-                  <p style={{ margin: '0.35rem 0 0', fontSize: '0.85rem' }}>
-                    You are signed in via Google. Password management and two-factor authentication are handled securely through your Google Account.
+                  <strong>Set Your Portal Password (First-Time Setup)</strong>
+                  <p style={{ margin: '0.25rem 0 0' }}>
+                    You registered via Google. Create a portal password below with email OTP verification so you can also sign in using your email and password.
                   </p>
                 </div>
               </div>
             ) : (
-              <>
-                <div className="alert alert-info" style={{ marginBottom: '1rem', fontSize: '0.825rem' }}>
-                  <HelpCircle size={16} style={{ flexShrink: 0 }} />
-                  <span>
-                    Use the form below to change your local portal password. If you previously reset your password via <strong>Email Reset Link</strong>, use <strong>Email Reset Link</strong> below to manage your Firebase password.
-                  </span>
+              <div className="alert alert-info" style={{ marginBottom: '1rem', fontSize: '0.825rem' }}>
+                <HelpCircle size={16} style={{ flexShrink: 0 }} />
+                <span>
+                  {isGoogleAccount
+                    ? 'Your Google account also has a portal password configured. Verify your email with a 6-digit OTP below to update it.'
+                    : <>Use the form below to change your local portal password. If you previously reset your password via <strong>Email Reset Link</strong>, use <strong>Email Reset Link</strong> below to manage your Firebase password.</>}
+                </span>
+              </div>
+            )}
+
+            {passwordSuccess && (
+              <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+                <CheckCircle2 size={16} />
+                <span>{passwordSuccess}</span>
+              </div>
+            )}
+
+            {passwordError && (
+              <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+                <AlertCircle size={16} />
+                <span>{passwordError}</span>
+              </div>
+            )}
+
+            <form ref={passwordFormRef} onKeyDown={handlePasswordKeyDown} onSubmit={handleChangePassword}>
+              {!needsInitialPasswordSetup && (
+                <div className="form-group" style={{ marginBottom: '1rem' }}>
+                  <label className="form-label">Current Password *</label>
+                  <PasswordField
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                    placeholder="••••••••"
+                    autoComplete="current-password"
+                    required
+                  />
                 </div>
+              )}
 
-                {passwordSuccess && (
-                  <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
-                    <CheckCircle2 size={16} />
-                    <span>{passwordSuccess}</span>
-                  </div>
+              <div className="form-group" style={{ marginBottom: '1rem' }}>
+                <div className="password-label-row">
+                  <label className="form-label">New Password *</label>
+                  <PasswordInfoButton />
+                </div>
+                <PasswordField
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  autoComplete="new-password"
+                  required
+                />
+                <PasswordRequirementsChecklist password={newPassword} />
+              </div>
+
+              <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                <label className="form-label">Confirm New Password *</label>
+                <PasswordField
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Re-enter new password"
+                  autoComplete="new-password"
+                  required
+                />
+                {confirmPassword && newPassword !== confirmPassword && (
+                  <p className="password-mismatch-msg" role="alert">
+                    New passwords do not match.
+                  </p>
                 )}
+              </div>
 
-                {passwordError && (
-                  <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
-                    <AlertCircle size={16} />
-                    <span>{passwordError}</span>
-                  </div>
-                )}
-
-                <form onSubmit={handleChangePassword}>
-                  <div className="form-group" style={{ marginBottom: '1rem' }}>
-                    <label className="form-label">Current Password *</label>
-                    <PasswordField
-                      value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
-                      placeholder="••••••••"
-                      autoComplete="current-password"
-                      required
-                    />
-                  </div>
-
-                  <div className="form-group" style={{ marginBottom: '1rem' }}>
-                    <div className="password-label-row">
-                      <label className="form-label">New Password *</label>
-                      <PasswordInfoButton />
-                    </div>
-                    <PasswordField
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Min 8 chars, upper, lower, number"
-                      autoComplete="new-password"
-                      required
-                    />
-                    <PasswordRequirementsChecklist password={newPassword} />
-                  </div>
-
-                  <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-                    <label className="form-label">Confirm New Password *</label>
-                    <PasswordField
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Re-enter new password"
-                      autoComplete="new-password"
-                      required
-                    />
-                    {confirmPassword && newPassword !== confirmPassword && (
-                      <p className="password-mismatch-msg" role="alert">
-                        New passwords do not match.
-                      </p>
-                    )}
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <button
-                      type="submit"
-                      className="btn btn-secondary"
-                      disabled={
-                        savingPassword ||
-                        !currentPassword ||
-                        !evaluatePasswordPolicy(newPassword).isValid ||
-                        newPassword !== confirmPassword
-                      }
-                    >
-                      <Lock size={16} />
-                      <span>{savingPassword ? 'Updating Password...' : 'Change Password'}</span>
-                    </button>
-
+              <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+                <label className="form-label">Email Verification *</label>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: '0.84rem', color: 'var(--color-text-secondary)' }}>
+                    Code will be sent to <strong>{user?.email}</strong>
+                  </span>
+                  {!otpVerified && (
                     <button
                       type="button"
-                      onClick={handleSendResetEmail}
-                      disabled={resetSending}
-                      className="auth-link"
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
+                      className="btn btn-secondary btn-sm"
+                      onClick={handleSendPasswordOtp}
+                      disabled={sendingOtp || otpCooldown > 0}
                     >
-                      <HelpCircle size={14} />
-                      <span>{resetSending ? 'Sending reset link...' : 'Email Reset Link'}</span>
+                      {sendingOtp
+                        ? 'Sending...'
+                        : otpSent
+                          ? (otpCooldown > 0 ? `Resend (${otpCooldown}s)` : 'Resend Code')
+                          : 'Send Verification Code'}
                     </button>
+                  )}
+                </div>
+
+                {otpError && (
+                  <div className="alert alert-error" style={{ marginTop: '0.6rem', marginBottom: 0, padding: '0.55rem 0.75rem', fontSize: '0.84rem' }}>
+                    <AlertCircle size={15} />
+                    <span>{otpError}</span>
                   </div>
+                )}
 
-                  {resetSuccess && (
-                    <div className="alert alert-success" style={{ marginTop: '1rem' }}>
-                      <CheckCircle2 size={16} />
-                      <span style={{ fontSize: '0.85rem' }}>{resetSuccess}</span>
+                {otpSent && !otpVerified && (
+                  <div
+                    style={{
+                      marginTop: '0.7rem',
+                      padding: '0.85rem 1rem',
+                      borderRadius: '8px',
+                      backgroundColor: '#f0f4ff',
+                      border: '1px solid #c7d2fe'
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, fontSize: '0.88rem', color: 'var(--color-ksit-navy)', marginBottom: '0.3rem' }}>
+                      <ShieldCheck size={16} />
+                      <span>Enter Verification Code</span>
                     </div>
-                  )}
+                    <p style={{ fontSize: '0.81rem', color: 'var(--color-text-secondary)', marginBottom: '0.6rem', lineHeight: 1.4 }}>
+                      {otpMailDelivered
+                        ? <>We sent a 6-digit code to <strong>{user?.email}</strong> (valid for 2 minutes).</>
+                        : <>SMTP is not configured locally. Check the Spring Boot backend console for the 6-digit code generated for <strong>{user?.email}</strong>.</>}
+                    </p>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <input
+                        id="profile-password-otp"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        className="form-control"
+                        placeholder="6-digit OTP"
+                        value={otpCode}
+                        onChange={(e) => {
+                          setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                          if (otpError) setOtpError('');
+                        }}
+                        style={{ flex: '1 1 150px', maxWidth: '200px' }}
+                      />
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={handleVerifyPasswordOtp}
+                        disabled={verifyingOtp || !/^\d{6}$/.test(otpCode.trim())}
+                      >
+                        {verifyingOtp ? 'Verifying...' : 'Verify OTP'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        disabled={otpCooldown > 0 || sendingOtp}
+                        onClick={handleSendPasswordOtp}
+                      >
+                        <RefreshCw size={13} />
+                        <span>{otpCooldown > 0 ? `${otpCooldown}s` : 'Resend'}</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
 
-                  {resetError && (
-                    <div className="alert alert-error" style={{ marginTop: '1rem' }}>
-                      <AlertCircle size={16} />
-                      <span style={{ fontSize: '0.85rem' }}>{resetError}</span>
-                    </div>
-                  )}
-                </form>
-              </>
-            )}
+                {otpVerified && (
+                  <div
+                    style={{
+                      marginTop: '0.6rem',
+                      padding: '0.55rem 0.85rem',
+                      borderRadius: '8px',
+                      backgroundColor: '#ecfdf5',
+                      border: '1px solid #a7f3d0',
+                      color: '#065f46',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      fontSize: '0.85rem',
+                      fontWeight: 600
+                    }}
+                  >
+                    <CheckCircle2 size={16} />
+                    <span>Email verified ({user?.email})</span>
+                  </div>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+                <button
+                  type="submit"
+                  className="btn btn-secondary"
+                  disabled={
+                    savingPassword ||
+                    (!needsInitialPasswordSetup && !currentPassword) ||
+                    !otpVerified ||
+                    !evaluatePasswordPolicy(newPassword).isValid ||
+                    newPassword !== confirmPassword
+                  }
+                >
+                  <Lock size={16} />
+                  <span>
+                    {savingPassword
+                      ? 'Updating Password...'
+                      : needsInitialPasswordSetup
+                        ? 'Set Portal Password'
+                        : 'Change Password'}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSendResetEmail}
+                  disabled={resetSending}
+                  className="auth-link"
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}
+                >
+                  <HelpCircle size={14} />
+                  <span>{resetSending ? 'Sending reset link...' : 'Email Reset Link'}</span>
+                </button>
+              </div>
+
+              {resetSuccess && (
+                <div className="alert alert-success" style={{ marginTop: '1rem' }}>
+                  <CheckCircle2 size={16} />
+                  <span style={{ fontSize: '0.85rem' }}>{resetSuccess}</span>
+                </div>
+              )}
+
+              {resetError && (
+                <div className="alert alert-error" style={{ marginTop: '1rem' }}>
+                  <AlertCircle size={16} />
+                  <span style={{ fontSize: '0.85rem' }}>{resetError}</span>
+                </div>
+              )}
+            </form>
           </div>
 
           {/* Delete Account Card */}

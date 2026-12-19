@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import EventTimelineModal from '../../components/EventTimelineModal';
+import FormFieldLabel from '../../components/FormFieldLabel';
 import { formatDate, formatDateTime } from '../../utils/dateFormat';
 import {
   GitPullRequest, ArrowRight, CheckCircle2, XCircle, History,
@@ -26,6 +27,17 @@ export default function AdminChangeRequestsPage() {
 
   // Timeline modal
   const [timelineBooking, setTimelineBooking] = useState(null);
+
+  useEffect(() => {
+    if (!rejectTarget) return;
+    const onEsc = (e) => {
+      if (e.key === 'Escape' && !confirmRejectOpen && !processing) {
+        setRejectTarget(null);
+      }
+    };
+    document.addEventListener('keydown', onEsc);
+    return () => document.removeEventListener('keydown', onEsc);
+  }, [rejectTarget, confirmRejectOpen, processing]);
 
   const loadRequests = useCallback(async () => {
     try {
@@ -258,7 +270,7 @@ export default function AdminChangeRequestsPage() {
                 The original confirmed booking for <strong>{rejectTarget.eventTitle}</strong> will remain intact. Please provide a rejection reason for the faculty organiser.
               </p>
               <div className="form-group">
-                <label className="form-label">Rejection Reason *</label>
+                <FormFieldLabel required>Rejection Reason</FormFieldLabel>
                 <textarea
                   className="form-control"
                   rows={3}
