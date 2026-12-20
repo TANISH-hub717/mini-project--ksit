@@ -22,15 +22,22 @@ public class AuthController {
         this.emailVerificationService = emailVerificationService;
     }
 
+    private static String buildCodeSendMessage(EmailVerificationService.SendCodeResult result) {
+        if (result.mailDelivered()) {
+            return "A 6-digit verification code has been sent to your email.";
+        }
+        if (result.smtpConfigured()) {
+            return "Verification code generated, but SMTP email delivery failed — check network connection and backend console.";
+        }
+        return "Verification code generated (SMTP not configured — check backend console).";
+    }
+
     @PostMapping("/send-registration-code")
     public ResponseEntity<ApiResponse<EmailVerificationService.SendCodeResult>> sendRegistrationCode(
             @Valid @RequestBody SendVerificationCodeRequest request) {
         EmailVerificationService.SendCodeResult result =
                 emailVerificationService.sendRegistrationCode(request.getEmail(), request.getFullName());
-        String msg = result.mailDelivered()
-                ? "A 6-digit verification code has been sent to your email."
-                : "Verification code generated (SMTP not configured — check backend console).";
-        return ResponseEntity.ok(ApiResponse.ok(msg, result));
+        return ResponseEntity.ok(ApiResponse.ok(buildCodeSendMessage(result), result));
     }
 
     @PostMapping("/verify-registration-code")
@@ -97,10 +104,7 @@ public class AuthController {
         }
         EmailVerificationService.SendCodeResult result =
                 emailVerificationService.sendOnboardingPasswordCode(principal.getUser().getEmail(), principal.getUser().getFullName());
-        String msg = result.mailDelivered()
-                ? "A 6-digit verification code has been sent to your email."
-                : "Verification code generated (SMTP not configured — check backend console).";
-        return ResponseEntity.ok(ApiResponse.ok(msg, result));
+        return ResponseEntity.ok(ApiResponse.ok(buildCodeSendMessage(result), result));
     }
 
     @PostMapping("/onboarding/verify-code")
@@ -151,10 +155,7 @@ public class AuthController {
         }
         EmailVerificationService.SendCodeResult result =
                 emailVerificationService.sendPasswordChangeCode(principal.getUser().getEmail(), principal.getUser().getFullName());
-        String msg = result.mailDelivered()
-                ? "A 6-digit verification code has been sent to your email."
-                : "Verification code generated (SMTP not configured — check backend console).";
-        return ResponseEntity.ok(ApiResponse.ok(msg, result));
+        return ResponseEntity.ok(ApiResponse.ok(buildCodeSendMessage(result), result));
     }
 
     @PostMapping("/verify-password-change-code")

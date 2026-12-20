@@ -20,8 +20,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
@@ -39,6 +41,7 @@ public class BookingService {
     private final BookingReferenceGenerator referenceGenerator;
     private final BookingConflictChecker conflictChecker;
 
+    private static final DateTimeFormatter TIME_12H_FMT = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
     private static final List<BookingStatus> BLOCKING_STATUSES =
             Arrays.asList(BookingStatus.PENDING, BookingStatus.APPROVED);
 
@@ -168,7 +171,9 @@ public class BookingService {
                 saved,
                 "BOOKING_SUBMITTED",
                 null,
-                saved.getVenue().getName() + " on " + saved.getEventDate() + (isWholeDay ? " (Whole Day)" : " (" + saved.getStartTime() + " - " + saved.getEndTime() + ")"),
+                saved.getVenue().getName() + " on " + saved.getEventDate() + (isWholeDay
+                        ? " (Whole Day)"
+                        : " (" + saved.getStartTime().format(TIME_12H_FMT) + " - " + saved.getEndTime().format(TIME_12H_FMT) + ")"),
                 currentUser,
                 "Booking request submitted"
         );

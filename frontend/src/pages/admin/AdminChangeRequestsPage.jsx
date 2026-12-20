@@ -3,7 +3,7 @@ import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import EventTimelineModal from '../../components/EventTimelineModal';
 import FormFieldLabel from '../../components/FormFieldLabel';
-import { formatDate, formatDateTime } from '../../utils/dateFormat';
+import { formatDate, formatDateTime, formatTime12 } from '../../utils/dateFormat';
 import {
   GitPullRequest, ArrowRight, CheckCircle2, XCircle, History,
   AlertCircle, Calendar, Clock, Building2, Users, RefreshCw
@@ -174,7 +174,7 @@ export default function AdminChangeRequestsPage() {
                   <div className="comparison-box-title">CURRENT BOOKING</div>
                   <div className="comparison-row"><Building2 size={14} /> {cr.currentVenueName}</div>
                   <div className="comparison-row"><Calendar size={14} /> {formatDate(cr.currentEventDate)}</div>
-                  <div className="comparison-row"><Clock size={14} /> {cr.currentWholeDay ? 'Whole Day' : `${cr.currentStartTime?.slice(0, 5)} – ${cr.currentEndTime?.slice(0, 5)}`}</div>
+                  <div className="comparison-row"><Clock size={14} /> {cr.currentWholeDay ? 'Whole Day' : `${formatTime12(cr.currentStartTime)} – ${formatTime12(cr.currentEndTime)}`}</div>
                   <div className="comparison-row"><Users size={14} /> {cr.currentAttendees} attendees</div>
                 </div>
 
@@ -194,7 +194,7 @@ export default function AdminChangeRequestsPage() {
                     <>
                       <div className="comparison-row"><Building2 size={14} /> {cr.proposedVenueName}</div>
                       <div className="comparison-row"><Calendar size={14} /> {formatDate(cr.proposedEventDate)}</div>
-                      <div className="comparison-row"><Clock size={14} /> {cr.proposedWholeDay ? 'Whole Day' : `${cr.proposedStartTime?.slice(0, 5)} – ${cr.proposedEndTime?.slice(0, 5)}`}</div>
+                      <div className="comparison-row"><Clock size={14} /> {cr.proposedWholeDay ? 'Whole Day' : `${formatTime12(cr.proposedStartTime)} – ${formatTime12(cr.proposedEndTime)}`}</div>
                       <div className="comparison-row"><Users size={14} /> {cr.proposedAttendees} attendees</div>
                     </>
                   )}

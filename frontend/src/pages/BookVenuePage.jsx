@@ -7,7 +7,7 @@ import UnifiedDatePicker from '../components/UnifiedDatePicker';
 import FormFieldLabel from '../components/FormFieldLabel';
 import { useFormEnterNavigation } from '../utils/formNavigation';
 import VenueImageGallery from '../components/VenueImageGallery';
-import { formatBookingSlot } from '../utils/dateFormat';
+import { formatBookingSlot, formatDate, formatTime12 } from '../utils/dateFormat';
 import campusImg from '../assets/ksit/Slide1.jpg';
 import {
   Building2,
@@ -185,7 +185,7 @@ export default function BookVenuePage() {
         return;
       }
       if (!startTime || !endTime) {
-        setError('Please select both start and end times in valid 24-hour HH:mm format.');
+        setError('Please select both start and end times in valid hh:mm AM/PM format.');
         return;
       }
       const startMins = toMinutes(startTime);
@@ -274,7 +274,7 @@ export default function BookVenuePage() {
         return;
       }
       if (!startTime || !endTime) {
-        setError('Please select both start and end times in valid 24-hour HH:mm format.');
+        setError('Please select both start and end times in valid hh:mm AM/PM format.');
         focusFirstInvalid();
         return;
       }
@@ -566,30 +566,30 @@ export default function BookVenuePage() {
               {wholeDay ? (
                 <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
                   <div className="whole-day-info-pill">
-                    Reserves the selected venue for the entire date (00:00 – 23:59).
+                    Reserves the selected venue for the entire date (12:00 AM – 11:59 PM).
                   </div>
                 </div>
               ) : (
                 <>
                   <div className="form-group">
-                    <FormFieldLabel htmlFor="booking-start-time" required>Start Time (24h)</FormFieldLabel>
+                    <FormFieldLabel htmlFor="booking-start-time" required>Start Time</FormFieldLabel>
                     <TimeSlotPicker
                       id="booking-start-time"
                       value={startTime}
                       onChange={handleStartTimeChange}
-                      placeholder="HH:MM"
+                      placeholder="hh:mm AM/PM"
                       required
                     />
                   </div>
 
                   <div className="form-group">
-                    <FormFieldLabel htmlFor="booking-end-time" required>End Time (24h)</FormFieldLabel>
+                    <FormFieldLabel htmlFor="booking-end-time" required>End Time</FormFieldLabel>
                     <TimeSlotPicker
                       id="booking-end-time"
                       value={endTime}
                       onChange={handleEndTimeChange}
                       minTime={startTime || null}
-                      placeholder="HH:MM"
+                      placeholder="hh:mm AM/PM"
                       required
                     />
                   </div>
@@ -616,14 +616,14 @@ export default function BookVenuePage() {
                       {availabilityResult.message || 'Another event is already scheduled during this interval.'}
                       {availabilityResult.earliestAvailableStartTime && (
                         <div style={{ marginTop: '0.3rem', fontSize: '0.82rem', fontWeight: 600 }}>
-                          Earliest available start time: {String(availabilityResult.earliestAvailableStartTime).slice(0, 5)}
+                          Earliest available start time: {formatTime12(String(availabilityResult.earliestAvailableStartTime))}
                         </div>
                       )}
                       {Array.isArray(availabilityResult.bookedSlots) && availabilityResult.bookedSlots.length > 0 && (
                         <div style={{ marginTop: '0.35rem', fontSize: '0.78rem', opacity: 0.92 }}>
-                          Scheduled on {availabilityResult.eventDate} (30-min buffer applies before &amp; after):{' '}
+                          Scheduled on {formatDate(availabilityResult.eventDate)} (30-min buffer applies before &amp; after):{' '}
                           {availabilityResult.bookedSlots
-                            .map((s) => `${String(s.startTime).slice(0, 5)}–${String(s.endTime).slice(0, 5)}`)
+                            .map((s) => `${formatTime12(String(s.startTime))}–${formatTime12(String(s.endTime))}`)
                             .join(', ')}
                         </div>
                       )}

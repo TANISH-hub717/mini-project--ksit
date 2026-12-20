@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import EventManagementModal from '../components/EventManagementModal';
 import EventTimelineModal from '../components/EventTimelineModal';
-import { formatDate, formatBookingSlot } from '../utils/dateFormat';
+import { formatDate, formatBookingSlot, formatTime12 } from '../utils/dateFormat';
 import { 
   Building2, 
   Calendar, 
@@ -163,7 +163,7 @@ export default function FacultyDashboard() {
                     <div className="panel-item-main">
                       <h4>{b.title}</h4>
                       <p className="panel-item-sub">
-                        {b.venueName} • {b.wholeDay ? 'Whole Day' : `${b.startTime?.substring(0, 5)} - ${b.endTime?.substring(0, 5)}`}
+                        {b.venueName} • {b.wholeDay ? 'Whole Day' : `${formatTime12(b.startTime)} - ${formatTime12(b.endTime)}`}
                       </p>
                     </div>
                     <div className="panel-item-side">

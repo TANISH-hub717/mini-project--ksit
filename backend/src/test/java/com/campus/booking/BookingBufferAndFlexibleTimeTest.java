@@ -141,7 +141,7 @@ public class BookingBufferAndFlexibleTimeTest {
             assertFalse(av.isAvailable(), "Start " + start + " must be unavailable");
             assertTrue(av.isBufferConflict(), "Start " + start + " must flag bufferConflict");
             assertEquals(LocalTime.of(10, 30), av.getEarliestAvailableStartTime());
-            assertTrue(av.getMessage().contains("10:30"), "Message should indicate earliest start 10:30: " + av.getMessage());
+            assertTrue(av.getMessage().contains("10:30 AM"), "Message should indicate earliest start 10:30 AM: " + av.getMessage());
 
             BookingConflictException ex = assertThrows(BookingConflictException.class, () ->
                     bookingService.createBooking(buildReq(venue1, d, false, start, end, "Too Close " + start), facultyB)

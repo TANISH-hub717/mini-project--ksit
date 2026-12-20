@@ -4,7 +4,7 @@ import ConfirmationDialog from '../../components/ConfirmationDialog';
 import EventTimelineModal, { EventTimelineList } from '../../components/EventTimelineModal';
 import EventManagementModal from '../../components/EventManagementModal';
 import UnifiedDatePicker from '../../components/UnifiedDatePicker';
-import { formatDate, formatDateTime, formatBookingSlot } from '../../utils/dateFormat';
+import { formatDate, formatDateTime, formatBookingSlot, formatTime12 } from '../../utils/dateFormat';
 import { 
   Archive, 
   Search, 
@@ -367,7 +367,7 @@ export default function AdminHistoryPage() {
                   <td>
                     <div>{formatDate(booking.eventDate)}</div>
                     <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                      {booking.wholeDay ? 'Whole Day' : `${booking.startTime?.substring(0, 5)} - ${booking.endTime?.substring(0, 5)}`}
+                      {booking.wholeDay ? 'Whole Day' : `${formatTime12(booking.startTime)} - ${formatTime12(booking.endTime)}`}
                     </div>
                   </td>
                   <td>

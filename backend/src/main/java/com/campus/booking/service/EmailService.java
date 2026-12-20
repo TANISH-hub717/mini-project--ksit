@@ -14,4 +14,8 @@ public interface EmailService {
     boolean sendPasswordChangeVerificationCode(String toEmail, String fullName, String code);
 
     void sendPortalNotificationEmail(NotificationEmailPayload payload);
+
+    default boolean isSmtpConfigured() {
+        return false;
+    }
 }

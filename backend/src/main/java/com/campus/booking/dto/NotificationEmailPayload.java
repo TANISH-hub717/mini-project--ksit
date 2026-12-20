@@ -24,7 +24,10 @@ public record NotificationEmailPayload(
         String facultyDesignation,
         String facultyStaffId,
         String registrationMethod,
-        String submittedAt
+        String submittedAt,
+        String reasonText,
+        String previousScheduleSummary,
+        String updatedScheduleSummary
 ) {
     public NotificationEmailPayload(
             String recipientEmail,
@@ -70,6 +73,66 @@ public record NotificationEmailPayload(
                 purpose,
                 actionUrl,
                 null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null
+        );
+    }
+
+    public NotificationEmailPayload(
+            String recipientEmail,
+            String recipientName,
+            boolean recipientIsAdmin,
+            String notificationType,
+            String title,
+            String message,
+            Long bookingId,
+            String bookingReference,
+            String eventTitle,
+            String bookingStatus,
+            String venueName,
+            String venueType,
+            String eventDate,
+            String slotText,
+            String departmentName,
+            String organizerName,
+            String organizerEmail,
+            Integer attendees,
+            String purpose,
+            String actionUrl,
+            String facultyDesignation,
+            String facultyStaffId,
+            String registrationMethod,
+            String submittedAt
+    ) {
+        this(
+                recipientEmail,
+                recipientName,
+                recipientIsAdmin,
+                notificationType,
+                title,
+                message,
+                bookingId,
+                bookingReference,
+                eventTitle,
+                bookingStatus,
+                venueName,
+                venueType,
+                eventDate,
+                slotText,
+                departmentName,
+                organizerName,
+                organizerEmail,
+                attendees,
+                purpose,
+                actionUrl,
+                facultyDesignation,
+                facultyStaffId,
+                registrationMethod,
+                submittedAt,
                 null,
                 null,
                 null

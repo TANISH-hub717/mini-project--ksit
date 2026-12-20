@@ -37,6 +37,7 @@ export default function EmailOtpVerificationSection({
   const [otpNotice, setOtpNotice] = useState('');
   const [resendCooldown, setResendCooldown] = useState(0);
   const [mailDelivered, setMailDelivered] = useState(true);
+  const [smtpConfigured, setSmtpConfigured] = useState(true);
 
   const emailInputRef = useRef(null);
   const sendBtnRef = useRef(null);
@@ -93,6 +94,7 @@ export default function EmailOtpVerificationSection({
         fullName: (fullName || '').trim()
       });
       setMailDelivered(Boolean(res.data?.mailDelivered));
+      setSmtpConfigured(Boolean(res.data?.smtpConfigured ?? res.data?.mailDelivered));
       setResendCooldown(res.data?.resendCooldownSeconds || 60);
       onVerificationCodeChange('');
       onVerifiedChange(false);
@@ -269,7 +271,9 @@ export default function EmailOtpVerificationSection({
           <p style={{ fontSize: '0.81rem', color: 'var(--color-text-secondary)', marginBottom: '0.6rem', lineHeight: 1.4 }}>
             {mailDelivered
               ? <>We sent a 6-digit code to <strong>{email.trim().toLowerCase()}</strong>. {expiryHint}</>
-              : <>SMTP is not configured locally. Check the Spring Boot backend console for the 6-digit code generated for <strong>{email.trim().toLowerCase()}</strong>.</>}
+              : smtpConfigured
+                ? <>SMTP is configured, but could not reach the mail server. Check your network connection or the Spring Boot backend console for the 6-digit code generated for <strong>{email.trim().toLowerCase()}</strong>.</>
+                : <>SMTP is not configured locally. Check the Spring Boot backend console for the 6-digit code generated for <strong>{email.trim().toLowerCase()}</strong>.</>}
           </p>
           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
             <input

@@ -495,7 +495,7 @@ export default function EventManagementModal({
                         id="faculty-proposed-start"
                         value={proposedStart}
                         onChange={(val) => { setProposedStart(val); setAvailability(null); }}
-                        placeholder="Select start time"
+                        placeholder="hh:mm AM/PM"
                         required
                       />
                     </div>
@@ -505,7 +505,7 @@ export default function EventManagementModal({
                         id="faculty-proposed-end"
                         value={proposedEnd}
                         onChange={(val) => { setProposedEnd(val); setAvailability(null); }}
-                        placeholder="Select end time"
+                        placeholder="hh:mm AM/PM"
                         minTime={proposedStart}
                         required
                       />
@@ -514,7 +514,7 @@ export default function EventManagementModal({
                 ) : (
                   <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
                     <div className="form-hint" style={{ padding: '0.5rem 0.75rem', background: 'var(--color-bg-subtle, #f8fafc)', borderRadius: '6px', border: '1px solid var(--color-border)', width: '100%' }}>
-                      Whole Day reserves the venue for the entire selected future date (00:00 – 23:59).
+                      Whole Day reserves the venue for the entire selected future date (12:00 AM – 11:59 PM).
                     </div>
                   </div>
                 )}
@@ -668,7 +668,7 @@ export default function EventManagementModal({
                         id="admin-proposed-start"
                         value={proposedStart}
                         onChange={(val) => { setProposedStart(val); setAvailability(null); }}
-                        placeholder="Select start time"
+                        placeholder="hh:mm AM/PM"
                         required
                       />
                     </div>
@@ -678,7 +678,7 @@ export default function EventManagementModal({
                         id="admin-proposed-end"
                         value={proposedEnd}
                         onChange={(val) => { setProposedEnd(val); setAvailability(null); }}
-                        placeholder="Select end time"
+                        placeholder="hh:mm AM/PM"
                         minTime={proposedStart}
                         required
                       />
@@ -687,7 +687,7 @@ export default function EventManagementModal({
                 ) : (
                   <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
                     <div className="form-hint" style={{ padding: '0.5rem 0.75rem', background: 'var(--color-bg-subtle, #f8fafc)', borderRadius: '6px', border: '1px solid var(--color-border)', width: '100%' }}>
-                      Whole Day reserves the venue for the entire selected future date (00:00 – 23:59).
+                      Whole Day reserves the venue for the entire selected future date (12:00 AM – 11:59 PM).
                     </div>
                   </div>
                 )}

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
 import EventManagementModal from '../../components/EventManagementModal';
 import FormFieldLabel from '../../components/FormFieldLabel';
-import { formatDate } from '../../utils/dateFormat';
+import { formatDate, formatTime12 } from '../../utils/dateFormat';
 import {
   Building2,
   Calendar,
@@ -298,7 +298,7 @@ export default function AdminDashboard() {
                       <td>
                         <div>{formatDate(booking.eventDate)}</div>
                         <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                          {booking.wholeDay ? 'Whole Day' : `${booking.startTime?.substring(0, 5)} - ${booking.endTime?.substring(0, 5)}`}
+                          {booking.wholeDay ? 'Whole Day' : `${formatTime12(booking.startTime)} - ${formatTime12(booking.endTime)}`}
                         </div>
                       </td>
                       <td>

@@ -175,8 +175,9 @@ export default function LandingPage() {
               d="M 80 0 L 14 282 Q 8 300 14 318 L 80 600"
               fill="none"
               stroke="#facc15"
-              strokeWidth="6"
+              strokeWidth="4.5"
               strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
             />
           </svg>
         </div>

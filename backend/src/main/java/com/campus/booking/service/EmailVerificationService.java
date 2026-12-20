@@ -74,8 +74,9 @@ public class EmailVerificationService {
         );
         challengeStore.save(NAMESPACE, cleanEmail, next, Duration.ofSeconds(CODE_TTL_SECONDS));
 
+        boolean smtpConfigured = emailService.isSmtpConfigured();
         boolean mailDelivered = emailService.sendRegistrationVerificationCode(cleanEmail, fullName, code);
-        return new SendCodeResult(mailDelivered, CODE_TTL_SECONDS, RESEND_COOLDOWN_SECONDS);
+        return new SendCodeResult(mailDelivered, CODE_TTL_SECONDS, RESEND_COOLDOWN_SECONDS, smtpConfigured || mailDelivered);
     }
 
     public SendCodeResult sendPasswordChangeCode(String rawEmail, String fullName) {
@@ -110,8 +111,9 @@ public class EmailVerificationService {
         );
         challengeStore.save(namespace, cleanEmail, next, Duration.ofSeconds(CODE_TTL_SECONDS));
 
+        boolean smtpConfigured = emailService.isSmtpConfigured();
         boolean mailDelivered = emailService.sendPasswordChangeVerificationCode(cleanEmail, fullName, code);
-        return new SendCodeResult(mailDelivered, CODE_TTL_SECONDS, RESEND_COOLDOWN_SECONDS);
+        return new SendCodeResult(mailDelivered, CODE_TTL_SECONDS, RESEND_COOLDOWN_SECONDS, smtpConfigured || mailDelivered);
     }
 
     public void verifyPasswordChangeCode(String rawEmail, String rawCode) {
@@ -231,5 +233,9 @@ public class EmailVerificationService {
         }
     }
 
-    public record SendCodeResult(boolean mailDelivered, long expiresInSeconds, long resendCooldownSeconds) {}
+    public record SendCodeResult(boolean mailDelivered, long expiresInSeconds, long resendCooldownSeconds, boolean smtpConfigured) {
+        public SendCodeResult(boolean mailDelivered, long expiresInSeconds, long resendCooldownSeconds) {
+            this(mailDelivered, expiresInSeconds, resendCooldownSeconds, mailDelivered);
+        }
+    }
 }

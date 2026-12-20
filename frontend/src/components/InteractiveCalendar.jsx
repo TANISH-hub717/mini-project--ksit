@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { formatBookingSlot, formatDate } from '../utils/dateFormat';
+import { formatBookingSlot, formatDate, formatTime12 } from '../utils/dateFormat';
 import UnifiedDatePicker from './UnifiedDatePicker';
 import {
   Calendar as CalendarIcon,
@@ -385,7 +385,7 @@ export default function InteractiveCalendar({
                         title={`${b.title} (${b.venueName})`}
                       >
                         {isLive && <span className="event-live-dot is-live chip-live-dot" />}
-                        <span className="chip-time">{b.wholeDay ? 'All Day' : b.startTime?.substring(0, 5)}</span>
+                        <span className="chip-time">{b.wholeDay ? 'All Day' : formatTime12(b.startTime)}</span>
                         <span className="chip-title">{b.title}</span>
                       </div>
                     );
@@ -442,7 +442,7 @@ export default function InteractiveCalendar({
               </div>
               <div className="calendar-day-event-meta">
                 <span><CalendarIcon size={13} /> {formatDate(b.eventDate)}</span>
-                <span><Clock size={13} /> {b.wholeDay ? 'Whole Day' : `${b.startTime?.substring(0, 5)} – ${b.endTime?.substring(0, 5)}`}</span>
+                <span><Clock size={13} /> {b.wholeDay ? 'Whole Day' : `${formatTime12(b.startTime)} – ${formatTime12(b.endTime)}`}</span>
                 <span><Building2 size={13} /> {b.venueName}</span>
                 {b.departmentName && <span>{b.departmentName}</span>}
               </div>
@@ -564,15 +564,47 @@ export default function InteractiveCalendar({
         </select>
       </div>
 
-      {/* Booking Status Legend & Loading Indicator */}
+      {/* Booking Status Legend & Live Activity Indicator */}
       <div className="calendar-legend" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span className="legend-item"><span className="legend-dot approved"></span> Approved</span>
-          <span className="legend-item"><span className="legend-dot pending"></span> Pending Review</span>
-          <span className="legend-item"><span className="legend-dot rejected"></span> Rejected</span>
-          <span className="legend-item"><span className="legend-dot cancelled"></span> Cancelled</span>
-          <span className="legend-item"><span className="event-live-dot is-live"></span> Live Now</span>
-          <span className="legend-item"><span className="event-live-dot not-live"></span> Not Live</span>
+        <div className="calendar-legend-groups">
+          <div className="calendar-legend-group" role="group" aria-label="Booking status quick filters">
+            <span className="legend-group-label">Status</span>
+            {[
+              { key: 'APPROVED', label: 'Approved', dotClass: 'approved' },
+              { key: 'PENDING', label: 'Pending Review', dotClass: 'pending' },
+              { key: 'REJECTED', label: 'Rejected', dotClass: 'rejected' },
+              { key: 'CANCELLED', label: 'Cancelled', dotClass: 'cancelled' }
+            ].map((item) => {
+              const active = filterStatus === item.key;
+              return (
+                <button
+                  key={item.key}
+                  type="button"
+                  aria-pressed={active}
+                  title={active ? `Clear ${item.label} filter` : `Filter by ${item.label}`}
+                  className={`legend-item legend-pill ${item.dotClass} ${active ? 'active' : ''}`}
+                  onClick={() => setFilterStatus((prev) => (prev === item.key ? '' : item.key))}
+                >
+                  <span className={`legend-dot ${item.dotClass}`}></span>
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="calendar-legend-divider" aria-hidden="true" />
+
+          <div className="calendar-legend-group" aria-label="Live event indicators">
+            <span className="legend-group-label">Timing</span>
+            <span className="event-live-indicator is-live compact">
+              <span className="event-live-dot is-live"></span>
+              <span>Live Now</span>
+            </span>
+            <span className="event-live-indicator not-live compact">
+              <span className="event-live-dot not-live"></span>
+              <span>Not Live</span>
+            </span>
+          </div>
         </div>
         {isLoading && (
           <span className="calendar-loading-bar" role="status" aria-live="polite">
@@ -630,7 +662,7 @@ export default function InteractiveCalendar({
                       </div>
                     </div>
                     <div className="calendar-day-event-meta">
-                      <span><Clock size={13} /> {b.wholeDay ? 'Whole Day' : `${b.startTime?.substring(0, 5)} – ${b.endTime?.substring(0, 5)}`}</span>
+                      <span><Clock size={13} /> {b.wholeDay ? 'Whole Day' : `${formatTime12(b.startTime)} – ${formatTime12(b.endTime)}`}</span>
                       <span><Building2 size={13} /> {b.venueName}</span>
                       {b.departmentName && <span>{b.departmentName}</span>}
                     </div>

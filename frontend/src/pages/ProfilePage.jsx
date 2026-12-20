@@ -64,6 +64,7 @@ export default function ProfilePage() {
   const [otpError, setOtpError] = useState('');
   const [otpCooldown, setOtpCooldown] = useState(0);
   const [otpMailDelivered, setOtpMailDelivered] = useState(true);
+  const [otpSmtpConfigured, setOtpSmtpConfigured] = useState(true);
   const { formRef: profileFormRef, handleKeyDown: handleProfileKeyDown } = useFormEnterNavigation();
   const { formRef: passwordFormRef, handleKeyDown: handlePasswordKeyDown } = useFormEnterNavigation();
 
@@ -204,6 +205,7 @@ export default function ProfilePage() {
     try {
       const res = await api.sendPasswordChangeCode();
       setOtpMailDelivered(Boolean(res.data?.mailDelivered));
+      setOtpSmtpConfigured(Boolean(res.data?.smtpConfigured ?? res.data?.mailDelivered));
       setOtpCooldown(res.data?.resendCooldownSeconds || 60);
       setOtpCode('');
       setOtpVerified(false);
@@ -591,7 +593,9 @@ export default function ProfilePage() {
                     <p style={{ fontSize: '0.81rem', color: 'var(--color-text-secondary)', marginBottom: '0.6rem', lineHeight: 1.4 }}>
                       {otpMailDelivered
                         ? <>We sent a 6-digit code to <strong>{user?.email}</strong> (valid for 2 minutes).</>
-                        : <>SMTP is not configured locally. Check the Spring Boot backend console for the 6-digit code generated for <strong>{user?.email}</strong>.</>}
+                        : otpSmtpConfigured
+                          ? <>SMTP is configured, but could not reach the mail server. Check your network connection or the Spring Boot backend console for the 6-digit code generated for <strong>{user?.email}</strong>.</>
+                          : <>SMTP is not configured locally. Check the Spring Boot backend console for the 6-digit code generated for <strong>{user?.email}</strong>.</>}
                     </p>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                       <input

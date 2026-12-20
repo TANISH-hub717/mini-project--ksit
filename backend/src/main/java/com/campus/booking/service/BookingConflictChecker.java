@@ -11,6 +11,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -24,7 +25,7 @@ public class BookingConflictChecker {
     public static final int INTER_EVENT_BUFFER_MINUTES = 30;
     private static final int BUFFER_SECONDS = INTER_EVENT_BUFFER_MINUTES * 60;
     private static final int MAX_DAY_SECONDS = 23 * 3600 + 59 * 60 + 59;
-    private static final DateTimeFormatter HHMM_FMT = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter HHMM_FMT = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
 
     private final BookingRepository bookingRepository;
 

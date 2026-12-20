@@ -3,9 +3,16 @@ package com.campus.booking.service;
 import com.campus.booking.dto.NotificationEmailPayload;
 import com.campus.booking.dto.NotificationResponse;
 import com.campus.booking.entity.Booking;
+import com.campus.booking.entity.ChangeRequestStatus;
+import com.campus.booking.entity.ChangeRequestType;
+import com.campus.booking.entity.EventChangeRequest;
+import com.campus.booking.entity.EventHistory;
 import com.campus.booking.entity.Notification;
 import com.campus.booking.entity.User;
+import com.campus.booking.entity.Venue;
 import com.campus.booking.exception.ResourceNotFoundException;
+import com.campus.booking.repository.EventChangeRequestRepository;
+import com.campus.booking.repository.EventHistoryRepository;
 import com.campus.booking.repository.NotificationRepository;
 import com.campus.booking.repository.UserRepository;
 import org.slf4j.Logger;
@@ -18,7 +25,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
@@ -29,23 +38,36 @@ import java.util.stream.Collectors;
 public class NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
-    private static final DateTimeFormatter DISPLAY_DATE_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
-    private static final DateTimeFormatter DISPLAY_TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
-    private static final DateTimeFormatter DISPLAY_TIMESTAMP_FMT = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a", Locale.ENGLISH);
+    private static final DateTimeFormatter DISPLAY_DATE_FMT = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter DISPLAY_TIME_FMT = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
+    private static final DateTimeFormatter DISPLAY_TIMESTAMP_FMT = DateTimeFormatter.ofPattern("d MMMM yyyy, hh:mm a", Locale.ENGLISH);
 
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final EventChangeRequestRepository changeRequestRepository;
+    private final EventHistoryRepository eventHistoryRepository;
     private final String frontendUrl;
+
+    public NotificationService(NotificationRepository notificationRepository,
+                               UserRepository userRepository,
+                               EmailService emailService,
+                               String frontendUrl) {
+        this(notificationRepository, userRepository, emailService, null, null, frontendUrl);
+    }
 
     @Autowired
     public NotificationService(NotificationRepository notificationRepository,
                                UserRepository userRepository,
                                EmailService emailService,
+                               EventChangeRequestRepository changeRequestRepository,
+                               EventHistoryRepository eventHistoryRepository,
                                @Value("${app.frontend.url:http://localhost:5173}") String frontendUrl) {
         this.notificationRepository = notificationRepository;
         this.userRepository = userRepository;
         this.emailService = emailService;
+        this.changeRequestRepository = changeRequestRepository;
+        this.eventHistoryRepository = eventHistoryRepository;
         this.frontendUrl = normalizeBaseUrl(frontendUrl);
     }
 
@@ -84,7 +106,7 @@ public class NotificationService {
                 + (dept != null ? " under " + dept : "")
                 + (desig != null ? " (" + desig + ")" : "")
                 + " and is awaiting administrator approval.";
-        String emailIntro = "A new faculty member has submitted a registration request. Please review the information below and take the appropriate action.";
+        String emailIntro = "A new faculty member has submitted a registration request for the KSIT Campus Venue Booking System. Please review the details below and take the appropriate action.";
 
         List<User> admins = userRepository.findByRoleAndIsActiveTrue("ROLE_ADMIN");
         for (User admin : admins) {
@@ -113,7 +135,10 @@ public class NotificationService {
                     desig,
                     staffId,
                     method,
-                    submittedAt
+                    submittedAt,
+                    null,
+                    null,
+                    null
             );
             dispatchEmailAfterCommit(payload);
         }
@@ -123,28 +148,33 @@ public class NotificationService {
     public void notifyFacultyOfAccountDecision(User faculty, boolean approved, String reason) {
         if (faculty == null) return;
         String notificationType = approved ? "FACULTY_REGISTRATION_APPROVED" : "FACULTY_REGISTRATION_REJECTED";
+        String cleanReason = trimToNull(reason);
         String title = approved
-                ? "Faculty Account Approved — Welcome to KSIT Portal"
-                : "Faculty Registration Declined";
+                ? "Faculty Account Approved — Welcome to KSIT Campus Venue Booking System"
+                : "Faculty Registration Declined — KSIT Campus Venue Booking System";
         String message = approved
-                ? "Your KSIT Campus Venue Booking faculty account (" + faculty.getEmail()
-                        + ") has been approved by the administrator. You can now sign in and book campus venues."
-                : "Your KSIT Campus Venue Booking faculty registration (" + faculty.getEmail()
-                        + ") was declined by the administrator."
-                        + (reason != null && !reason.isBlank() ? " Reason: " + reason.trim() : "");
+                ? "Your faculty account (" + faculty.getEmail()
+                        + ") has been approved for the KSIT Campus Venue Booking System. You can now sign in and reserve campus venues."
+                : "Your faculty registration (" + faculty.getEmail()
+                        + ") for the KSIT Campus Venue Booking System was declined by the administrator."
+                        + (cleanReason != null ? " Reason: " + cleanReason : "");
 
         notificationRepository.save(new Notification(faculty, null, title, message, notificationType));
 
-        String dept = (faculty.getDepartment() != null && !faculty.getDepartment().isBlank())
-                ? faculty.getDepartment()
-                : "Not specified";
+        String dept = trimToNull(faculty.getDepartment()) != null ? faculty.getDepartment().trim() : "Not specified";
+        String emailMessage = approved
+                ? "Your faculty account (" + faculty.getEmail()
+                        + ") has been approved by the administrator for the KSIT Campus Venue Booking System. You may now sign in to check venue availability and submit booking requests."
+                : "Your faculty registration request (" + faculty.getEmail()
+                        + ") for the KSIT Campus Venue Booking System has been declined by the administrator.";
+
         NotificationEmailPayload payload = new NotificationEmailPayload(
                 faculty.getEmail(),
                 faculty.getFullName(),
                 false,
                 notificationType,
                 title,
-                message,
+                emailMessage,
                 null,
                 null,
                 null,
@@ -154,11 +184,18 @@ public class NotificationService {
                 null,
                 null,
                 dept,
-                faculty.getFullName(),
-                faculty.getEmail(),
+                trimToNull(faculty.getFullName()),
+                trimToNull(faculty.getEmail()),
                 null,
-                reason != null && !reason.isBlank() ? "Remarks: " + reason.trim() : null,
-                frontendUrl + "/login"
+                null,
+                frontendUrl + "/login",
+                trimToNull(faculty.getDesignation()),
+                trimToNull(faculty.getStaffId()),
+                null,
+                null,
+                cleanReason,
+                null,
+                null
         );
         dispatchEmailAfterCommit(payload);
     }
@@ -223,6 +260,49 @@ public class NotificationService {
         String purpose = booking != null ? booking.getPurpose() : null;
         String actionUrl = buildActionUrl(recipientIsAdmin, notificationType, bookingId);
 
+        String reasonText = extractReasonText(booking, notificationType, message);
+        String previousScheduleSummary = null;
+        String updatedScheduleSummary = null;
+
+        if (bookingId != null && isChangeRequestNotification(notificationType)) {
+            previousScheduleSummary = formatBookingSchedule(
+                    booking.getVenue(),
+                    booking.getEventDate(),
+                    booking.getStartTime(),
+                    booking.getEndTime(),
+                    booking.getAttendees(),
+                    Boolean.TRUE.equals(booking.getWholeDay())
+            );
+
+            EventChangeRequest pendingRequest = findLatestPendingChangeRequest(bookingId, notificationType);
+            if (pendingRequest != null) {
+                if (trimToNull(pendingRequest.getReason()) != null) {
+                    reasonText = pendingRequest.getReason().trim();
+                }
+                if (pendingRequest.getRequestType() == ChangeRequestType.CANCELLATION) {
+                    updatedScheduleSummary = "Full Event Cancellation Requested";
+                } else {
+                    updatedScheduleSummary = formatBookingSchedule(
+                            pendingRequest.getProposedVenue(),
+                            pendingRequest.getProposedEventDate(),
+                            pendingRequest.getProposedStartTime(),
+                            pendingRequest.getProposedEndTime(),
+                            pendingRequest.getProposedAttendees(),
+                            Boolean.TRUE.equals(pendingRequest.getProposedWholeDay())
+                    );
+                }
+            }
+        } else if (bookingId != null && eventHistoryRepository != null && isHistoryDiffNotification(notificationType)) {
+            EventHistory matchingHistory = findLatestHistoryForAction(bookingId, notificationType);
+            if (matchingHistory != null) {
+                previousScheduleSummary = trimToNull(matchingHistory.getPreviousValue());
+                updatedScheduleSummary = trimToNull(matchingHistory.getNewValue());
+                if (trimToNull(matchingHistory.getReason()) != null) {
+                    reasonText = matchingHistory.getReason().trim();
+                }
+            }
+        }
+
         return new NotificationEmailPayload(
                 recipient.getEmail(),
                 recipient.getFullName(),
@@ -243,8 +323,118 @@ public class NotificationService {
                 organizerEmail,
                 attendees,
                 purpose,
-                actionUrl
+                actionUrl,
+                null,
+                null,
+                null,
+                null,
+                reasonText,
+                previousScheduleSummary,
+                updatedScheduleSummary
         );
+    }
+
+    private EventChangeRequest findLatestPendingChangeRequest(Long bookingId, String notificationType) {
+        if (changeRequestRepository == null || bookingId == null) {
+            return null;
+        }
+        try {
+            List<EventChangeRequest> pending = changeRequestRepository.findByBookingIdAndStatus(bookingId, ChangeRequestStatus.PENDING);
+            if (pending == null || pending.isEmpty()) {
+                return null;
+            }
+            for (EventChangeRequest cr : pending) {
+                if (cr.getRequestType() != null && notificationType != null
+                        && notificationType.startsWith(cr.getRequestType().name())) {
+                    return cr;
+                }
+            }
+            return pending.get(0);
+        } catch (Exception ex) {
+            log.debug("Could not load pending change request details for booking {}: {}", bookingId, ex.getMessage());
+            return null;
+        }
+    }
+
+    private EventHistory findLatestHistoryForAction(Long bookingId, String notificationType) {
+        if (eventHistoryRepository == null || bookingId == null || notificationType == null) {
+            return null;
+        }
+        try {
+            List<EventHistory> history = eventHistoryRepository.findByBookingIdOrderByCreatedAtDescIdDesc(bookingId);
+            for (EventHistory item : history) {
+                if (notificationType.equals(item.getActionType())) {
+                    return item;
+                }
+            }
+            return null;
+        } catch (Exception ex) {
+            log.debug("Could not load event history details for booking {}: {}", bookingId, ex.getMessage());
+            return null;
+        }
+    }
+
+    private boolean isChangeRequestNotification(String notificationType) {
+        return notificationType != null && (
+                notificationType.equals("POSTPONEMENT_REQUESTED")
+                        || notificationType.equals("VENUE_CHANGE_REQUESTED")
+                        || notificationType.equals("TIME_CHANGE_REQUESTED")
+                        || notificationType.equals("ATTENDANCE_CHANGE_REQUESTED")
+                        || notificationType.equals("CANCELLATION_REQUESTED")
+        );
+    }
+
+    private boolean isHistoryDiffNotification(String notificationType) {
+        return notificationType != null && (
+                notificationType.equals("ADMIN_DIRECT_EDIT")
+                        || notificationType.equals("DETAILS_EDITED")
+                        || notificationType.equals("EVENT_RESCHEDULED")
+                        || notificationType.equals("VENUE_CHANGED")
+                        || notificationType.equals("CHANGE_APPROVED")
+        );
+    }
+
+    private String extractReasonText(Booking booking, String notificationType, String message) {
+        if ("BOOKING_REJECTED".equals(notificationType) && booking != null
+                && trimToNull(booking.getRejectionReason()) != null) {
+            return booking.getRejectionReason().trim();
+        }
+        if (message != null) {
+            int idx = message.lastIndexOf("Reason:");
+            if (idx >= 0) {
+                String extracted = trimToNull(message.substring(idx + "Reason:".length()));
+                if (extracted != null) {
+                    return extracted;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String formatBookingSchedule(Venue venue,
+                                         LocalDate date,
+                                         LocalTime startTime,
+                                         LocalTime endTime,
+                                         Integer attendees,
+                                         boolean wholeDay) {
+        StringBuilder sb = new StringBuilder();
+        if (venue != null && trimToNull(venue.getName()) != null) {
+            sb.append(venue.getName().trim());
+        }
+        if (date != null) {
+            if (!sb.isEmpty()) sb.append(" • ");
+            sb.append(date.format(DISPLAY_DATE_FMT));
+        }
+        String slot = formatSlot(wholeDay, startTime, endTime);
+        if (slot != null) {
+            if (!sb.isEmpty()) sb.append(" • ");
+            sb.append(slot);
+        }
+        if (attendees != null) {
+            if (!sb.isEmpty()) sb.append(" • ");
+            sb.append(attendees).append(" attendees");
+        }
+        return sb.isEmpty() ? null : sb.toString();
     }
 
     private String buildActionUrl(boolean recipientIsAdmin, String notificationType, Long bookingId) {
@@ -262,11 +452,15 @@ public class NotificationService {
 
     private String formatSlot(Booking booking) {
         if (booking == null) return null;
-        if (Boolean.TRUE.equals(booking.getWholeDay())) {
-            return "Whole Day (00:00 - 23:59)";
+        return formatSlot(Boolean.TRUE.equals(booking.getWholeDay()), booking.getStartTime(), booking.getEndTime());
+    }
+
+    private String formatSlot(boolean wholeDay, LocalTime startTime, LocalTime endTime) {
+        if (wholeDay) {
+            return "Whole Day";
         }
-        if (booking.getStartTime() != null && booking.getEndTime() != null) {
-            return booking.getStartTime().format(DISPLAY_TIME_FMT) + " - " + booking.getEndTime().format(DISPLAY_TIME_FMT);
+        if (startTime != null && endTime != null) {
+            return startTime.format(DISPLAY_TIME_FMT) + " – " + endTime.format(DISPLAY_TIME_FMT);
         }
         return null;
     }

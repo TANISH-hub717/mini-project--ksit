@@ -15,8 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -606,9 +608,13 @@ public class BookingLifecycleService {
         return booking.getEventDate().isEqual(today) && booking.getEndTime().isBefore(LocalTime.now());
     }
 
+    private static final DateTimeFormatter TIME_12H_FMT = DateTimeFormatter.ofPattern("hh:mm a", Locale.ENGLISH);
+
     private String formatSlotSummary(Venue v, LocalDate d, LocalTime s, LocalTime e, Integer attendees, boolean wholeDay) {
         String venueName = v != null ? v.getName() : "N/A";
-        String timeStr = wholeDay ? "Whole Day" : (s + " - " + e);
+        String timeStr = wholeDay
+                ? "Whole Day"
+                : ((s != null ? s.format(TIME_12H_FMT) : "") + " - " + (e != null ? e.format(TIME_12H_FMT) : ""));
         return venueName + " on " + d + " (" + timeStr + "), " + attendees + " attendees";
     }
 
