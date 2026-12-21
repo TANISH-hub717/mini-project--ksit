@@ -3,6 +3,7 @@ package com.campus.booking.controller;
 import com.campus.booking.dto.ApiResponse;
 import com.campus.booking.dto.DepartmentCellRequest;
 import com.campus.booking.dto.DepartmentCellResponse;
+import com.campus.booking.dto.ReorderIdsRequest;
 import com.campus.booking.security.UserPrincipal;
 import com.campus.booking.service.DepartmentCellService;
 import jakarta.validation.Valid;
@@ -50,6 +51,14 @@ public class DepartmentCellController {
         return ResponseEntity.ok(ApiResponse.ok(list));
     }
 
+    @PutMapping("/reorder")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<DepartmentCellResponse>>> reorderDepartments(
+            @Valid @RequestBody ReorderIdsRequest request) {
+        List<DepartmentCellResponse> reordered = departmentCellService.reorderDepartments(request.getOrderedIds());
+        return ResponseEntity.ok(ApiResponse.ok("Department display order updated", reordered));
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<DepartmentCellResponse>> updateDepartment(
@@ -65,5 +74,14 @@ public class DepartmentCellController {
     public ResponseEntity<ApiResponse<DepartmentCellResponse>> toggleActive(@PathVariable Long id) {
         DepartmentCellResponse response = departmentCellService.toggleActive(id);
         return ResponseEntity.ok(ApiResponse.ok("Department status updated", response));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> deleteDepartment(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long reassignToId) {
+        departmentCellService.deleteDepartment(id, reassignToId);
+        return ResponseEntity.ok(ApiResponse.ok("Department removed from catalog", null));
     }
 }

@@ -2,7 +2,6 @@ package com.campus.booking;
 
 import com.campus.booking.dto.AdminDirectBookingUpdateRequest;
 import com.campus.booking.dto.AvailabilityCheckRequest;
-import com.campus.booking.dto.AvailabilityResponse;
 import com.campus.booking.dto.BookingApprovalRequest;
 import com.campus.booking.dto.BookingRequest;
 import com.campus.booking.dto.BookingResponse;
@@ -35,7 +34,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@SuppressWarnings("null")
 public class Phase1CWholeDayAndReferenceTest {
 
     @Autowired private BookingService bookingService;

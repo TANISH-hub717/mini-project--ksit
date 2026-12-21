@@ -13,6 +13,9 @@ public class DepartmentCellResponse {
     private Boolean isActive;
     private String createdByUserName;
     private LocalDateTime createdAt;
+    private long userCount;
+    private long bookingCount;
+    private Integer displayOrder;
 
     public DepartmentCellResponse() {
     }
@@ -25,6 +28,7 @@ public class DepartmentCellResponse {
         res.setType(dept.getType());
         res.setDescription(dept.getDescription());
         res.setIsActive(dept.getIsActive());
+        res.setDisplayOrder(dept.getDisplayOrder());
         if (dept.getCreatedBy() != null) {
             res.setCreatedByUserName(dept.getCreatedBy().getFullName());
         }
@@ -86,5 +90,29 @@ public class DepartmentCellResponse {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public long getUserCount() {
+        return userCount;
+    }
+
+    public void setUserCount(long userCount) {
+        this.userCount = userCount;
+    }
+
+    public Integer getDisplayOrder() {
+        return displayOrder;
+    }
+
+    public void setDisplayOrder(Integer displayOrder) {
+        this.displayOrder = displayOrder;
+    }
+
+    public long getBookingCount() {
+        return bookingCount;
+    }
+
+    public void setBookingCount(long bookingCount) {
+        this.bookingCount = bookingCount;
     }
 }

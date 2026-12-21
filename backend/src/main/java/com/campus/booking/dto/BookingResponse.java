@@ -65,11 +65,11 @@ public class BookingResponse {
 
         if (b.getVenue() != null) {
             res.setVenueId(b.getVenue().getId());
-            res.setVenueName(b.getVenue().getName());
-            res.setVenueType(b.getVenue().getType());
-            res.setVenueLocation(b.getVenue().getLocationSummary());
-            res.setVenueCapacity(b.getVenue().getCapacity());
         }
+        res.setVenueName(b.getEffectiveVenueName());
+        res.setVenueType(b.getEffectiveVenueType());
+        res.setVenueLocation(b.getEffectiveVenueLocation());
+        res.setVenueCapacity(b.getEffectiveVenueCapacity());
 
         if (b.getUser() != null) {
             res.setUserId(b.getUser().getId());
@@ -82,9 +82,9 @@ public class BookingResponse {
 
         if (b.getDepartmentCell() != null) {
             res.setDepartmentCellId(b.getDepartmentCell().getId());
-            res.setDepartmentName(b.getDepartmentCell().getName());
-            res.setDepartmentType(b.getDepartmentCell().getType());
         }
+        res.setDepartmentName(b.getEffectiveDepartmentName());
+        res.setDepartmentType(b.getEffectiveDepartmentType());
 
         res.setTitle(b.getTitle());
         res.setPurpose(b.getPurpose());

@@ -23,7 +23,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @Service
-@SuppressWarnings("null")
 public class BookingLifecycleService {
 
     private static final List<BookingStatus> BLOCKING_STATUSES =
@@ -88,7 +87,7 @@ public class BookingLifecycleService {
         );
 
         if (!"ROLE_ADMIN".equalsIgnoreCase(currentUser.getRole())) {
-            String venueName = saved.getVenue() != null ? saved.getVenue().getName() : "Campus Venue";
+            String venueName = saved.getEffectiveVenueName() != null ? saved.getEffectiveVenueName() : "Campus Venue";
             notificationService.notifyAdmins(
                     saved,
                     "Event Details Updated: " + saved.getTitle(),
@@ -124,6 +123,10 @@ public class BookingLifecycleService {
 
         if (changeRequestRepository.existsByBookingIdAndRequestTypeAndStatus(bookingId, req.getRequestType(), ChangeRequestStatus.PENDING)) {
             throw new BadRequestException("A pending " + formatRequestType(req.getRequestType()) + " request already exists for this event");
+        }
+
+        if (booking.getVenue() == null) {
+            throw new BadRequestException("Cannot submit a change request because the booking's venue was deleted");
         }
 
         EventChangeRequest cr = new EventChangeRequest();

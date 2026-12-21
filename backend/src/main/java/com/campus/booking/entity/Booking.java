@@ -16,17 +16,37 @@ public class Booking {
     @Column(name = "booking_reference", nullable = false, unique = true, length = 30)
     private String bookingReference;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "venue_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = true)
+    @JoinColumn(name = "venue_id", nullable = true)
     private Venue venue;
+
+    @Column(name = "venue_name_snapshot", length = 150)
+    private String venueNameSnapshot;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "venue_type_snapshot", length = 50)
+    private VenueType venueTypeSnapshot;
+
+    @Column(name = "venue_location_snapshot", length = 255)
+    private String venueLocationSnapshot;
+
+    @Column(name = "venue_capacity_snapshot")
+    private Integer venueCapacitySnapshot;
 
     @ManyToOne(fetch = FetchType.EAGER, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "department_cell_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = true)
+    @JoinColumn(name = "department_cell_id", nullable = true)
     private DepartmentCell departmentCell;
+
+    @Column(name = "department_name_snapshot", length = 150)
+    private String departmentNameSnapshot;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "department_type_snapshot", length = 50)
+    private DepartmentType departmentTypeSnapshot;
 
     @Column(nullable = false, length = 200)
     private String title;
@@ -82,9 +102,9 @@ public class Booking {
                    String title, String purpose, LocalDate eventDate, LocalTime startTime, LocalTime endTime,
                    Integer attendees, String equipmentRequirements, String setupRequirements, String additionalRemarks) {
         this.bookingReference = bookingReference;
-        this.venue = venue;
+        setVenue(venue);
         this.user = user;
-        this.departmentCell = departmentCell;
+        setDepartmentCell(departmentCell);
         this.title = title;
         this.purpose = purpose;
         this.eventDate = eventDate;
@@ -105,11 +125,31 @@ public class Booking {
         if (status == null) {
             status = BookingStatus.PENDING;
         }
+        syncDepartmentSnapshot();
+        syncVenueSnapshot();
     }
 
     @PreUpdate
     protected void onUpdate() {
         updatedAt = LocalDateTime.now();
+        syncDepartmentSnapshot();
+        syncVenueSnapshot();
+    }
+
+    private void syncVenueSnapshot() {
+        if (venue != null) {
+            this.venueNameSnapshot = venue.getName();
+            this.venueTypeSnapshot = venue.getType();
+            this.venueLocationSnapshot = venue.getLocationSummary();
+            this.venueCapacitySnapshot = venue.getCapacity();
+        }
+    }
+
+    private void syncDepartmentSnapshot() {
+        if (departmentCell != null) {
+            this.departmentNameSnapshot = departmentCell.getName();
+            this.departmentTypeSnapshot = departmentCell.getType();
+        }
     }
 
     public Long getId() {
@@ -142,6 +182,60 @@ public class Booking {
 
     public void setVenue(Venue venue) {
         this.venue = venue;
+        if (venue != null) {
+            this.venueNameSnapshot = venue.getName();
+            this.venueTypeSnapshot = venue.getType();
+            this.venueLocationSnapshot = venue.getLocationSummary();
+            this.venueCapacitySnapshot = venue.getCapacity();
+        }
+    }
+
+    public String getVenueNameSnapshot() {
+        return venueNameSnapshot;
+    }
+
+    public void setVenueNameSnapshot(String venueNameSnapshot) {
+        this.venueNameSnapshot = venueNameSnapshot;
+    }
+
+    public VenueType getVenueTypeSnapshot() {
+        return venueTypeSnapshot;
+    }
+
+    public void setVenueTypeSnapshot(VenueType venueTypeSnapshot) {
+        this.venueTypeSnapshot = venueTypeSnapshot;
+    }
+
+    public String getVenueLocationSnapshot() {
+        return venueLocationSnapshot;
+    }
+
+    public void setVenueLocationSnapshot(String venueLocationSnapshot) {
+        this.venueLocationSnapshot = venueLocationSnapshot;
+    }
+
+    public Integer getVenueCapacitySnapshot() {
+        return venueCapacitySnapshot;
+    }
+
+    public void setVenueCapacitySnapshot(Integer venueCapacitySnapshot) {
+        this.venueCapacitySnapshot = venueCapacitySnapshot;
+    }
+
+    public String getEffectiveVenueName() {
+        return venue != null ? venue.getName() : venueNameSnapshot;
+    }
+
+    public VenueType getEffectiveVenueType() {
+        return venue != null ? venue.getType() : venueTypeSnapshot;
+    }
+
+    public String getEffectiveVenueLocation() {
+        return venue != null ? venue.getLocationSummary() : venueLocationSnapshot;
+    }
+
+    public Integer getEffectiveVenueCapacity() {
+        return venue != null ? venue.getCapacity() : venueCapacitySnapshot;
     }
 
     public User getUser() {
@@ -158,6 +252,34 @@ public class Booking {
 
     public void setDepartmentCell(DepartmentCell departmentCell) {
         this.departmentCell = departmentCell;
+        if (departmentCell != null) {
+            this.departmentNameSnapshot = departmentCell.getName();
+            this.departmentTypeSnapshot = departmentCell.getType();
+        }
+    }
+
+    public String getDepartmentNameSnapshot() {
+        return departmentNameSnapshot;
+    }
+
+    public void setDepartmentNameSnapshot(String departmentNameSnapshot) {
+        this.departmentNameSnapshot = departmentNameSnapshot;
+    }
+
+    public DepartmentType getDepartmentTypeSnapshot() {
+        return departmentTypeSnapshot;
+    }
+
+    public void setDepartmentTypeSnapshot(DepartmentType departmentTypeSnapshot) {
+        this.departmentTypeSnapshot = departmentTypeSnapshot;
+    }
+
+    public String getEffectiveDepartmentName() {
+        return departmentCell != null ? departmentCell.getName() : departmentNameSnapshot;
+    }
+
+    public DepartmentType getEffectiveDepartmentType() {
+        return departmentCell != null ? departmentCell.getType() : departmentTypeSnapshot;
     }
 
     public String getTitle() {

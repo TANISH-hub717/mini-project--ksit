@@ -9,7 +9,6 @@ import FormFieldLabel from '../components/FormFieldLabel';
 import { evaluatePasswordPolicy, getPasswordValidationError } from '../utils/passwordPolicy';
 import { useFormEnterNavigation } from '../utils/formNavigation';
 import leftLogo from '../assets/ksit/leftlogo.png';
-import sangamLogo from '../assets/ksit/sangam.jpeg';
 import {
   User as UserIcon,
   Mail,
@@ -226,7 +225,6 @@ export default function CompleteProfilePage() {
       <div className="auth-card" style={{ maxWidth: '660px' }}>
         <div className="auth-header">
           <div className="auth-brand-logos">
-            <img src={sangamLogo} alt="Kammavari Sangham" className="auth-emblem" />
             <img src={leftLogo} alt="KSIT Crest" className="auth-emblem" />
           </div>
           <h2 className="auth-title">Complete Your Faculty Profile</h2>
@@ -331,13 +329,18 @@ export default function CompleteProfilePage() {
                 }}
                 required
               >
-                <option value="">Select Department...</option>
+                <option value="">
+                  {departments.length === 0 ? 'No active departments configured' : 'Select Department...'}
+                </option>
                 {departments.map((d) => (
                   <option key={d.id} value={d.name}>
                     {d.name} {d.code ? `(${d.code})` : ''}
                   </option>
                 ))}
               </select>
+              {departments.length === 0 && (
+                <small className="form-hint">Ask the administrator to configure active departments first.</small>
+              )}
             </div>
 
             <div className="form-group">
@@ -352,13 +355,18 @@ export default function CompleteProfilePage() {
                 }}
                 required
               >
-                <option value="">Select Designation...</option>
+                <option value="">
+                  {designations.length === 0 ? 'No active designations configured' : 'Select Designation...'}
+                </option>
                 {designations.map((d) => (
                   <option key={d.id} value={d.title}>
                     {d.title}
                   </option>
                 ))}
               </select>
+              {designations.length === 0 && (
+                <small className="form-hint">Ask the administrator to configure active designations first.</small>
+              )}
             </div>
 
             <div className="form-group">

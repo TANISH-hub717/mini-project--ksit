@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import EventManagementModal from '../components/EventManagementModal';
@@ -13,11 +13,16 @@ import {
   PlusCircle,
   SlidersHorizontal,
   History,
-  Users
+  Users,
+  X
 } from 'lucide-react';
 
 export default function FacultyDashboard() {
   const { user } = useAuth();
+  const location = useLocation();
+  const [transferNotice, setTransferNotice] = useState(
+    () => location.state?.adminTransferSuccess || ''
+  );
 
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -61,9 +66,9 @@ export default function FacultyDashboard() {
       case 'APPROVED':
         return <span className="status-badge confirmed">Approved</span>;
       case 'PENDING':
-        return <span className="status-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E', border: '1px solid #FDE68A' }}>Pending Review</span>;
+        return <span className="status-badge status-pending">Pending Review</span>;
       case 'REJECTED':
-        return <span className="status-badge" style={{ backgroundColor: 'var(--color-status-error-bg)', color: 'var(--color-status-error-text)', border: '1px solid var(--color-status-error-border)' }}>Rejected</span>;
+        return <span className="status-badge status-rejected">Rejected</span>;
       case 'CANCELLED':
         return <span className="status-badge cancelled">Cancelled</span>;
       default:
@@ -73,18 +78,37 @@ export default function FacultyDashboard() {
 
   return (
     <div className="faculty-dashboard">
+      {transferNotice && (
+        <div
+          className="alert alert-success"
+          role="status"
+          style={{ marginBottom: '1.25rem', justifyContent: 'space-between', alignItems: 'center' }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            <CheckCircle size={18} />
+            <span>{transferNotice}</span>
+          </div>
+          <button
+            type="button"
+            className="btn-close"
+            onClick={() => setTransferNotice('')}
+            aria-label="Dismiss notification"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
+
       {/* Welcome Banner */}
       <div className="dashboard-welcome-banner">
         <div className="welcome-info">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-            <span className="role-tag user" style={{ background: 'var(--color-primary-light)', color: 'var(--color-ksit-navy)', fontWeight: 700 }}>
-              KSIT FACULTY PORTAL
-            </span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>• K.S. Institute of Technology</span>
+          <div className="page-eyebrow-row">
+            <span className="role-tag user">KSIT FACULTY PORTAL</span>
+            <span className="page-eyebrow-meta">&bull; K.S. Institute of Technology</span>
           </div>
           <h2>Welcome, {user?.fullName || 'Faculty Member'}</h2>
           <p>
-            {user?.designation || 'Faculty'} • {user?.department || user?.departmentName || 'Academic Department'} {user?.staffId ? `• Staff ID: ${user.staffId}` : ''}
+            {user?.designation || 'Faculty'} &bull; {user?.department || user?.departmentName || 'Academic Department'} {user?.staffId ? `• Staff ID: ${user.staffId}` : ''}
           </p>
         </div>
 
@@ -102,33 +126,33 @@ export default function FacultyDashboard() {
 
       {/* Metrics Cards */}
       <div className="stats-cards-grid">
-        <div className="stat-card">
+        <div className="stat-card stat-card--approved">
           <div className="stat-card-header">
             <span className="stat-card-title">Approved Bookings</span>
-            <div className="stat-card-icon" style={{ backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)' }}>
-              <CheckCircle size={20} />
+            <div className="stat-card-icon stat-icon-approved">
+              <CheckCircle size={24} />
             </div>
           </div>
           <div className="stat-card-value">{approvedCount}</div>
           <div className="stat-card-desc">Scheduled confirmed campus events</div>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card stat-card--pending">
           <div className="stat-card-header">
             <span className="stat-card-title">Pending Approvals</span>
-            <div className="stat-card-icon" style={{ backgroundColor: '#FEF3C7', color: '#B45309' }}>
-              <Clock size={20} />
+            <div className="stat-card-icon stat-icon-pending">
+              <Clock size={24} />
             </div>
           </div>
           <div className="stat-card-value">{pendingCount}</div>
           <div className="stat-card-desc">Under review by administration</div>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card stat-card--total">
           <div className="stat-card-header">
             <span className="stat-card-title">Total Requests</span>
-            <div className="stat-card-icon" style={{ backgroundColor: 'var(--color-bg-subtle)', color: 'var(--color-text-secondary)' }}>
-              <Building2 size={20} />
+            <div className="stat-card-icon stat-icon-neutral">
+              <Building2 size={24} />
             </div>
           </div>
           <div className="stat-card-value">{totalCount}</div>
@@ -196,16 +220,16 @@ export default function FacultyDashboard() {
                 {recentBookings.map(b => (
                   <div key={b.id} className="panel-item">
                     <div className="panel-item-main">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <div className="panel-item-title-row">
                         <h4>{b.title}</h4>
                         {getStatusBadge(b.status)}
                       </div>
                       <p className="panel-item-sub">
-                        {b.venueName} • Date: {formatDate(b.eventDate)}
+                        {b.venueName} &bull; Date: {formatDate(b.eventDate)}
                       </p>
                     </div>
                     <div className="panel-item-side">
-                      <span className="booking-ref" style={{ fontSize: '0.75rem' }}>{b.bookingReference}</span>
+                      <span className="booking-ref">{b.bookingReference}</span>
                     </div>
                   </div>
                 ))}
@@ -216,11 +240,11 @@ export default function FacultyDashboard() {
       </div>
 
       {/* Dedicated My Events Lifecycle Section */}
-      <div className="dashboard-panel" style={{ marginTop: '1.75rem' }}>
+      <div className="dashboard-panel my-events-panel">
         <div className="panel-header">
           <div>
             <h3>My Events</h3>
-            <p style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>
+            <p className="panel-subtitle">
               Edit event details, request postponement or venue changes, request cancellation, or view activity history.
             </p>
           </div>
@@ -229,7 +253,7 @@ export default function FacultyDashboard() {
 
         <div className="panel-body">
           {loading ? (
-            <p style={{ color: 'var(--color-text-muted)' }}>Loading your events...</p>
+            <p className="dashboard-loading-text">Loading your events...</p>
           ) : bookings.length === 0 ? (
             <div className="panel-empty">
               <Calendar size={32} style={{ color: 'var(--color-text-muted)', marginBottom: '0.5rem' }} />
@@ -242,10 +266,11 @@ export default function FacultyDashboard() {
             <div className="my-events-grid">
               {bookings.map((ev) => {
                 const isPastCompleted = ev.status === 'APPROVED' && new Date(`${ev.eventDate}T${ev.endTime}`) < new Date();
+                const statusVariant = isPastCompleted ? 'completed' : (ev.status || 'default').toLowerCase();
                 return (
-                  <div key={ev.id} className="my-event-card">
+                  <div key={ev.id} className={`my-event-card my-event-card--${statusVariant}`}>
                     <div className="my-event-card-top">
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                      <div className="my-event-badges">
                         {isPastCompleted ? (
                           <span className="status-badge confirmed">Completed</span>
                         ) : (
@@ -255,37 +280,37 @@ export default function FacultyDashboard() {
                           <span className="status-badge pending">Change Pending</span>
                         )}
                       </div>
-                      <span className="booking-ref" style={{ fontSize: '0.74rem' }}>{ev.bookingReference}</span>
+                      <span className="booking-ref">{ev.bookingReference}</span>
                     </div>
 
                     <h4 className="my-event-title">{ev.title}</h4>
                     <div className="my-event-type">{ev.purpose || ev.departmentName || 'Campus Event'}</div>
 
                     <div className="my-event-meta">
-                      <div><Building2 size={13} /> {ev.venueName}</div>
-                      <div><Calendar size={13} /> {formatBookingSlot(ev.eventDate, ev.startTime, ev.endTime, ev.wholeDay)}</div>
-                      <div><Users size={13} /> {ev.attendees} attendees</div>
+                      <div><Building2 size={15} /> <span>{ev.venueName}</span></div>
+                      <div><Calendar size={15} /> <span>{formatBookingSlot(ev.eventDate, ev.startTime, ev.endTime, ev.wholeDay)}</span></div>
+                      <div><Users size={15} /> <span>{ev.attendees} attendees</span></div>
                     </div>
 
                     <div className="my-event-footer">
                       <span className="my-event-updated">
                         Updated: {formatDate(ev.updatedAt || ev.createdAt)}
                       </span>
-                      <div style={{ display: 'flex', gap: '0.45rem' }}>
+                      <div className="my-event-actions">
                         <button
                           type="button"
                           className="btn btn-secondary btn-sm"
                           onClick={() => setTimelineBooking(ev)}
                           title="View Event History"
                         >
-                          <History size={13} /> History
+                          <History size={14} /> History
                         </button>
                         <button
                           type="button"
                           className="btn btn-primary btn-sm"
                           onClick={() => setManagedBooking(ev)}
                         >
-                          <SlidersHorizontal size={13} /> Manage Event
+                          <SlidersHorizontal size={14} /> Manage Event
                         </button>
                       </div>
                     </div>

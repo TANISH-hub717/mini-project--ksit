@@ -20,6 +20,9 @@ public class Designation {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
+    @Column(name = "display_order", nullable = false)
+    private Integer displayOrder = 0;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
@@ -36,6 +39,9 @@ public class Designation {
     protected void onCreate() {
         if (createdAt == null) {
             createdAt = LocalDateTime.now();
+        }
+        if (displayOrder == null) {
+            displayOrder = 0;
         }
     }
 
@@ -65,6 +71,14 @@ public class Designation {
 
     public void setIsActive(Boolean active) {
         isActive = active;
+    }
+
+    public Integer getDisplayOrder() {
+        return displayOrder;
+    }
+
+    public void setDisplayOrder(Integer displayOrder) {
+        this.displayOrder = displayOrder != null ? displayOrder : 0;
     }
 
     public LocalDateTime getCreatedAt() {

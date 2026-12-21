@@ -35,7 +35,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-@SuppressWarnings("null")
 public class Phase2PasswordSyncTest {
 
     @Autowired

@@ -412,18 +412,19 @@ export default function BookVenuePage() {
             <div className="summary-row">
               <span className="summary-label">Status</span>
               <span className="summary-val">
-                <span className="status-badge" style={{ backgroundColor: '#FEF3C7', color: '#92400E' }}>
+                <span className="status-badge status-pending">
                   {bookingSuccess.status}
                 </span>
               </span>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
+          <div className="success-actions-row">
             <Link to="/bookings" className="btn btn-primary">
               View in My Bookings
             </Link>
             <button
+              type="button"
               className="btn btn-secondary"
               onClick={() => {
                 setBookingSuccess(null);
@@ -443,10 +444,8 @@ export default function BookVenuePage() {
   return (
     <div className="book-venue-page">
       <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-          <span className="role-tag user" style={{ background: 'var(--color-primary-light)', color: 'var(--color-ksit-navy)', fontWeight: 700 }}>
-            KSIT FACULTY REQUISITION
-          </span>
+        <div className="page-eyebrow-row">
+          <span className="role-tag user">KSIT FACULTY REQUISITION</span>
         </div>
         <h1 className="page-title">Reserve Campus Facility</h1>
         <p className="page-subtitle">
@@ -466,7 +465,10 @@ export default function BookVenuePage() {
         <div className="book-venue-main">
           {/* Section 1: Venue & Sponsoring Department */}
           <div className="form-card">
-            <h3 className="form-card-title">1. Facility & Sponsoring Entity</h3>
+            <h3 className="form-card-title">
+              <span className="form-step-badge">1</span>
+              <span>Facility &amp; Sponsoring Entity</span>
+            </h3>
 
             <div className="form-grid-2">
               <div className="form-group">
@@ -487,14 +489,14 @@ export default function BookVenuePage() {
               </div>
 
               <div className="form-group">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="label-action-row">
                   <FormFieldLabel required>Department / Society / Cell</FormFieldLabel>
                   <button
                     type="button"
+                    className="book-inline-add-btn"
                     onClick={() => setShowDeptModal(true)}
-                    style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem' }}
                   >
-                    <Plus size={12} />
+                    <Plus size={14} />
                     <span>Add New</span>
                   </button>
                 </div>
@@ -517,84 +519,93 @@ export default function BookVenuePage() {
 
           {/* Section 2: Date, Time & Availability Check */}
           <div className="form-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 className="form-card-title" style={{ margin: 0 }}>2. Schedule & Slot Verification</h3>
+            <div className="form-card-header-row">
+              <h3 className="form-card-title">
+                <span className="form-step-badge">2</span>
+                <span>Schedule &amp; Slot Verification</span>
+              </h3>
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
                 onClick={handleCheckAvailability}
                 disabled={checkingAvailability}
               >
-                <Clock size={14} />
+                <Clock size={15} />
                 <span>{checkingAvailability ? 'Checking...' : 'Check Live Availability'}</span>
               </button>
             </div>
 
-            <div className="duration-mode-row">
-              <span className="form-label" style={{ marginBottom: 0 }}>Booking Duration *</span>
-              <div className="duration-toggle-group" role="radiogroup" aria-label="Booking Duration">
-                <button
-                  type="button"
-                  className={`duration-toggle-btn ${!wholeDay ? 'active' : ''}`}
-                  onClick={() => handleDurationModeChange(false)}
-                >
-                  Specific Time
-                </button>
-                <button
-                  type="button"
-                  className={`duration-toggle-btn ${wholeDay ? 'active' : ''}`}
-                  onClick={() => handleDurationModeChange(true)}
-                >
-                  Whole Day
-                </button>
-              </div>
-            </div>
-
-            <div className={wholeDay ? 'form-grid-2' : 'form-grid-3'}>
-              <div className="form-group">
-                <FormFieldLabel htmlFor="booking-event-date" required>Event Date</FormFieldLabel>
-                <UnifiedDatePicker
-                  id="booking-event-date"
-                  value={eventDate}
-                  min={wholeDay ? getTomorrowIsoString() : minDate}
-                  onChange={(val) => handleDateChange({ target: { value: val } })}
-                  ariaLabel="Event Date"
-                  required
-                />
-              </div>
-
-              {wholeDay ? (
-                <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
-                  <div className="whole-day-info-pill">
-                    Reserves the selected venue for the entire date (12:00 AM – 11:59 PM).
-                  </div>
+            <div className="schedule-slot-panel">
+              <div className="duration-mode-row">
+                <span className="form-label" style={{ marginBottom: 0 }}>Booking Duration *</span>
+                <div className="duration-toggle-group" role="radiogroup" aria-label="Booking Duration">
+                  <button
+                    type="button"
+                    className={`duration-toggle-btn ${!wholeDay ? 'active' : ''}`}
+                    onClick={() => handleDurationModeChange(false)}
+                  >
+                    Specific Time
+                  </button>
+                  <button
+                    type="button"
+                    className={`duration-toggle-btn ${wholeDay ? 'active' : ''}`}
+                    onClick={() => handleDurationModeChange(true)}
+                  >
+                    Whole Day
+                  </button>
                 </div>
-              ) : (
-                <>
-                  <div className="form-group">
-                    <FormFieldLabel htmlFor="booking-start-time" required>Start Time</FormFieldLabel>
-                    <TimeSlotPicker
-                      id="booking-start-time"
-                      value={startTime}
-                      onChange={handleStartTimeChange}
-                      placeholder="hh:mm AM/PM"
-                      required
-                    />
-                  </div>
+              </div>
 
-                  <div className="form-group">
-                    <FormFieldLabel htmlFor="booking-end-time" required>End Time</FormFieldLabel>
-                    <TimeSlotPicker
-                      id="booking-end-time"
-                      value={endTime}
-                      onChange={handleEndTimeChange}
-                      minTime={startTime || null}
-                      placeholder="hh:mm AM/PM"
-                      required
-                    />
+              <div className={wholeDay ? 'form-grid-2' : 'form-grid-3'}>
+                <div className="form-group">
+                  <FormFieldLabel htmlFor="booking-event-date" required>Event Date</FormFieldLabel>
+                  <UnifiedDatePicker
+                    id="booking-event-date"
+                    value={eventDate}
+                    min={wholeDay ? getTomorrowIsoString() : minDate}
+                    onChange={(val) => handleDateChange({ target: { value: val } })}
+                    ariaLabel="Event Date"
+                    required
+                  />
+                </div>
+
+                {wholeDay ? (
+                  <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
+                    <div className="whole-day-info-pill">
+                      Reserves the selected venue for the entire date (12:00 AM – 11:59 PM).
+                    </div>
                   </div>
-                </>
-              )}
+                ) : (
+                  <>
+                    <div className="form-group">
+                      <FormFieldLabel htmlFor="booking-start-time" required>Start Time</FormFieldLabel>
+                      <TimeSlotPicker
+                        id="booking-start-time"
+                        value={startTime}
+                        onChange={handleStartTimeChange}
+                        placeholder="hh:mm AM/PM"
+                        required
+                      />
+                    </div>
+
+                    <div className="form-group">
+                      <FormFieldLabel htmlFor="booking-end-time" required>End Time</FormFieldLabel>
+                      <TimeSlotPicker
+                        id="booking-end-time"
+                        value={endTime}
+                        onChange={handleEndTimeChange}
+                        minTime={startTime || null}
+                        placeholder="hh:mm AM/PM"
+                        required
+                      />
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="schedule-buffer-note">
+                12-hour AM/PM selection &bull; A mandatory 30-minute preparation buffer is enforced between consecutive events.
+              </div>
             </div>
 
             {/* Live Availability Check Alert */}
@@ -615,12 +626,12 @@ export default function BookVenuePage() {
                       <strong>Slot Unavailable:</strong>{' '}
                       {availabilityResult.message || 'Another event is already scheduled during this interval.'}
                       {availabilityResult.earliestAvailableStartTime && (
-                        <div style={{ marginTop: '0.3rem', fontSize: '0.82rem', fontWeight: 600 }}>
+                        <div className="availability-detail-primary">
                           Earliest available start time: {formatTime12(String(availabilityResult.earliestAvailableStartTime))}
                         </div>
                       )}
                       {Array.isArray(availabilityResult.bookedSlots) && availabilityResult.bookedSlots.length > 0 && (
-                        <div style={{ marginTop: '0.35rem', fontSize: '0.78rem', opacity: 0.92 }}>
+                        <div className="availability-detail-slots">
                           Scheduled on {formatDate(availabilityResult.eventDate)} (30-min buffer applies before &amp; after):{' '}
                           {availabilityResult.bookedSlots
                             .map((s) => `${formatTime12(String(s.startTime))}–${formatTime12(String(s.endTime))}`)
@@ -636,7 +647,10 @@ export default function BookVenuePage() {
 
           {/* Section 3: Event Specifications & Needs */}
           <div className="form-card">
-            <h3 className="form-card-title">3. Event Specifications & Technical Needs</h3>
+            <h3 className="form-card-title">
+              <span className="form-step-badge">3</span>
+              <span>Event Specifications &amp; Technical Needs</span>
+            </h3>
 
             <div className="form-group" style={{ marginBottom: '1rem' }}>
               <FormFieldLabel required>Event Title / Purpose</FormFieldLabel>
@@ -674,7 +688,7 @@ export default function BookVenuePage() {
                   required
                 />
                 {selectedVenue && (
-                  <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
+                  <span className="form-hint">
                     Venue capacity: {selectedVenue.capacity} seats
                   </span>
                 )}
@@ -692,7 +706,7 @@ export default function BookVenuePage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '1rem', marginTop: '1rem' }}>
+          <div className="book-form-actions">
             <Link to="/dashboard" className="btn btn-secondary">
               Cancel
             </Link>
@@ -711,11 +725,11 @@ export default function BookVenuePage() {
         {selectedVenue && (
           <div className="book-venue-sidebar">
             <div className="venue-preview-sticky">
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.75rem' }}>
+              <h3 className="sidebar-preview-title">
                 Selected Facility
               </h3>
 
-              <div style={{ marginBottom: '0.75rem' }}>
+              <div style={{ marginBottom: '0.85rem' }}>
                 <VenueImageGallery
                   images={selectedVenueMedia.filter((m) => m.mediaType === 'IMAGE')}
                   panorama={selectedVenueMedia.find((m) => m.mediaType === 'PANORAMA') || null}
@@ -725,25 +739,25 @@ export default function BookVenuePage() {
                 />
               </div>
 
-              <div style={{ marginTop: '0.75rem' }}>
-                <h4 style={{ fontSize: '1.1rem', fontWeight: 700 }}>{selectedVenue.name}</h4>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', marginTop: '0.5rem', fontSize: '0.85rem', color: 'var(--color-text-secondary)' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <MapPin size={14} style={{ color: 'var(--color-primary)' }} />
+              <div className="sidebar-venue-details">
+                <h4 className="sidebar-venue-name">{selectedVenue.name}</h4>
+                <div className="sidebar-venue-meta">
+                  <div className="sidebar-venue-meta-row">
+                    <MapPin size={15} style={{ color: 'var(--color-primary)' }} />
                     <span>{selectedVenue.location || `${selectedVenue.building || ''}, ${selectedVenue.floor || ''}`}</span>
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <Users size={14} style={{ color: 'var(--color-accent-terracotta)' }} />
+                  <div className="sidebar-venue-meta-row">
+                    <Users size={15} style={{ color: 'var(--color-accent-terracotta)' }} />
                     <span>Capacity: {selectedVenue.capacity} seats</span>
                   </div>
                 </div>
 
                 {(selectedVenue.amenities || selectedVenue.equipment) && (
-                  <div style={{ marginTop: '0.75rem' }}>
-                    <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>
+                  <div className="sidebar-amenities-block">
+                    <span className="sidebar-amenities-heading">
                       Standard Amenities
                     </span>
-                    <div className="amenities-chips" style={{ marginTop: '0.35rem' }}>
+                    <div className="amenities-chips" style={{ marginTop: '0.45rem' }}>
                       {(selectedVenue.amenities || selectedVenue.equipment).split(',').map((a, i) => (
                         <span key={i} className="amenity-chip">{a.trim()}</span>
                       ))}

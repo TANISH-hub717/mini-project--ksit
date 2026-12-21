@@ -19,6 +19,7 @@ public class EmailVerificationService {
     public static final String NAMESPACE = "email";
     public static final String PASSWORD_CHANGE_NAMESPACE = "password-change";
     public static final String ONBOARDING_NAMESPACE = "onboarding";
+    public static final String ADMIN_TRANSFER_NAMESPACE = "admin-transfer";
     public static final long CODE_TTL_SECONDS = 120L; // 2 minutes
     public static final long RESEND_COOLDOWN_SECONDS = 60L;
     public static final int MAX_ATTEMPTS = 5;
@@ -80,14 +81,18 @@ public class EmailVerificationService {
     }
 
     public SendCodeResult sendPasswordChangeCode(String rawEmail, String fullName) {
-        return sendCodeForExistingAccount(PASSWORD_CHANGE_NAMESPACE, rawEmail, fullName);
+        return sendCodeForExistingAccount(PASSWORD_CHANGE_NAMESPACE, rawEmail, fullName, false);
     }
 
     public SendCodeResult sendOnboardingPasswordCode(String rawEmail, String fullName) {
-        return sendCodeForExistingAccount(ONBOARDING_NAMESPACE, rawEmail, fullName);
+        return sendCodeForExistingAccount(ONBOARDING_NAMESPACE, rawEmail, fullName, false);
     }
 
-    private SendCodeResult sendCodeForExistingAccount(String namespace, String rawEmail, String fullName) {
+    public SendCodeResult sendAdminTransferCode(String rawEmail, String fullName) {
+        return sendCodeForExistingAccount(ADMIN_TRANSFER_NAMESPACE, rawEmail, fullName, true);
+    }
+
+    private SendCodeResult sendCodeForExistingAccount(String namespace, String rawEmail, String fullName, boolean adminTransfer) {
         if (rawEmail == null || rawEmail.isBlank()) {
             throw new BadRequestException("Account email is required");
         }
@@ -112,8 +117,18 @@ public class EmailVerificationService {
         challengeStore.save(namespace, cleanEmail, next, Duration.ofSeconds(CODE_TTL_SECONDS));
 
         boolean smtpConfigured = emailService.isSmtpConfigured();
-        boolean mailDelivered = emailService.sendPasswordChangeVerificationCode(cleanEmail, fullName, code);
+        boolean mailDelivered = adminTransfer
+                ? emailService.sendAdminTransferVerificationCode(cleanEmail, fullName, code)
+                : emailService.sendPasswordChangeVerificationCode(cleanEmail, fullName, code);
         return new SendCodeResult(mailDelivered, CODE_TTL_SECONDS, RESEND_COOLDOWN_SECONDS, smtpConfigured || mailDelivered);
+    }
+
+    public void verifyAdminTransferCode(String rawEmail, String rawCode) {
+        verifyCodeForNamespace(ADMIN_TRANSFER_NAMESPACE, rawEmail, rawCode);
+    }
+
+    public void verifyAndConsumeAdminTransferCode(String rawEmail, String rawCode) {
+        verifyAndConsumeForNamespace(ADMIN_TRANSFER_NAMESPACE, rawEmail, rawCode);
     }
 
     public void verifyPasswordChangeCode(String rawEmail, String rawCode) {

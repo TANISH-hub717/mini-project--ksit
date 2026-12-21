@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@SuppressWarnings("null")
 public class BookingBufferAndFlexibleTimeTest {
 
     @Autowired private BookingService bookingService;

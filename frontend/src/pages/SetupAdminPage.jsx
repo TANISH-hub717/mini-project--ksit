@@ -17,7 +17,6 @@ import {
   AlertCircle
 } from 'lucide-react';
 import leftLogo from '../assets/ksit/leftlogo.png';
-import sangamLogo from '../assets/ksit/sangam.jpeg';
 
 export default function SetupAdminPage() {
   const { bootstrapAdmin } = useAuth();
@@ -127,7 +126,6 @@ export default function SetupAdminPage() {
       <div className="auth-card" style={{ maxWidth: '580px' }}>
         <div className="auth-header">
           <div className="auth-brand-logos">
-            <img src={sangamLogo} alt="Kammavari Sangham" className="auth-emblem" />
             <img src={leftLogo} alt="KSIT Crest" className="auth-emblem" />
           </div>
           <h2 className="auth-title">KSIT Root Administration Setup</h2>

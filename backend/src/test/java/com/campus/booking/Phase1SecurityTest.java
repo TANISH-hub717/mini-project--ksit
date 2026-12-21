@@ -37,7 +37,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @TestPropertySource(properties = "app.registration.verification.enabled=false")
 @Transactional
-@SuppressWarnings("null")
 public class Phase1SecurityTest {
 
     @Autowired
@@ -162,5 +161,30 @@ public class Phase1SecurityTest {
         assertNotNull(res.getToken());
         assertEquals("ROLE_ADMIN", res.getUser().getRole());
         assertNull(res.getUser().getStaffId());
+    }
+
+    @Test
+    @DisplayName("Tokens issued before a backend restart are rejected on the new server boot")
+    void testTokensInvalidatedAcrossBackendRestart() throws Exception {
+        UserPrincipal principal = new UserPrincipal(activeFaculty);
+        com.campus.booking.security.JwtService previousBootJwtService =
+                new com.campus.booking.security.JwtService(
+                        "404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970",
+                        86400000L
+                );
+
+        String preRestartToken = previousBootJwtService.generateToken(principal);
+        assertTrue(previousBootJwtService.validateToken(preRestartToken, principal));
+        // Current Spring Boot context has a different bootInstanceId, so pre-restart JWT fails
+        assertFalse(jwtService.validateToken(preRestartToken, principal));
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/auth/profile")
+                        .header("Authorization", "Bearer " + preRestartToken))
+                .andExpect(status().isUnauthorized());
+
+        String currentBootToken = jwtService.generateToken(principal);
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/auth/profile")
+                        .header("Authorization", "Bearer " + currentBootToken))
+                .andExpect(status().isOk());
     }
 }

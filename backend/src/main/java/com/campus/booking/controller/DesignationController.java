@@ -3,6 +3,7 @@ package com.campus.booking.controller;
 import com.campus.booking.dto.ApiResponse;
 import com.campus.booking.dto.DesignationRequest;
 import com.campus.booking.dto.DesignationResponse;
+import com.campus.booking.dto.ReorderIdsRequest;
 import com.campus.booking.service.DesignationService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -43,6 +44,14 @@ public class DesignationController {
                 .body(ApiResponse.ok("Designation saved successfully", response));
     }
 
+    @PutMapping("/reorder")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<DesignationResponse>>> reorderDesignations(
+            @Valid @RequestBody ReorderIdsRequest request) {
+        List<DesignationResponse> reordered = designationService.reorderDesignations(request.getOrderedIds());
+        return ResponseEntity.ok(ApiResponse.ok("Designation display order updated", reordered));
+    }
+
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<DesignationResponse>> updateDesignation(
@@ -57,5 +66,14 @@ public class DesignationController {
     public ResponseEntity<ApiResponse<DesignationResponse>> toggleActive(@PathVariable Long id) {
         DesignationResponse response = designationService.toggleActive(id);
         return ResponseEntity.ok(ApiResponse.ok("Designation status updated", response));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Void>> deleteDesignation(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long reassignToId) {
+        designationService.deleteDesignation(id, reassignToId);
+        return ResponseEntity.ok(ApiResponse.ok("Designation removed successfully", null));
     }
 }

@@ -27,7 +27,6 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
-@SuppressWarnings("null")
 public class BookingService {
 
     private final BookingRepository bookingRepository;
@@ -326,7 +325,7 @@ public class BookingService {
                     "EVENT_CANCELLED"
             );
         } else if (!isAdmin) {
-            String venueName = updated.getVenue() != null ? updated.getVenue().getName() : "Campus Venue";
+            String venueName = updated.getEffectiveVenueName() != null ? updated.getEffectiveVenueName() : "Campus Venue";
             notificationService.notifyAdmins(
                     updated,
                     "Booking Cancelled by Faculty: " + updated.getTitle(),
@@ -349,6 +348,9 @@ public class BookingService {
         }
 
         if (req.getStatus() == BookingStatus.APPROVED) {
+            if (booking.getVenue() == null) {
+                throw new BadRequestException("Cannot approve booking because its venue has been deleted");
+            }
             venueRepository.findByIdWithLock(booking.getVenue().getId());
             // Re-verify availability including 30-minute inter-event buffer against APPROVED reservations
             BookingConflictChecker.ConflictEvaluation conflict = conflictChecker.evaluate(

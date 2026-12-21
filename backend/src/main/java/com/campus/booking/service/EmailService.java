@@ -13,6 +13,10 @@ public interface EmailService {
 
     boolean sendPasswordChangeVerificationCode(String toEmail, String fullName, String code);
 
+    default boolean sendAdminTransferVerificationCode(String toEmail, String fullName, String code) {
+        return sendPasswordChangeVerificationCode(toEmail, fullName, code);
+    }
+
     void sendPortalNotificationEmail(NotificationEmailPayload payload);
 
     default boolean isSmtpConfigured() {

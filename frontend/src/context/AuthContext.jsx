@@ -37,6 +37,15 @@ export function AuthProvider({ children }) {
     };
 
     initializeAuth();
+
+    const handleSessionExpired = () => {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('ksit-session-expired', handleSessionExpired);
+    return () => window.removeEventListener('ksit-session-expired', handleSessionExpired);
   }, []);
 
   const login = async (email, password) => {
@@ -143,6 +152,19 @@ export function AuthProvider({ children }) {
     throw new Error(res.message || 'Profile completion failed');
   };
 
+  const transferAdminRole = async (transferData) => {
+    const res = await api.transferAdminRole(transferData);
+    if (res.success && res.data) {
+      const { token: nextToken, user: nextUser } = res.data;
+      setToken(nextToken);
+      setUser(nextUser);
+      localStorage.setItem(TOKEN_KEY, nextToken);
+      localStorage.setItem(USER_KEY, JSON.stringify(nextUser));
+      return res;
+    }
+    throw new Error(res.message || 'Administrator role transfer failed');
+  };
+
   const logout = () => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
@@ -171,6 +193,7 @@ export function AuthProvider({ children }) {
     changePassword,
     saveOnboardingDraft,
     completeGoogleProfile,
+    transferAdminRole,
     logout
   };
 

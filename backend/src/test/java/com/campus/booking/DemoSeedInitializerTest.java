@@ -25,7 +25,6 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @ActiveProfiles("test")
-@SuppressWarnings("null")
 public class DemoSeedInitializerTest {
 
     @Autowired private UserRepository userRepository;

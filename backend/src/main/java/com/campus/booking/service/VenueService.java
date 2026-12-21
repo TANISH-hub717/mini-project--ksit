@@ -7,6 +7,8 @@ import com.campus.booking.dto.VenueRequest;
 import com.campus.booking.dto.VenueResponse;
 import com.campus.booking.entity.Booking;
 import com.campus.booking.entity.BookingStatus;
+import com.campus.booking.entity.ChangeRequestStatus;
+import com.campus.booking.entity.EventChangeRequest;
 import com.campus.booking.entity.Venue;
 import com.campus.booking.entity.VenueMedia;
 import com.campus.booking.entity.VenueMediaSourceType;
@@ -15,8 +17,10 @@ import com.campus.booking.entity.VenueType;
 import com.campus.booking.exception.BadRequestException;
 import com.campus.booking.exception.ResourceNotFoundException;
 import com.campus.booking.repository.BookingRepository;
+import com.campus.booking.repository.EventChangeRequestRepository;
 import com.campus.booking.repository.VenueMediaRepository;
 import com.campus.booking.repository.VenueRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +29,6 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
-@SuppressWarnings("null")
 public class VenueService {
 
     private final VenueRepository venueRepository;
@@ -33,20 +36,32 @@ public class VenueService {
     private final VenueMediaRepository venueMediaRepository;
     private final VenueMediaService venueMediaService;
     private final BookingConflictChecker conflictChecker;
+    private final EventChangeRequestRepository changeRequestRepository;
 
     private static final List<BookingStatus> ACTIVE_BOOKING_STATUSES =
             Arrays.asList(BookingStatus.PENDING, BookingStatus.APPROVED);
+
+    @Autowired
+    public VenueService(VenueRepository venueRepository,
+                        BookingRepository bookingRepository,
+                        VenueMediaRepository venueMediaRepository,
+                        VenueMediaService venueMediaService,
+                        BookingConflictChecker conflictChecker,
+                        EventChangeRequestRepository changeRequestRepository) {
+        this.venueRepository = venueRepository;
+        this.bookingRepository = bookingRepository;
+        this.venueMediaRepository = venueMediaRepository;
+        this.venueMediaService = venueMediaService;
+        this.conflictChecker = conflictChecker;
+        this.changeRequestRepository = changeRequestRepository;
+    }
 
     public VenueService(VenueRepository venueRepository,
                         BookingRepository bookingRepository,
                         VenueMediaRepository venueMediaRepository,
                         VenueMediaService venueMediaService,
                         BookingConflictChecker conflictChecker) {
-        this.venueRepository = venueRepository;
-        this.bookingRepository = bookingRepository;
-        this.venueMediaRepository = venueMediaRepository;
-        this.venueMediaService = venueMediaService;
-        this.conflictChecker = conflictChecker;
+        this(venueRepository, bookingRepository, venueMediaRepository, venueMediaService, conflictChecker, null);
     }
 
     private VenueResponse toVenueResponse(Venue venue) {
@@ -309,28 +324,42 @@ public class VenueService {
         Venue venue = venueRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Venue not found with ID: " + id));
 
-        // 1. Identify all related pending and approved bookings
+        // 1. Cancel any active (PENDING / APPROVED) bookings and preserve their venue snapshots
         List<Booking> activeBookings = bookingRepository.findByVenueIdAndStatusIn(
                 id, Arrays.asList(BookingStatus.PENDING, BookingStatus.APPROVED));
 
         for (Booking b : activeBookings) {
             b.setStatus(BookingStatus.CANCELLED);
-            b.setRejectionReason("Venue '" + venue.getName() + "' was decommissioned by administration.");
+            b.setRejectionReason("Venue '" + venue.getName() + "' was deleted by administration.");
             bookingRepository.save(b);
         }
 
-        long bookingCount = bookingRepository.countByVenueId(id);
-        if (bookingCount > 0) {
-            // Preserve historical referential integrity: deactivate rather than hard delete
-            venue.setIsActive(false);
-            venue.setIsFeatured(false);
-            venue.setFeaturedOrder(null);
-            venue.setHeroMediaId(null);
-            venue.setHeroDisplayMode(null);
-            venueRepository.save(venue);
-        } else {
-            venueRepository.delete(venue);
+        // 2. Reject any pending change requests targeting this venue cleanly
+        if (changeRequestRepository != null) {
+            List<EventChangeRequest> pendingRequests =
+                    changeRequestRepository.findByStatusAndReferencingVenue(ChangeRequestStatus.PENDING, id);
+            for (EventChangeRequest cr : pendingRequests) {
+                cr.setStatus(ChangeRequestStatus.REJECTED);
+                cr.setReviewRemarks("Venue '" + venue.getName() + "' was deleted by administration.");
+                cr.setReviewedAt(java.time.LocalDateTime.now());
+                changeRequestRepository.save(cr);
+            }
+            changeRequestRepository.detachDeletedCurrentVenue(id, venue.getName());
+            changeRequestRepository.detachDeletedProposedVenue(id, venue.getName(), venue.getCapacity());
         }
+
+        // 3. Preserve historical booking venue snapshots and detach FK references before deleting venue
+        bookingRepository.detachDeletedVenue(
+                id,
+                venue.getName(),
+                venue.getType(),
+                venue.getLocationSummary(),
+                venue.getCapacity()
+        );
+
+        // 4. Clean up uploaded media files and metadata, then permanently delete the venue
+        venueMediaService.deleteAllMediaForVenue(id);
+        venueRepository.delete(venue);
     }
 
     @Transactional(readOnly = true)

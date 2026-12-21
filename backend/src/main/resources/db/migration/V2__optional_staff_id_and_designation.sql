@@ -13,11 +13,11 @@ CREATE TABLE designation (
 
 -- 3. Seed standard academic designations
 INSERT INTO designation (title, description) VALUES
-('Professor', 'Senior academic faculty member'),
+('Dean / Director', 'Institutional dean or director'),
+('Head of Department (HOD)', 'Academic department chairperson'),
 ('Associate Professor', 'Mid-to-senior faculty member'),
 ('Assistant Professor', 'Faculty member leading academic courses'),
-('Head of Department (HOD)', 'Academic department chairperson'),
-('Dean / Director', 'Institutional dean or director'),
+('Professor', 'Senior academic faculty member'),
 ('Lab Instructor / Technical Assistant', 'Laboratory and technical instructional staff'),
 ('Faculty Club Advisor', 'Faculty coordinator for student societies and clubs'),
 ('Research Scholar / Fellow', 'Doctoral candidate or visiting researcher');

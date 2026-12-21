@@ -3,6 +3,7 @@ package com.campus.booking.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -12,17 +13,21 @@ import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 
 @Service
-@SuppressWarnings("null")
 public class JwtService {
 
     private final SecretKey secretKey;
     private final long expirationMs;
+    private final boolean invalidateOnRestart;
+    private final String bootInstanceId = UUID.randomUUID().toString();
 
+    @Autowired
     public JwtService(@Value("${app.jwt.secret:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}") String secret,
-                      @Value("${app.jwt.expiration-ms:86400000}") long expirationMs) {
+                      @Value("${app.jwt.expiration-ms:86400000}") long expirationMs,
+                      @Value("${app.jwt.invalidate-on-restart:true}") boolean invalidateOnRestart) {
         // Ensure secret key has sufficient length for HMAC-SHA256
         byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (keyBytes.length < 32) {
@@ -33,6 +38,11 @@ public class JwtService {
             this.secretKey = Keys.hmacShaKeyFor(keyBytes);
         }
         this.expirationMs = expirationMs;
+        this.invalidateOnRestart = invalidateOnRestart;
+    }
+
+    public JwtService(String secret, long expirationMs) {
+        this(secret, expirationMs, true);
     }
 
     public String generateToken(UserPrincipal principal) {
@@ -42,6 +52,7 @@ public class JwtService {
         claims.put("fullName", principal.getUser().getFullName());
         claims.put("staffId", principal.getUser().getStaffId());
         claims.put("department", principal.getUser().getDepartment());
+        claims.put("bootId", bootInstanceId);
         return createToken(claims, principal.getUsername());
     }
 
@@ -89,8 +100,21 @@ public class JwtService {
 
     public boolean validateToken(String token, UserDetails userDetails) {
         try {
-            final String username = extractUsername(token);
-            return (username.equalsIgnoreCase(userDetails.getUsername()) && !isTokenExpired(token));
+            final Claims claims = extractAllClaims(token);
+            final String username = claims.getSubject();
+            if (username == null || !username.equalsIgnoreCase(userDetails.getUsername())) {
+                return false;
+            }
+            if (claims.getExpiration() == null || claims.getExpiration().before(new Date())) {
+                return false;
+            }
+            if (invalidateOnRestart) {
+                String tokenBootId = claims.get("bootId", String.class);
+                if (!bootInstanceId.equals(tokenBootId)) {
+                    return false;
+                }
+            }
+            return true;
         } catch (Exception e) {
             return false;
         }

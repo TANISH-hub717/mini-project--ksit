@@ -34,7 +34,6 @@ import java.util.Locale;
 import java.util.stream.Collectors;
 
 @Service
-@SuppressWarnings("null")
 public class NotificationService {
 
     private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
@@ -200,6 +199,91 @@ public class NotificationService {
         dispatchEmailAfterCommit(payload);
     }
 
+    @Transactional
+    public void notifyAdminRoleTransfer(User formerAdmin, User newAdmin, boolean createdNewAccount) {
+        if (formerAdmin == null || newAdmin == null) return;
+
+        String transferredAt = LocalDateTime.now().format(DISPLAY_TIMESTAMP_FMT);
+        String newAdminDept = trimToNull(newAdmin.getDepartment()) != null ? newAdmin.getDepartment().trim() : "Administration";
+        String newAdminDesig = trimToNull(newAdmin.getDesignation()) != null ? newAdmin.getDesignation().trim() : "System Administrator";
+
+        String inTitle = "System Administrator Role Assigned";
+        String inMessage = "System Administrator privileges for the KSIT Campus Venue Booking System have been transferred to your account ("
+                + newAdmin.getEmail() + ") by " + formerAdmin.getFullName() + " (" + formerAdmin.getEmail() + ")."
+                + (createdNewAccount
+                        ? " A new administrator account has been provisioned; sign in using the temporary credentials shared by the outgoing administrator and update your password immediately via Account Profile."
+                        : " Your existing account has been elevated to System Administrator.");
+
+        notificationRepository.save(new Notification(newAdmin, null, inTitle, inMessage, "ADMIN_ROLE_TRANSFERRED_IN"));
+        NotificationEmailPayload inPayload = new NotificationEmailPayload(
+                newAdmin.getEmail(),
+                newAdmin.getFullName(),
+                true,
+                "ADMIN_ROLE_TRANSFERRED_IN",
+                inTitle,
+                inMessage,
+                null,
+                null,
+                null,
+                "ROLE_ADMIN • ACTIVE",
+                null,
+                null,
+                null,
+                null,
+                newAdminDept,
+                newAdmin.getFullName(),
+                newAdmin.getEmail(),
+                null,
+                null,
+                frontendUrl + "/admin",
+                newAdminDesig,
+                trimToNull(newAdmin.getStaffId()),
+                null,
+                transferredAt,
+                null,
+                "Faculty / New Account",
+                "System Administrator (ROLE_ADMIN)"
+        );
+        dispatchEmailAfterCommit(inPayload);
+
+        String outTitle = "Administrator Role Transfer Confirmed";
+        String outMessage = "You have transferred the System Administrator role to " + newAdmin.getFullName()
+                + " (" + newAdmin.getEmail() + ") on " + transferredAt
+                + ". Your account now has approved Faculty Portal access.";
+
+        notificationRepository.save(new Notification(formerAdmin, null, outTitle, outMessage, "ADMIN_ROLE_TRANSFERRED_OUT"));
+        NotificationEmailPayload outPayload = new NotificationEmailPayload(
+                formerAdmin.getEmail(),
+                formerAdmin.getFullName(),
+                false,
+                "ADMIN_ROLE_TRANSFERRED_OUT",
+                outTitle,
+                outMessage,
+                null,
+                null,
+                null,
+                "ROLE_FACULTY • APPROVED",
+                null,
+                null,
+                null,
+                null,
+                trimToNull(formerAdmin.getDepartment()) != null ? formerAdmin.getDepartment().trim() : "Administration",
+                newAdmin.getFullName(),
+                newAdmin.getEmail(),
+                null,
+                null,
+                frontendUrl + "/dashboard",
+                trimToNull(formerAdmin.getDesignation()) != null ? formerAdmin.getDesignation().trim() : "Faculty Member",
+                trimToNull(formerAdmin.getStaffId()),
+                null,
+                transferredAt,
+                null,
+                "System Administrator (ROLE_ADMIN)",
+                "Faculty Member (ROLE_FACULTY)"
+        );
+        dispatchEmailAfterCommit(outPayload);
+    }
+
     @Transactional(readOnly = true)
     public List<NotificationResponse> getMyNotifications(User currentUser) {
         return notificationRepository.findTop50ByRecipientIdOrderByCreatedAtDescIdDesc(currentUser.getId())
@@ -245,15 +329,15 @@ public class NotificationService {
         String bookingReference = booking != null ? booking.getBookingReference() : null;
         String eventTitle = booking != null ? booking.getTitle() : null;
         String bookingStatus = booking != null && booking.getStatus() != null ? booking.getStatus().name() : null;
-        String venueName = booking != null && booking.getVenue() != null ? booking.getVenue().getName() : null;
-        String venueType = booking != null && booking.getVenue() != null && booking.getVenue().getType() != null
-                ? booking.getVenue().getType().name().replace("_", " ")
+        String venueName = booking != null ? booking.getEffectiveVenueName() : null;
+        String venueType = booking != null && booking.getEffectiveVenueType() != null
+                ? booking.getEffectiveVenueType().name().replace("_", " ")
                 : null;
         String eventDate = booking != null && booking.getEventDate() != null
                 ? booking.getEventDate().format(DISPLAY_DATE_FMT)
                 : null;
         String slotText = formatSlot(booking);
-        String departmentName = booking != null && booking.getDepartmentCell() != null ? booking.getDepartmentCell().getName() : null;
+        String departmentName = booking != null ? booking.getEffectiveDepartmentName() : null;
         String organizerName = booking != null && booking.getUser() != null ? booking.getUser().getFullName() : null;
         String organizerEmail = booking != null && booking.getUser() != null ? booking.getUser().getEmail() : null;
         Integer attendees = booking != null ? booking.getAttendees() : null;

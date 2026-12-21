@@ -1,12 +1,17 @@
 package com.campus.booking.controller;
 
 import com.campus.booking.dto.AdminStatsResponse;
+import com.campus.booking.dto.AdminTransferRequest;
+import com.campus.booking.dto.AdminTransferTargetCheckResponse;
 import com.campus.booking.dto.ApiResponse;
+import com.campus.booking.dto.AuthResponse;
 import com.campus.booking.dto.BookingApprovalRequest;
 import com.campus.booking.dto.BookingResponse;
+import com.campus.booking.dto.VerifyCodeRequest;
 import com.campus.booking.security.UserPrincipal;
 import com.campus.booking.service.AuthService;
 import com.campus.booking.service.BookingService;
+import com.campus.booking.service.EmailVerificationService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,10 +27,14 @@ public class AdminController {
 
     private final BookingService bookingService;
     private final AuthService authService;
+    private final EmailVerificationService emailVerificationService;
 
-    public AdminController(BookingService bookingService, AuthService authService) {
+    public AdminController(BookingService bookingService,
+                           AuthService authService,
+                           EmailVerificationService emailVerificationService) {
         this.bookingService = bookingService;
         this.authService = authService;
+        this.emailVerificationService = emailVerificationService;
     }
 
     @GetMapping("/bookings")
@@ -99,5 +108,45 @@ public class AdminController {
             @AuthenticationPrincipal UserPrincipal principal) {
         authService.deleteFacultyByAdmin(id, principal.getUser());
         return ResponseEntity.ok(ApiResponse.ok("Faculty member deleted successfully", null));
+    }
+
+    @GetMapping("/transfer-admin/check-target")
+    public ResponseEntity<ApiResponse<AdminTransferTargetCheckResponse>> checkTransferTarget(
+            @RequestParam String email,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AdminTransferTargetCheckResponse res = authService.checkAdminTransferTarget(principal.getUser(), email);
+        return ResponseEntity.ok(ApiResponse.ok(res));
+    }
+
+    @PostMapping("/transfer-admin/send-code")
+    public ResponseEntity<ApiResponse<EmailVerificationService.SendCodeResult>> sendTransferCode(
+            @AuthenticationPrincipal UserPrincipal principal) {
+        EmailVerificationService.SendCodeResult result =
+                emailVerificationService.sendAdminTransferCode(principal.getUser().getEmail(), principal.getUser().getFullName());
+        String msg = result.mailDelivered()
+                ? "A 6-digit verification code has been sent to your email."
+                : result.smtpConfigured()
+                        ? "Verification code generated, but SMTP email delivery failed — check network connection and backend console."
+                        : "Verification code generated (SMTP not configured — check backend console).";
+        return ResponseEntity.ok(ApiResponse.ok(msg, result));
+    }
+
+    @PostMapping("/transfer-admin/verify-code")
+    public ResponseEntity<ApiResponse<Void>> verifyTransferCode(
+            @Valid @RequestBody VerifyCodeRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        emailVerificationService.verifyAdminTransferCode(principal.getUser().getEmail(), request.getCode());
+        return ResponseEntity.ok(ApiResponse.ok("Verification code confirmed", null));
+    }
+
+    @PostMapping("/transfer-admin")
+    public ResponseEntity<ApiResponse<AuthResponse>> transferAdminRole(
+            @Valid @RequestBody AdminTransferRequest request,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        AuthResponse updatedSession = authService.transferAdminRole(principal.getUser(), request);
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Administrator role transferred successfully. Your account now holds Faculty Portal access.",
+                updatedSession
+        ));
     }
 }

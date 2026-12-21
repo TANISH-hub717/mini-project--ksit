@@ -62,9 +62,7 @@ public class EventChangeRequestResponse {
             dto.setBookingReference(r.getBooking().getBookingReference());
             dto.setEventTitle(r.getBooking().getTitle());
             dto.setBookingStatus(r.getBooking().getStatus());
-            if (r.getBooking().getDepartmentCell() != null) {
-                dto.setDepartmentName(r.getBooking().getDepartmentCell().getName());
-            }
+            dto.setDepartmentName(r.getBooking().getEffectiveDepartmentName());
         }
         if (r.getRequestedBy() != null) {
             dto.setRequestedById(r.getRequestedBy().getId());
@@ -76,8 +74,8 @@ public class EventChangeRequestResponse {
 
         if (r.getCurrentVenue() != null) {
             dto.setCurrentVenueId(r.getCurrentVenue().getId());
-            dto.setCurrentVenueName(r.getCurrentVenue().getName());
         }
+        dto.setCurrentVenueName(r.getEffectiveCurrentVenueName());
         dto.setCurrentEventDate(r.getCurrentEventDate());
         dto.setCurrentStartTime(r.getCurrentStartTime());
         dto.setCurrentEndTime(r.getCurrentEndTime());
@@ -86,9 +84,9 @@ public class EventChangeRequestResponse {
 
         if (r.getProposedVenue() != null) {
             dto.setProposedVenueId(r.getProposedVenue().getId());
-            dto.setProposedVenueName(r.getProposedVenue().getName());
-            dto.setProposedVenueCapacity(r.getProposedVenue().getCapacity());
         }
+        dto.setProposedVenueName(r.getEffectiveProposedVenueName());
+        dto.setProposedVenueCapacity(r.getEffectiveProposedVenueCapacity());
         dto.setProposedEventDate(r.getProposedEventDate());
         dto.setProposedStartTime(r.getProposedStartTime());
         dto.setProposedEndTime(r.getProposedEndTime());

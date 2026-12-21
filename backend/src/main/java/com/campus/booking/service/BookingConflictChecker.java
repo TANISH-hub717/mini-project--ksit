@@ -55,8 +55,11 @@ public class BookingConflictChecker {
         List<Booking> dayBookings = bookingRepository
                 .findByVenueIdAndEventDateAndStatusIn(venueId, eventDate, blockingStatuses)
                 .stream()
+                .filter(Objects::nonNull)
                 .filter(b -> excludeBookingId == null || !Objects.equals(b.getId(), excludeBookingId))
-                .sorted(Comparator.comparing(Booking::getStartTime).thenComparing(Booking::getEndTime))
+                .sorted(Comparator
+                        .comparing((Booking b) -> b.getStartTime() != null ? b.getStartTime() : LocalTime.MIN)
+                        .thenComparing(b -> b.getEndTime() != null ? b.getEndTime() : LocalTime.MIN))
                 .collect(Collectors.toList());
 
         boolean directOverlap = false;

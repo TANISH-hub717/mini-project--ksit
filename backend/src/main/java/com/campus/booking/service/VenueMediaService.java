@@ -24,7 +24,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
-@SuppressWarnings("null")
 public class VenueMediaService {
 
     private static final Pattern SAFE_FILENAME_PATTERN = Pattern.compile("^[a-zA-Z0-9._-]+$");
@@ -340,6 +339,19 @@ public class VenueMediaService {
                     + "Uploaded image is " + width + "x" + height + ". Upload ordinary photos to the Venue Gallery instead."
             );
         }
+    }
+
+    @Transactional
+    public void deleteAllMediaForVenue(Long venueId) {
+        List<VenueMedia> mediaList = venueMediaRepository.findByVenueIdOrderByMediaTypeAscDisplayOrderAscIdAsc(venueId);
+        for (VenueMedia media : mediaList) {
+            String key = media.getSourceType() == VenueMediaSourceType.UPLOAD ? media.getStorageKey() : null;
+            venueMediaRepository.delete(media);
+            if (key != null) {
+                mediaStorageService.deleteByStorageKey(key);
+            }
+        }
+        venueMediaRepository.flush();
     }
 
     private void removeExistingPanorama(Long venueId) {

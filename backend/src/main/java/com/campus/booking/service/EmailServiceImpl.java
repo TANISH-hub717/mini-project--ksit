@@ -19,7 +19,6 @@ import org.springframework.web.util.HtmlUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
@@ -28,7 +27,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 @Service
-@SuppressWarnings("null")
 public class EmailServiceImpl implements EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailServiceImpl.class);
@@ -82,13 +80,13 @@ public class EmailServiceImpl implements EmailService {
                 booking.getBookingReference(),
                 booking.getTitle(),
                 booking.getStatus() != null ? booking.getStatus().name() : "PENDING",
-                booking.getVenue() != null ? booking.getVenue().getName() : null,
-                booking.getVenue() != null && booking.getVenue().getType() != null
-                        ? booking.getVenue().getType().name().replace("_", " ")
+                booking.getEffectiveVenueName(),
+                booking.getEffectiveVenueType() != null
+                        ? booking.getEffectiveVenueType().name().replace("_", " ")
                         : null,
                 booking.getEventDate() != null ? booking.getEventDate().format(DATE_LONG_FMT) : null,
                 formatDisplaySlot(booking),
-                booking.getDepartmentCell() != null ? booking.getDepartmentCell().getName() : null,
+                booking.getEffectiveDepartmentName(),
                 booking.getUser() != null ? booking.getUser().getFullName() : null,
                 booking.getUser() != null ? booking.getUser().getEmail() : null,
                 booking.getAttendees(),
@@ -130,13 +128,13 @@ public class EmailServiceImpl implements EmailService {
                 booking.getBookingReference(),
                 booking.getTitle(),
                 booking.getStatus() != null ? booking.getStatus().name() : (approved ? BookingStatus.APPROVED.name() : BookingStatus.REJECTED.name()),
-                booking.getVenue() != null ? booking.getVenue().getName() : null,
-                booking.getVenue() != null && booking.getVenue().getType() != null
-                        ? booking.getVenue().getType().name().replace("_", " ")
+                booking.getEffectiveVenueName(),
+                booking.getEffectiveVenueType() != null
+                        ? booking.getEffectiveVenueType().name().replace("_", " ")
                         : null,
                 booking.getEventDate() != null ? booking.getEventDate().format(DATE_LONG_FMT) : null,
                 formatDisplaySlot(booking),
-                booking.getDepartmentCell() != null ? booking.getDepartmentCell().getName() : null,
+                booking.getEffectiveDepartmentName(),
                 booking.getUser().getFullName(),
                 booking.getUser().getEmail(),
                 booking.getAttendees(),
@@ -168,6 +166,34 @@ public class EmailServiceImpl implements EmailService {
         String subject = SYSTEM_NAME + " — Password Update Verification Code";
         String plain = renderOtpVerificationPlainText(recipientName, code, true);
         String html = renderOtpVerificationHtml(recipientName, code, true);
+        return dispatchHtmlEmail(toEmail, subject, plain, html);
+    }
+
+    @Override
+    public boolean sendAdminTransferVerificationCode(String toEmail, String fullName, String code) {
+        String recipientName = trimToNull(fullName) != null ? fullName.trim() : "Campus Administrator";
+        String subject = SYSTEM_NAME + " — Administrator Role Transfer Verification Code";
+        String plain = """
+                Dear %s,
+
+                Your 6-digit verification code to confirm transferring the System Administrator role on the %s is:
+
+                Verification Code: %s
+
+                This code is valid for 2 minutes and can only be used once. If you did not authorize an administrator role transfer, do NOT share this code and update your account password immediately.
+
+                Regards,
+                %s
+                K. S. Institute of Technology
+                """.formatted(recipientName, SYSTEM_NAME, code, SYSTEM_NAME);
+        String body = applyTemplate("templates/email/otp-verification.html", Map.of(
+                "verificationSubtitle", escapeHtml("Administrator Role Transfer Verification"),
+                "recipientName", escapeHtml(recipientName),
+                "instructionText", "Use the 6-digit verification code below to authorize transferring your <strong>System Administrator</strong> role on the <strong>" + SYSTEM_NAME + "</strong>.",
+                "verificationCode", escapeHtml(safeText(code, "")),
+                "securityNote", escapeHtml("If you did not initiate an administrator role transfer, ignore this message and review your account credentials immediately.")
+        ));
+        String html = wrapWithBaseLayout(subject, "Administrator Role Transfer Verification", body);
         return dispatchHtmlEmail(toEmail, subject, plain, html);
     }
 
@@ -243,6 +269,10 @@ public class EmailServiceImpl implements EmailService {
                     "Faculty Account Approved — Welcome to " + SYSTEM_NAME;
             case "FACULTY_REGISTRATION_REJECTED" ->
                     "Faculty Registration Declined — " + SYSTEM_NAME;
+            case "ADMIN_ROLE_TRANSFERRED_IN" ->
+                    "Administrator Role Assigned — " + SYSTEM_NAME;
+            case "ADMIN_ROLE_TRANSFERRED_OUT" ->
+                    "Administrator Role Transfer Confirmed — " + SYSTEM_NAME;
             case "BOOKING_SUBMITTED" ->
                     "Administrator Action Required: New Booking Request" + subjectSuffix + " | " + SYSTEM_NAME;
             case "POSTPONEMENT_REQUESTED", "VENUE_CHANGE_REQUESTED", "TIME_CHANGE_REQUESTED", "ATTENDANCE_CHANGE_REQUESTED" ->
@@ -312,11 +342,14 @@ public class EmailServiceImpl implements EmailService {
         appendPlainDetail(plain, "Event Time", payload.slotText());
         appendPlainDetail(plain, "Department", payload.departmentName());
         if (meta.isFacultyAccountDecision()) {
-            appendPlainDetail(plain, "Faculty Name", payload.organizerName());
+            boolean isAdminTransfer = "ADMIN_ROLE_TRANSFERRED_IN".equals(payload.notificationType())
+                    || "ADMIN_ROLE_TRANSFERRED_OUT".equals(payload.notificationType());
+            appendPlainDetail(plain, isAdminTransfer ? "Account Holder" : "Faculty Name", payload.organizerName());
             appendPlainDetail(plain, "Email Address", payload.organizerEmail());
             appendPlainDetail(plain, "Designation", payload.facultyDesignation());
-            appendPlainDetail(plain, "Faculty ID", payload.facultyStaffId());
-            appendPlainDetail(plain, "Account Status", payload.bookingStatus());
+            appendPlainDetail(plain, isAdminTransfer ? "Transfer Timestamp" : "Faculty ID",
+                    isAdminTransfer ? payload.submittedAt() : payload.facultyStaffId());
+            appendPlainDetail(plain, isAdminTransfer ? "Assigned Role & Status" : "Account Status", payload.bookingStatus());
         } else {
             appendPlainDetail(plain, "Faculty Organiser",
                     payload.organizerName() != null
@@ -427,11 +460,14 @@ public class EmailServiceImpl implements EmailService {
         appendHtmlRow(rowsHtml, "Event Time", payload.slotText());
         appendHtmlRow(rowsHtml, "Department", payload.departmentName());
         if (meta.isFacultyAccountDecision()) {
-            appendHtmlRow(rowsHtml, "Faculty Name", payload.organizerName());
+            boolean isAdminTransfer = "ADMIN_ROLE_TRANSFERRED_IN".equals(payload.notificationType())
+                    || "ADMIN_ROLE_TRANSFERRED_OUT".equals(payload.notificationType());
+            appendHtmlRow(rowsHtml, isAdminTransfer ? "Account Holder" : "Faculty Name", payload.organizerName());
             appendHtmlRow(rowsHtml, "Email Address", payload.organizerEmail());
             appendHtmlRow(rowsHtml, "Designation", payload.facultyDesignation());
-            appendHtmlRow(rowsHtml, "Faculty ID", payload.facultyStaffId());
-            appendHtmlRow(rowsHtml, "Account Status", payload.bookingStatus());
+            appendHtmlRow(rowsHtml, isAdminTransfer ? "Transfer Timestamp" : "Faculty ID",
+                    isAdminTransfer ? payload.submittedAt() : payload.facultyStaffId());
+            appendHtmlRow(rowsHtml, isAdminTransfer ? "Assigned Role & Status" : "Account Status", payload.bookingStatus());
         } else {
             appendHtmlRow(rowsHtml, "Faculty Organiser",
                     payload.organizerName() != null
@@ -818,6 +854,32 @@ public class EmailServiceImpl implements EmailService {
                     "#eff6ff", "#bfdbfe", "#171973", "#171973", "#10245a",
                     "Submitted Account Details",
                     "Return to " + SYSTEM_NAME,
+                    true
+            );
+            case "ADMIN_ROLE_TRANSFERRED_IN" -> new EmailVisualMeta(
+                    "Administrator Role Assigned",
+                    "System Administrator Access Active",
+                    "You have been designated as System Administrator for " + SYSTEM_NAME,
+                    "#ecfdf5", "#a7f3d0", "#10b981", "#065f46", "#064e3b",
+                    "Transfer Audit Note", reason,
+                    "#f1f5fb", "#d9e3f0", "#171973", "#171973", "#172554",
+                    "Previous Role", "New Role",
+                    "#ecfdf5", "#a7f3d0", "#10b981", "#065f46", "#064e3b",
+                    "New Administrator Account Summary",
+                    "Open Admin Portal",
+                    true
+            );
+            case "ADMIN_ROLE_TRANSFERRED_OUT" -> new EmailVisualMeta(
+                    "Administrator Role Transferred",
+                    "Role Transition Completed",
+                    "Administrator privileges were transferred and your account now holds Faculty access",
+                    "#eff6ff", "#bfdbfe", "#171973", "#171973", "#10245a",
+                    "Transfer Audit Note", reason,
+                    "#f1f5fb", "#d9e3f0", "#171973", "#171973", "#172554",
+                    "Previous Role", "Current Role",
+                    "#eff6ff", "#bfdbfe", "#171973", "#171973", "#10245a",
+                    "Administrator Handover Summary",
+                    "Open Faculty Portal",
                     true
             );
             default -> new EmailVisualMeta(

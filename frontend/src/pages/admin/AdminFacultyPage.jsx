@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../../services/api';
 import ConfirmationDialog from '../../components/ConfirmationDialog';
 import FormFieldLabel from '../../components/FormFieldLabel';
@@ -15,7 +16,8 @@ import {
   BadgeCheck,
   UserCheck,
   XCircle,
-  X
+  X,
+  ArrowRightLeft
 } from 'lucide-react';
 
 export default function AdminFacultyPage() {
@@ -200,6 +202,12 @@ export default function AdminFacultyPage() {
           </div>
           <h1 className="page-title">Faculty &amp; Staff Accounts</h1>
           <p className="page-subtitle">Approve first-time faculty registrations, inspect booking counts, or manage faculty accounts.</p>
+        </div>
+        <div className="admin-header-actions">
+          <Link to="/profile#transfer-admin" className="btn btn-secondary">
+            <ArrowRightLeft size={16} />
+            <span>Transfer Admin Role</span>
+          </Link>
         </div>
       </div>
 

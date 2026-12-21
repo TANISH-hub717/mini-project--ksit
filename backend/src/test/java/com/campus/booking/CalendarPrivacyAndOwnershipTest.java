@@ -28,7 +28,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
-@SuppressWarnings("null")
 public class CalendarPrivacyAndOwnershipTest {
 
     @Autowired private MockMvc mockMvc;

@@ -7,18 +7,14 @@ import PasswordField from '../components/PasswordField';
 import PasswordInfoButton from '../components/PasswordInfoButton';
 import PasswordRequirementsChecklist from '../components/PasswordRequirementsChecklist';
 import { evaluatePasswordPolicy, getPasswordValidationError } from '../utils/passwordPolicy';
-import InlineDepartmentModal from '../components/InlineDepartmentModal';
-import InlineDesignationModal from '../components/InlineDesignationModal';
 import FormFieldLabel from '../components/FormFieldLabel';
 import EmailOtpVerificationSection from '../components/EmailOtpVerificationSection';
 import { useFormEnterNavigation } from '../utils/formNavigation';
 import leftLogo from '../assets/ksit/leftlogo.png';
-import sangamLogo from '../assets/ksit/sangam.jpeg';
 import {
   User as UserIcon,
   Phone,
   IdCard,
-  Plus,
   AlertCircle,
   ArrowRight,
   CheckCircle2
@@ -39,8 +35,6 @@ export default function RegisterPage() {
 
   const [departments, setDepartments] = useState([]);
   const [designations, setDesignations] = useState([]);
-  const [showDeptModal, setShowDeptModal] = useState(false);
-  const [showDesigModal, setShowDesigModal] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
@@ -57,14 +51,11 @@ export default function RegisterPage() {
       const res = await api.getDepartments();
       if (res.success && res.data) {
         setDepartments(res.data);
-        if (res.data.length > 0 && !department) {
-          setDepartment(res.data[0].name);
-        }
       }
     } catch (err) {
       console.warn('Could not load departments:', err.message);
     }
-  }, [department]);
+  }, []);
 
   // Load designation catalog
   const loadDesignations = useCallback(async () => {
@@ -72,14 +63,11 @@ export default function RegisterPage() {
       const res = await api.getDesignations();
       if (res.success && res.data) {
         setDesignations(res.data);
-        if (res.data.length > 0 && !designation) {
-          setDesignation(res.data[0].title);
-        }
       }
     } catch (err) {
       console.warn('Could not load designations:', err.message);
     }
-  }, [designation]);
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -95,16 +83,6 @@ export default function RegisterPage() {
     loadDepartments();
     loadDesignations();
   }, [loadDepartments, loadDesignations]);
-
-  const handleDepartmentCreated = (newDept) => {
-    setDepartments(prev => [...prev, newDept]);
-    setDepartment(newDept.name);
-  };
-
-  const handleDesignationCreated = (newDesig) => {
-    setDesignations(prev => [...prev, newDesig]);
-    setDesignation(newDesig.title);
-  };
 
   const handleGoogleSignIn = async () => {
     setError('');
@@ -227,7 +205,6 @@ export default function RegisterPage() {
       <div className="auth-card" style={{ maxWidth: '640px' }}>
         <div className="auth-header">
           <div className="auth-brand-logos">
-            <img src={sangamLogo} alt="Kammavari Sangham" className="auth-emblem" />
             <img src={leftLogo} alt="KSIT Crest" className="auth-emblem" />
           </div>
           <h2 className="auth-title">Faculty Registration</h2>
@@ -322,19 +299,9 @@ export default function RegisterPage() {
 
                 {emailVerified && (
                   <>
-                    {/* Department with Add New Modal */}
+                    {/* Department (Populated dynamically from active database catalog) */}
                     <div className="form-group">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                        <label className="form-label" style={{ marginBottom: 0 }}>Department *</label>
-                        <button
-                          type="button"
-                          onClick={() => setShowDeptModal(true)}
-                          style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem' }}
-                        >
-                          <Plus size={12} />
-                          <span>Add New</span>
-                        </button>
-                      </div>
+                      <FormFieldLabel required>Department</FormFieldLabel>
                       <select
                         ref={departmentSelectRef}
                         className="form-control"
@@ -342,41 +309,41 @@ export default function RegisterPage() {
                         onChange={(e) => setDepartment(e.target.value)}
                         required
                       >
-                        <option value="">Select Department...</option>
+                        <option value="">
+                          {departments.length === 0 ? 'No active departments configured' : 'Select Department...'}
+                        </option>
                         {departments.map(d => (
                           <option key={d.id} value={d.name}>
                             {d.name} {d.code ? `(${d.code})` : ''}
                           </option>
                         ))}
                       </select>
+                      {departments.length === 0 && (
+                        <small className="form-hint">Ask the administrator to configure active departments first.</small>
+                      )}
                     </div>
 
-                    {/* Designation with Dynamic Add New Modal */}
+                    {/* Designation (Populated dynamically from active database catalog) */}
                     <div className="form-group">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                        <label className="form-label" style={{ marginBottom: 0 }}>Designation *</label>
-                        <button
-                          type="button"
-                          onClick={() => setShowDesigModal(true)}
-                          style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem' }}
-                        >
-                          <Plus size={12} />
-                          <span>Add New</span>
-                        </button>
-                      </div>
+                      <FormFieldLabel required>Designation</FormFieldLabel>
                       <select
                         className="form-control"
                         value={designation}
                         onChange={(e) => setDesignation(e.target.value)}
                         required
                       >
-                        <option value="">Select Designation...</option>
+                        <option value="">
+                          {designations.length === 0 ? 'No active designations configured' : 'Select Designation...'}
+                        </option>
                         {designations.map(d => (
                           <option key={d.id} value={d.title}>
                             {d.title}
                           </option>
                         ))}
                       </select>
+                      {designations.length === 0 && (
+                        <small className="form-hint">Ask the administrator to configure active designations first.</small>
+                      )}
                     </div>
 
                     {/* Staff / Faculty ID (Optional) */}
@@ -481,18 +448,6 @@ export default function RegisterPage() {
           </p>
         </div>
       </div>
-
-      <InlineDepartmentModal
-        isOpen={showDeptModal}
-        onClose={() => setShowDeptModal(false)}
-        onCreated={handleDepartmentCreated}
-      />
-
-      <InlineDesignationModal
-        isOpen={showDesigModal}
-        onClose={() => setShowDesigModal(false)}
-        onCreated={handleDesignationCreated}
-      />
     </div>
   );
 }

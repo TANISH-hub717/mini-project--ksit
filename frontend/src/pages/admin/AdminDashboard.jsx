@@ -160,16 +160,16 @@ export default function AdminDashboard() {
           <p className="page-subtitle">Oversee KSIT campus venues, verify faculty event requisitions, and maintain institutional facility schedules.</p>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Link to="/admin/change-requests" className="btn btn-secondary btn-sm">
+        <div className="admin-header-actions">
+          <Link to="/admin/change-requests" className="btn btn-secondary">
             <span>Event Change Requests</span>
           </Link>
-          <Link to="/admin/venues" className="btn btn-primary btn-sm">
-            <Building2 size={15} />
+          <Link to="/admin/venues" className="btn btn-primary">
+            <Building2 size={16} />
             <span>Manage Venues</span>
           </Link>
-          <Link to="/admin/calendar" className="btn btn-secondary btn-sm">
-            <Calendar size={15} />
+          <Link to="/admin/calendar" className="btn btn-secondary">
+            <Calendar size={16} />
             <span>Master Calendar</span>
           </Link>
         </div>
@@ -183,56 +183,56 @@ export default function AdminDashboard() {
       )}
 
       {/* Real Statistics Cards */}
-      <div className="stats-cards-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))' }}>
-        <div className="stat-card">
+      <div className="stats-cards-grid admin-stats-grid">
+        <div className="stat-card stat-card--pending">
           <div className="stat-card-header">
             <span className="stat-card-title">Pending Approvals</span>
-            <div className="stat-card-icon" style={{ backgroundColor: '#FEF3C7', color: '#B45309' }}>
-              <Clock size={20} />
+            <div className="stat-card-icon stat-icon-pending">
+              <Clock size={24} />
             </div>
           </div>
           <div className="stat-card-value">{stats?.pendingRequests ?? (loading ? '...' : 0)}</div>
           <div className="stat-card-desc">Requests awaiting decision</div>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card stat-card--approved">
           <div className="stat-card-header">
             <span className="stat-card-title">Approved Bookings</span>
-            <div className="stat-card-icon" style={{ backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)' }}>
-              <CheckCircle size={20} />
+            <div className="stat-card-icon stat-icon-approved">
+              <CheckCircle size={24} />
             </div>
           </div>
           <div className="stat-card-value">{stats?.approvedBookings ?? (loading ? '...' : 0)}</div>
           <div className="stat-card-desc">Active confirmed events</div>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card stat-card--total">
           <div className="stat-card-header">
             <span className="stat-card-title">Registered Faculty</span>
-            <div className="stat-card-icon" style={{ backgroundColor: '#E0E7FF', color: '#3730A3' }}>
-              <Users size={20} />
+            <div className="stat-card-icon stat-icon-indigo">
+              <Users size={24} />
             </div>
           </div>
           <div className="stat-card-value">{stats?.totalFaculty ?? (loading ? '...' : 0)}</div>
           <div className="stat-card-desc">Database faculty accounts</div>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card stat-card--total">
           <div className="stat-card-header">
             <span className="stat-card-title">Registered Venues</span>
-            <div className="stat-card-icon" style={{ backgroundColor: 'var(--color-bg-subtle)', color: 'var(--color-text-main)' }}>
-              <Building2 size={20} />
+            <div className="stat-card-icon stat-icon-neutral">
+              <Building2 size={24} />
             </div>
           </div>
           <div className="stat-card-value">{stats?.totalVenues ?? (loading ? '...' : 0)}</div>
-          <div className="stat-card-desc">Active auditoriums & halls</div>
+          <div className="stat-card-desc">Active auditoriums &amp; halls</div>
         </div>
 
-        <div className="stat-card">
+        <div className="stat-card stat-card--total">
           <div className="stat-card-header">
             <span className="stat-card-title">Total Bookings</span>
-            <div className="stat-card-icon" style={{ backgroundColor: '#F3E8FF', color: '#7E22CE' }}>
-              <Layers size={20} />
+            <div className="stat-card-icon stat-icon-purple">
+              <Layers size={24} />
             </div>
           </div>
           <div className="stat-card-value">{stats?.totalBookings ?? (loading ? '...' : 0)}</div>
@@ -243,9 +243,9 @@ export default function AdminDashboard() {
       {/* Pending Approvals Quick Table */}
       <div className="dashboard-panel" style={{ marginTop: '2rem' }}>
         <div className="panel-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-            <Clock size={18} style={{ color: '#B45309' }} />
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 700 }}>Pending Approval Queue</h3>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <Clock size={22} style={{ color: '#B45309' }} />
+            <h3>Pending Approval Queue</h3>
             {pendingBookings.length > 0 && (
               <span className="badge-count" style={{ backgroundColor: '#B45309' }}>
                 {pendingBookings.length}
@@ -286,24 +286,24 @@ export default function AdminDashboard() {
                   {pendingBookings.slice(0, 6).map(booking => (
                     <tr key={booking.id}>
                       <td>
-                        <span className="booking-ref" style={{ fontSize: '0.8rem' }}>
+                        <span className="booking-ref">
                           {booking.bookingReference}
                         </span>
                       </td>
                       <td>
-                        <div style={{ fontWeight: 600, color: 'var(--color-text-main)' }}>{booking.title}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{booking.attendees} attendees</div>
+                        <div className="table-cell-primary">{booking.title}</div>
+                        <div className="table-cell-sub">{booking.attendees} attendees</div>
                       </td>
                       <td>{booking.venueName}</td>
                       <td>
-                        <div>{formatDate(booking.eventDate)}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                        <div className="table-cell-primary">{formatDate(booking.eventDate)}</div>
+                        <div className="table-cell-sub">
                           {booking.wholeDay ? 'Whole Day' : `${formatTime12(booking.startTime)} - ${formatTime12(booking.endTime)}`}
                         </div>
                       </td>
                       <td>
-                        <div>{booking.userFullName}</div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{booking.userEmail}</div>
+                        <div className="table-cell-primary">{booking.userFullName}</div>
+                        <div className="table-cell-sub">{booking.userEmail}</div>
                       </td>
                       <td>{booking.departmentName}</td>
                       <td style={{ textAlign: 'right' }}>

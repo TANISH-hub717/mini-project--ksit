@@ -8,6 +8,8 @@ public class DesignationResponse {
     private String title;
     private String description;
     private Boolean active;
+    private long userCount;
+    private Integer displayOrder;
 
     public DesignationResponse() {
     }
@@ -21,12 +23,14 @@ public class DesignationResponse {
 
     public static DesignationResponse fromEntity(Designation entity) {
         if (entity == null) return null;
-        return new DesignationResponse(
+        DesignationResponse res = new DesignationResponse(
                 entity.getId(),
                 entity.getTitle(),
                 entity.getDescription(),
                 entity.getIsActive()
         );
+        res.setDisplayOrder(entity.getDisplayOrder());
+        return res;
     }
 
     public Long getId() {
@@ -59,5 +63,21 @@ public class DesignationResponse {
 
     public void setActive(Boolean active) {
         this.active = active;
+    }
+
+    public long getUserCount() {
+        return userCount;
+    }
+
+    public void setUserCount(long userCount) {
+        this.userCount = userCount;
+    }
+
+    public Integer getDisplayOrder() {
+        return displayOrder;
+    }
+
+    public void setDisplayOrder(Integer displayOrder) {
+        this.displayOrder = displayOrder;
     }
 }

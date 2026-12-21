@@ -26,7 +26,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ActiveProfiles("test")
 @TestPropertySource(properties = "app.registration.verification.enabled=false")
 @Transactional
-@SuppressWarnings("null")
 class GoogleOnboardingSecurityTest {
 
     @Autowired

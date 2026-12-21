@@ -27,7 +27,6 @@ import java.util.Properties;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-@SuppressWarnings("null")
 class NotificationEmailTest {
 
     private List<Notification> savedNotifications;

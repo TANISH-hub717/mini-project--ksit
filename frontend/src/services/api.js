@@ -40,6 +40,18 @@ async function request(endpoint, options = {}, customToken = null) {
     const data = await res.json().catch(() => null);
 
     if (!res.ok) {
+      if (
+        res.status === 401 &&
+        token &&
+        !endpoint.startsWith('/auth/login') &&
+        !endpoint.startsWith('/auth/register')
+      ) {
+        localStorage.removeItem('college_venue_token');
+        localStorage.removeItem('college_venue_user');
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('ksit-session-expired'));
+        }
+      }
       const errorMessage = data?.message || `HTTP Error ${res.status}: ${res.statusText}`;
       const error = new Error(errorMessage);
       error.status = res.status;
@@ -182,12 +194,36 @@ export const api = {
   toggleActiveDepartment: (id) => request(`/departments/${id}/toggle-active`, {
     method: 'PATCH'
   }),
+  deleteDepartment: (id, reassignToId = null) => {
+    const query = reassignToId ? `?reassignToId=${encodeURIComponent(reassignToId)}` : '';
+    return request(`/departments/${id}${query}`, { method: 'DELETE' });
+  },
+  reorderDepartments: (orderedIds) => request('/departments/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ orderedIds })
+  }),
 
   // Designations
   getDesignations: () => request('/designations'),
+  getAdminDesignations: () => request('/designations/admin'),
   createDesignation: (data) => request('/designations', {
     method: 'POST',
     body: JSON.stringify(data)
+  }),
+  updateDesignation: (id, data) => request(`/designations/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data)
+  }),
+  toggleActiveDesignation: (id) => request(`/designations/${id}/toggle-active`, {
+    method: 'PATCH'
+  }),
+  deleteDesignation: (id, reassignToId = null) => {
+    const query = reassignToId ? `?reassignToId=${encodeURIComponent(reassignToId)}` : '';
+    return request(`/designations/${id}${query}`, { method: 'DELETE' });
+  },
+  reorderDesignations: (orderedIds) => request('/designations/reorder', {
+    method: 'PUT',
+    body: JSON.stringify({ orderedIds })
   }),
 
   // Bookings (Faculty & Calendar)
@@ -268,5 +304,17 @@ export const api = {
   }),
   deleteFacultyMember: (id) => request(`/admin/faculty/${id}`, {
     method: 'DELETE'
+  }),
+  checkAdminTransferTarget: (email) => request(`/admin/transfer-admin/check-target?email=${encodeURIComponent(email)}`),
+  sendAdminTransferCode: () => request('/admin/transfer-admin/send-code', {
+    method: 'POST'
+  }),
+  verifyAdminTransferCode: (payload) => request('/admin/transfer-admin/verify-code', {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+  transferAdminRole: (payload) => request('/admin/transfer-admin', {
+    method: 'POST',
+    body: JSON.stringify(payload)
   })
 };

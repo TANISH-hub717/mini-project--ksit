@@ -31,7 +31,6 @@ import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
-@SuppressWarnings("null")
 public class BookingServiceTest {
 
     @Autowired

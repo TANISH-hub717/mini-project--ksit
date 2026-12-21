@@ -275,14 +275,14 @@ export default function EventManagementModal({
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-dialog" style={{ maxWidth: '780px' }} onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <div>
-            <h3 className="modal-title" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              {mode === 'admin' ? 'Admin Event Management' : 'Manage Event'}
+      <div className="modal-dialog event-mgmt-modal" style={{ maxWidth: '800px' }} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header event-mgmt-header">
+          <div className="event-mgmt-header-info">
+            <h3 className="modal-title event-mgmt-title">
+              <span>{mode === 'admin' ? 'Admin Event Management' : 'Manage Event'}</span>
               <span className={`status-badge status-${booking.status?.toLowerCase()}`}>{booking.status}</span>
             </h3>
-            <div style={{ fontSize: '0.82rem', color: 'var(--color-text-muted)', marginTop: '0.2rem' }}>
+            <div className="event-mgmt-subtitle">
               {booking.bookingReference} &bull; {booking.venueName} &bull; {formatBookingSlot(booking.eventDate, booking.startTime, booking.endTime, booking.wholeDay)}
             </div>
           </div>
@@ -386,8 +386,8 @@ export default function EventManagementModal({
 
           {/* TAB 1: Faculty Direct Details Edit */}
           {activeTab === 'details' && canDirectEditFaculty && (
-            <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleFacultyDirectSave}>
-              <div className="alert alert-info" style={{ marginBottom: '1rem', fontSize: '0.84rem' }}>
+            <form ref={formRef} onKeyDown={handleKeyDown} onSubmit={handleFacultyDirectSave} className="event-mgmt-form">
+              <div className="alert alert-info event-mgmt-info">
                 Non-resource details (title, description, equipment, setup remarks) update immediately. Venue, date, time, or capacity changes require administrative approval.
               </div>
               <div className="form-group">
@@ -412,7 +412,7 @@ export default function EventManagementModal({
                 <FormFieldLabel optional>Additional Remarks / Contact Notes</FormFieldLabel>
                 <input type="text" className="form-control" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+              <div className="event-mgmt-actions">
                 <button type="submit" className="btn btn-primary" disabled={submitting}>
                   {submitting ? 'Saving...' : 'Save Event Details'}
                 </button>
@@ -422,7 +422,7 @@ export default function EventManagementModal({
 
           {/* TAB 2 & 3: Postponement / Date-Time / Venue Change Request */}
           {(activeTab === 'postpone' || activeTab === 'venue') && canRequestChanges && (
-            <form ref={changeFormRef} onKeyDown={handleChangeKeyDown} onSubmit={(e) => e.preventDefault()}>
+            <form ref={changeFormRef} onKeyDown={handleChangeKeyDown} onSubmit={(e) => e.preventDefault()} className="event-mgmt-form">
               <div className="comparison-banner">
                 <strong>Current Confirmed Slot:</strong> {booking.venueName} &bull; {formatBookingSlot(booking.eventDate, booking.startTime, booking.endTime, booking.wholeDay)} &bull; {booking.attendees} attendees
               </div>
@@ -454,21 +454,19 @@ export default function EventManagementModal({
                 </div>
               </div>
 
-              <div className="form-group" style={{ marginBottom: '0.85rem' }}>
+              <div className="form-group">
                 <FormFieldLabel required>Booking Duration</FormFieldLabel>
-                <div style={{ display: 'inline-flex', border: '1px solid var(--color-border)', borderRadius: '6px', overflow: 'hidden', background: 'var(--color-surface)' }}>
+                <div className="duration-toggle-group">
                   <button
                     type="button"
-                    className={`btn btn-sm ${!proposedWholeDay ? 'btn-primary' : 'btn-ghost'}`}
-                    style={{ borderRadius: 0 }}
+                    className={`duration-toggle-btn ${!proposedWholeDay ? 'active' : ''}`}
                     onClick={() => { setProposedWholeDay(false); setAvailability(null); }}
                   >
                     Specific Time
                   </button>
                   <button
                     type="button"
-                    className={`btn btn-sm ${proposedWholeDay ? 'btn-primary' : 'btn-ghost'}`}
-                    style={{ borderRadius: 0 }}
+                    className={`duration-toggle-btn ${proposedWholeDay ? 'active' : ''}`}
                     onClick={() => { setProposedWholeDay(true); setAvailability(null); }}
                   >
                     Whole Day
@@ -513,22 +511,19 @@ export default function EventManagementModal({
                   </>
                 ) : (
                   <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
-                    <div className="form-hint" style={{ padding: '0.5rem 0.75rem', background: 'var(--color-bg-subtle, #f8fafc)', borderRadius: '6px', border: '1px solid var(--color-border)', width: '100%' }}>
+                    <div className="whole-day-info-pill">
                       Whole Day reserves the venue for the entire selected future date (12:00 AM – 11:59 PM).
                     </div>
                   </div>
                 )}
               </div>
 
-              <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div className="event-mgmt-availability-row">
                 <button type="button" className="btn btn-secondary btn-sm" onClick={handleCheckAvailability} disabled={checkingAvail}>
                   {checkingAvail ? 'Checking...' : 'Check Proposed Slot Availability'}
                 </button>
                 {availability && (
-                  <span
-                    className={`status-badge ${availability.available ? 'status-approved' : 'status-rejected'}`}
-                    style={{ whiteSpace: 'normal', lineHeight: 1.35 }}
-                  >
+                  <span className={`status-badge availability-badge-wrap ${availability.available ? 'status-approved' : 'status-rejected'}`}>
                     {availability.available
                       ? 'Slot Available (30-min buffer respected)'
                       : `Conflict: ${availability.message}`}
@@ -557,7 +552,7 @@ export default function EventManagementModal({
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div className="event-mgmt-actions">
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -573,8 +568,8 @@ export default function EventManagementModal({
 
           {/* TAB 4: Faculty Cancellation Request */}
           {activeTab === 'cancel' && canRequestChanges && (
-            <form ref={cancelFormRef} onKeyDown={handleCancelKeyDown} onSubmit={(e) => e.preventDefault()}>
-              <div className="alert alert-warning" style={{ marginBottom: '1rem' }}>
+            <form ref={cancelFormRef} onKeyDown={handleCancelKeyDown} onSubmit={(e) => e.preventDefault()} className="event-mgmt-form">
+              <div className="alert alert-warning">
                 Your confirmed booking remains active until an administrator approves this cancellation request.
               </div>
               <div className="form-group">
@@ -588,7 +583,7 @@ export default function EventManagementModal({
                   required
                 />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div className="event-mgmt-actions">
                 <button
                   type="button"
                   className="btn btn-danger"
@@ -604,7 +599,7 @@ export default function EventManagementModal({
 
           {/* ADMIN DIRECT MANAGE */}
           {activeTab === 'adminManage' && mode === 'admin' && !isClosed && (
-            <form ref={adminFormRef} onKeyDown={handleAdminKeyDown} onSubmit={(e) => e.preventDefault()}>
+            <form ref={adminFormRef} onKeyDown={handleAdminKeyDown} onSubmit={(e) => e.preventDefault()} className="event-mgmt-form">
               <div className="form-group">
                 <FormFieldLabel required>Event Title</FormFieldLabel>
                 <input type="text" className="form-control" value={title} onChange={(e) => setTitle(e.target.value)} required />
@@ -627,21 +622,19 @@ export default function EventManagementModal({
                   <input type="number" min="1" className="form-control" value={proposedAttendees} onChange={(e) => setProposedAttendees(e.target.value)} required />
                 </div>
               </div>
-              <div className="form-group" style={{ marginBottom: '0.85rem' }}>
+              <div className="form-group">
                 <FormFieldLabel required>Booking Duration</FormFieldLabel>
-                <div style={{ display: 'inline-flex', border: '1px solid var(--color-border)', borderRadius: '6px', overflow: 'hidden', background: 'var(--color-surface)' }}>
+                <div className="duration-toggle-group">
                   <button
                     type="button"
-                    className={`btn btn-sm ${!proposedWholeDay ? 'btn-primary' : 'btn-ghost'}`}
-                    style={{ borderRadius: 0 }}
+                    className={`duration-toggle-btn ${!proposedWholeDay ? 'active' : ''}`}
                     onClick={() => { setProposedWholeDay(false); setAvailability(null); }}
                   >
                     Specific Time
                   </button>
                   <button
                     type="button"
-                    className={`btn btn-sm ${proposedWholeDay ? 'btn-primary' : 'btn-ghost'}`}
-                    style={{ borderRadius: 0 }}
+                    className={`duration-toggle-btn ${proposedWholeDay ? 'active' : ''}`}
                     onClick={() => { setProposedWholeDay(true); setAvailability(null); }}
                   >
                     Whole Day
@@ -686,7 +679,7 @@ export default function EventManagementModal({
                   </>
                 ) : (
                   <div className="form-group" style={{ display: 'flex', alignItems: 'flex-end' }}>
-                    <div className="form-hint" style={{ padding: '0.5rem 0.75rem', background: 'var(--color-bg-subtle, #f8fafc)', borderRadius: '6px', border: '1px solid var(--color-border)', width: '100%' }}>
+                    <div className="whole-day-info-pill">
                       Whole Day reserves the venue for the entire selected future date (12:00 AM – 11:59 PM).
                     </div>
                   </div>
@@ -706,15 +699,12 @@ export default function EventManagementModal({
                 <FormFieldLabel optional>Additional Remarks / Notes</FormFieldLabel>
                 <input type="text" className="form-control" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
               </div>
-              <div style={{ marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <div className="event-mgmt-availability-row">
                 <button type="button" className="btn btn-secondary btn-sm" onClick={handleCheckAvailability} disabled={checkingAvail}>
                   {checkingAvail ? 'Checking...' : 'Check Slot Availability'}
                 </button>
                 {availability && (
-                  <span
-                    className={`status-badge ${availability.available ? 'status-approved' : 'status-rejected'}`}
-                    style={{ whiteSpace: 'normal', lineHeight: 1.35 }}
-                  >
+                  <span className={`status-badge availability-badge-wrap ${availability.available ? 'status-approved' : 'status-rejected'}`}>
                     {availability.available
                       ? 'Slot Available (30-min buffer respected)'
                       : `Conflict: ${availability.message}`}
@@ -732,7 +722,7 @@ export default function EventManagementModal({
                   required
                 />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div className="event-mgmt-actions">
                 <button
                   type="button"
                   className="btn btn-primary"
@@ -747,12 +737,12 @@ export default function EventManagementModal({
 
           {/* ADMIN DIRECT CANCEL */}
           {activeTab === 'adminCancel' && mode === 'admin' && !isClosed && (
-            <div>
-              <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+            <div className="event-mgmt-form">
+              <div className="alert alert-error">
                 Cancelling this event will immediately release the venue slot, close any pending change requests, and notify the faculty organiser.
               </div>
               <div className="form-group">
-                <label className="form-label">Cancellation Reason *</label>
+                <FormFieldLabel required>Cancellation Reason</FormFieldLabel>
                 <textarea
                   className="form-control"
                   rows={3}
@@ -761,7 +751,7 @@ export default function EventManagementModal({
                   onChange={(e) => setCancelReason(e.target.value)}
                 />
               </div>
-              <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <div className="event-mgmt-actions">
                 <button
                   type="button"
                   className="btn btn-danger"
@@ -779,26 +769,26 @@ export default function EventManagementModal({
             <div>
               {requests.length > 0 && (
                 <div style={{ marginBottom: '1.5rem' }}>
-                  <h4 style={{ fontSize: '0.92rem', marginBottom: '0.65rem', color: 'var(--color-ksit-navy)' }}>
+                  <h4 className="timeline-section-heading">
                     Change Requests for This Event
                   </h4>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                  <div className="change-req-stack">
                     {requests.map((cr) => (
                       <div key={cr.id} className="change-req-mini-card">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <div className="change-req-card-header">
                           <strong>{cr.requestType.replaceAll('_', ' ')}</strong>
                           <span className={`status-badge status-${cr.status.toLowerCase()}`}>{cr.status}</span>
                         </div>
                         {cr.requestType !== 'CANCELLATION' && cr.proposedEventDate && (
-                          <div style={{ fontSize: '0.82rem', color: 'var(--color-text-secondary)', marginTop: '0.3rem' }}>
+                          <div className="change-req-meta-line">
                             Proposed: {cr.proposedVenueName} &bull; {formatBookingSlot(cr.proposedEventDate, cr.proposedStartTime, cr.proposedEndTime, cr.proposedWholeDay)}
                           </div>
                         )}
-                        <div style={{ fontSize: '0.82rem', marginTop: '0.25rem' }}>
+                        <div className="change-req-meta-line">
                           <strong>Reason:</strong> {cr.reason}
                         </div>
                         {cr.reviewRemarks && (
-                          <div style={{ fontSize: '0.82rem', color: cr.status === 'REJECTED' ? '#991b1b' : '#065f46', marginTop: '0.25rem' }}>
+                          <div className={`change-req-remarks ${cr.status === 'REJECTED' ? 'is-rejected' : 'is-approved'}`}>
                             <strong>Admin Remarks:</strong> {cr.reviewRemarks}
                           </div>
                         )}
@@ -808,7 +798,7 @@ export default function EventManagementModal({
                 </div>
               )}
 
-              <h4 style={{ fontSize: '0.92rem', marginBottom: '0.75rem', color: 'var(--color-ksit-navy)' }}>
+              <h4 className="timeline-section-heading">
                 Chronological Activity Timeline
               </h4>
               <EventTimelineList bookingId={booking.id} />

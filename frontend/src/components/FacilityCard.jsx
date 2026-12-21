@@ -71,11 +71,11 @@ export default function FacilityCard({ facility, onBook, onPreview }) {
         
         <div className="facility-meta">
           <div className="meta-item">
-            <MapPin size={14} className="meta-icon-pin" />
+            <MapPin size={15} className="meta-icon-pin" />
             <span>{facility.location || 'KSIT Campus Block'}</span>
           </div>
           <div className="meta-item">
-            <Users size={14} className="meta-icon-users" />
+            <Users size={15} className="meta-icon-users" />
             <span>Capacity: <strong>{facility.capacity}</strong> seats</span>
           </div>
         </div>
@@ -125,11 +125,12 @@ export default function FacilityCard({ facility, onBook, onPreview }) {
                 <span>View Details</span>
               </button>
             )}
-            <button 
+            <button
+              type="button"
               className="ksit-btn ksit-btn-navy ksit-btn-sm"
               onClick={() => onBook(facility)}
             >
-              <CalendarCheck size={14} />
+              <CalendarCheck size={15} />
               <span>Book Facility</span>
             </button>
           </div>

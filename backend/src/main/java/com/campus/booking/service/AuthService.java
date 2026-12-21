@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.annotation.PostConstruct;
 
 @Service
-@SuppressWarnings("null")
 public class AuthService {
 
     private final UserRepository userRepository;
@@ -606,6 +605,171 @@ public class AuthService {
         String token = jwtService.generateToken(principal);
 
         return new AuthResponse(token, UserProfileResponse.fromEntity(saved));
+    }
+
+    @Transactional(readOnly = true)
+    public AdminTransferTargetCheckResponse checkAdminTransferTarget(User currentUser, String rawTargetEmail) {
+        User currentAdmin = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Administrator account not found"));
+        if (!"ROLE_ADMIN".equalsIgnoreCase(currentAdmin.getRole()) || !Boolean.TRUE.equals(currentAdmin.getIsActive())) {
+            throw new BadRequestException("Only active administrators can perform role transfers.");
+        }
+
+        if (rawTargetEmail == null || rawTargetEmail.trim().isBlank() || !rawTargetEmail.contains("@")) {
+            throw new BadRequestException("Please enter a valid target email address.");
+        }
+        String cleanEmail = rawTargetEmail.trim().toLowerCase();
+
+        if (cleanEmail.equalsIgnoreCase(currentAdmin.getEmail())) {
+            return new AdminTransferTargetCheckResponse(
+                    true,
+                    false,
+                    currentAdmin.getFullName(),
+                    currentAdmin.getRole(),
+                    currentAdmin.getApprovalStatus(),
+                    "You already hold the System Administrator role for this email address."
+            );
+        }
+
+        User target = userRepository.findByEmailIgnoreCase(cleanEmail).orElse(null);
+        if (target == null) {
+            return new AdminTransferTargetCheckResponse(
+                    false,
+                    true,
+                    null,
+                    null,
+                    null,
+                    "No existing account found for this email. Submitting will create a new System Administrator account."
+            );
+        }
+
+        String eligibilityError = validateExistingTransferTarget(target);
+        if (eligibilityError != null) {
+            return new AdminTransferTargetCheckResponse(
+                    true,
+                    false,
+                    target.getFullName(),
+                    target.getRole(),
+                    target.getApprovalStatus(),
+                    eligibilityError
+            );
+        }
+
+        return new AdminTransferTargetCheckResponse(
+                true,
+                true,
+                target.getFullName(),
+                target.getRole(),
+                target.getApprovalStatus(),
+                "Existing account found (" + target.getFullName() + "). Submitting will promote this user to System Administrator."
+        );
+    }
+
+    @Transactional
+    public AuthResponse transferAdminRole(User currentUser, AdminTransferRequest req) {
+        User currentAdmin = userRepository.findById(currentUser.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Administrator account not found"));
+
+        if (!"ROLE_ADMIN".equalsIgnoreCase(currentAdmin.getRole()) || !Boolean.TRUE.equals(currentAdmin.getIsActive())) {
+            throw new BadRequestException("Only active administrators can transfer the administrator role.");
+        }
+
+        if (Boolean.TRUE.equals(currentAdmin.getPasswordConfigured())) {
+            if (req.getCurrentPassword() == null || req.getCurrentPassword().isBlank()
+                    || !passwordEncoder.matches(req.getCurrentPassword(), currentAdmin.getPasswordHash())) {
+                throw new BadRequestException("Incorrect current administrator password.");
+            }
+        }
+
+        if (registrationVerificationEnabled) {
+            emailVerificationService.verifyAndConsumeAdminTransferCode(currentAdmin.getEmail(), req.getVerificationCode());
+        }
+
+        String cleanTargetEmail = req.getTargetEmail() != null ? req.getTargetEmail().trim().toLowerCase() : "";
+        if (cleanTargetEmail.isBlank()) {
+            throw new BadRequestException("Target administrator email address is required.");
+        }
+        if (cleanTargetEmail.equalsIgnoreCase(currentAdmin.getEmail())) {
+            throw new BadRequestException("You cannot transfer the administrator role to your own account.");
+        }
+
+        User existingTarget = userRepository.findByEmailIgnoreCase(cleanTargetEmail).orElse(null);
+        User savedNewAdmin;
+        boolean createdNewAccount;
+
+        if (existingTarget != null) {
+            String eligibilityError = validateExistingTransferTarget(existingTarget);
+            if (eligibilityError != null) {
+                throw new BadRequestException(eligibilityError);
+            }
+            existingTarget.setRole("ROLE_ADMIN");
+            existingTarget.setIsActive(true);
+            existingTarget.setApprovalStatus("APPROVED");
+            existingTarget.setProfileCompleted(true);
+            savedNewAdmin = userRepository.save(existingTarget);
+            createdNewAccount = false;
+        } else {
+            String cleanName = req.getTargetFullName() != null ? req.getTargetFullName().trim() : "";
+            if (cleanName.isBlank()) {
+                throw new BadRequestException("Full name is required when creating a new administrator account.");
+            }
+            validateRequiredPhone(req.getTargetPhone());
+
+            String rawNewPassword = req.getNewAdminPassword();
+            if (rawNewPassword == null || rawNewPassword.isBlank()) {
+                throw new BadRequestException("An initial temporary password is required when creating a new administrator account.");
+            }
+            if (!com.campus.booking.validation.PasswordPolicyValidator.matchesPolicy(rawNewPassword)) {
+                throw new BadRequestException("Initial password must be at least 8 characters with uppercase, lowercase, and a number.");
+            }
+
+            User newAdmin = new User(
+                    cleanTargetEmail,
+                    passwordEncoder.encode(rawNewPassword),
+                    cleanName,
+                    null,
+                    "Administration",
+                    "System Administrator",
+                    req.getTargetPhone().trim(),
+                    "ROLE_ADMIN"
+            );
+            newAdmin.setIsActive(true);
+            newAdmin.setApprovalStatus("APPROVED");
+            newAdmin.setProfileCompleted(true);
+            newAdmin.setPasswordConfigured(true);
+            savedNewAdmin = userRepository.save(newAdmin);
+            createdNewAccount = true;
+        }
+
+        currentAdmin.setRole("ROLE_FACULTY");
+        currentAdmin.setIsActive(true);
+        currentAdmin.setApprovalStatus("APPROVED");
+        currentAdmin.setProfileCompleted(true);
+        User savedFormerAdmin = userRepository.save(currentAdmin);
+
+        notificationService.notifyAdminRoleTransfer(savedFormerAdmin, savedNewAdmin, createdNewAccount);
+
+        String newToken = jwtService.generateToken(new UserPrincipal(savedFormerAdmin));
+        return new AuthResponse(newToken, UserProfileResponse.fromEntity(savedFormerAdmin));
+    }
+
+    private String validateExistingTransferTarget(User target) {
+        if (target.getEmail() != null && target.getEmail().endsWith("@campus.deleted")) {
+            return "Cannot transfer administrator role to a deleted account.";
+        }
+        if ("ROLE_ADMIN".equalsIgnoreCase(target.getRole())) {
+            return "This user already holds the System Administrator role.";
+        }
+        if ("REJECTED".equalsIgnoreCase(target.getApprovalStatus())) {
+            return "Cannot transfer the administrator role to a declined account.";
+        }
+        if (!Boolean.TRUE.equals(target.getProfileCompleted())) {
+            return "Target user must complete faculty onboarding before receiving administrator privileges.";
+        }
+        if (!Boolean.TRUE.equals(target.getIsActive()) && !"PENDING_APPROVAL".equalsIgnoreCase(target.getApprovalStatus())) {
+            return "Cannot transfer the administrator role to a deactivated account.";
+        }
+        return null;
     }
 
     private void validateRequiredPhone(String phone) {

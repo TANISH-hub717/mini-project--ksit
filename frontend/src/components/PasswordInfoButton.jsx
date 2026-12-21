@@ -43,7 +43,7 @@ export default function PasswordInfoButton() {
         aria-controls={popoverId}
         title="Password requirements"
       >
-        <Info size={14} />
+        <Info size={15} />
       </button>
 
       {open && (

@@ -191,7 +191,7 @@ export default function AdminVenuesPage() {
     try {
       const res = await api.deleteVenue(venueToDelete.id);
       if (res.success) {
-        setSuccess(`Venue "${venueToDelete.name}" has been decommissioned and removed successfully. Any pending requests were cancelled.`);
+        setSuccess(`Venue "${venueToDelete.name}" has been deleted successfully. Any pending or approved requests were cancelled.`);
         setVenueToDelete(null);
         loadVenues();
       }
@@ -559,8 +559,8 @@ export default function AdminVenuesPage() {
       {/* Delete Confirmation Dialog */}
       <ConfirmationDialog
         isOpen={!!venueToDelete}
-        title="Decommission & Delete Venue"
-        message={`Are you sure you want to delete "${venueToDelete?.name}"? Any pending reservation requests for this venue will be automatically cancelled with administrative notice, while historical booking records will be safely preserved for institutional audits.`}
+        title="Delete Venue"
+        message={`Are you sure you want to permanently delete "${venueToDelete?.name}"? It will be removed from the Venue Registry, any active requests will be cancelled, and historical booking records will preserve its venue name.`}
         confirmText="Confirm Deletion"
         cancelText="Cancel"
         isDanger={true}

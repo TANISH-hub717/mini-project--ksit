@@ -20,12 +20,12 @@ export default function PasswordRequirementsChecklist({ password = '' }) {
             key={item.id}
             className={`password-checklist-item ${item.met ? 'met' : 'unmet'}`}
           >
-            {item.met ? <CheckCircle2 size={13} /> : <Circle size={13} />}
+            {item.met ? <CheckCircle2 size={15} /> : <Circle size={15} />}
             <span>{item.label}</span>
           </li>
         ))}
         <li className="password-checklist-item optional">
-          <Circle size={13} />
+          <Circle size={15} />
           <span>{OPTIONAL_SPECIAL_NOTE}</span>
         </li>
       </ul>

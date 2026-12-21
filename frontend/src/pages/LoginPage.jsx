@@ -8,7 +8,6 @@ import FormFieldLabel from '../components/FormFieldLabel';
 import { useFormEnterNavigation } from '../utils/formNavigation';
 import { Mail, AlertCircle, ArrowRight, ShieldCheck, CheckCircle2, X } from 'lucide-react';
 import leftLogo from '../assets/ksit/leftlogo.png';
-import sangamLogo from '../assets/ksit/sangam.jpeg';
 
 export default function LoginPage() {
   const { login, loginWithFirebaseToken, isAuthenticated, isAdmin, isOnboarding } = useAuth();
@@ -195,7 +194,6 @@ export default function LoginPage() {
       <div className="auth-card">
         <div className="auth-header">
           <div className="auth-brand-logos">
-            <img src={sangamLogo} alt="Kammavari Sangham" className="auth-emblem" />
             <img src={leftLogo} alt="KSIT Crest" className="auth-emblem" />
           </div>
           <h2 className="auth-title">KSIT Faculty Portal</h2>
@@ -313,45 +311,6 @@ export default function LoginPage() {
             <ArrowRight size={16} />
           </button>
         </form>
-
-        {/* Presentation Demo Credentials Quick-Fill */}
-        <div style={{
-          marginTop: '1.25rem',
-          padding: '0.85rem 1rem',
-          backgroundColor: 'rgba(37, 99, 235, 0.05)',
-          border: '1px dashed var(--color-border, #cbd5e1)',
-          borderRadius: '8px',
-          fontSize: '0.85rem'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-            <span style={{ fontWeight: 600, color: 'var(--color-text-secondary, #334155)' }}>Presentation Demo Logins</span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #64748b)' }}>Click to Auto-Fill</span>
-          </div>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button
-              type="button"
-              className="btn btn-sm btn-secondary"
-              style={{ flex: 1, fontSize: '0.8rem', padding: '0.4rem 0.5rem', cursor: 'pointer' }}
-              onClick={() => {
-                setEmail('admin@campus.edu');
-                setPassword('Admin@123');
-              }}
-            >
-              Demo Admin
-            </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-secondary"
-              style={{ flex: 1, fontSize: '0.8rem', padding: '0.4rem 0.5rem', cursor: 'pointer' }}
-              onClick={() => {
-                setEmail('faculty@campus.edu');
-                setPassword('Faculty@123');
-              }}
-            >
-              Demo Faculty
-            </button>
-          </div>
-        </div>
 
         <div className="auth-footer">
           <p>

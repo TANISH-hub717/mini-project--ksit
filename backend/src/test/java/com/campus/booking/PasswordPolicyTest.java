@@ -33,7 +33,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         "app.faculty.approval.required=false"
 })
 @Transactional
-@SuppressWarnings("null")
 public class PasswordPolicyTest {
 
     @Autowired

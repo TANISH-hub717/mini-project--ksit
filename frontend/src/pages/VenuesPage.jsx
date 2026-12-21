@@ -52,11 +52,9 @@ export default function VenuesPage() {
   return (
     <div className="venues-discovery-page">
       <div className="page-header">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.35rem' }}>
-          <span className="role-tag user" style={{ background: 'var(--color-primary-light)', color: 'var(--color-ksit-navy)', fontWeight: 700 }}>
-            CAMPUS INFRASTRUCTURE
-          </span>
-          <span style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)' }}>&bull; K.S. Institute of Technology</span>
+        <div className="page-eyebrow-row">
+          <span className="role-tag user">CAMPUS INFRASTRUCTURE</span>
+          <span className="page-eyebrow-meta">&bull; K.S. Institute of Technology</span>
         </div>
         <h1 className="page-title">Browse Campus Venues &amp; Seminar Halls</h1>
         <p className="page-subtitle">

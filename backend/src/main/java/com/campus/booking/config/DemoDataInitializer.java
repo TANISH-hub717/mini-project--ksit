@@ -28,7 +28,6 @@ import java.util.Map;
 @Component
 @Profile({ "h2", "h2file", "dev" })
 @ConditionalOnProperty(name = "app.demo-seed.enabled", havingValue = "true", matchIfMissing = false)
-@SuppressWarnings("null")
 public class DemoDataInitializer {
 
         private static final Logger log = LoggerFactory.getLogger(DemoDataInitializer.class);

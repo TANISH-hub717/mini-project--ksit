@@ -14,10 +14,10 @@ export default function FormFieldLabel({
 }) {
   return (
     <label htmlFor={htmlFor} className={className} style={style}>
-      <span>{children}</span>
+      <span className="form-label-text">{children}</span>
       {required && (
         <span className="form-required-star" aria-hidden="true">
-          {' '}*
+          *
         </span>
       )}
       {!required && optional && (

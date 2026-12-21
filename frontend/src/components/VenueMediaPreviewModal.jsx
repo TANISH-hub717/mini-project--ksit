@@ -106,8 +106,9 @@ export default function VenueMediaPreviewModal({ isOpen, venue, onClose, onBook 
 
         <div className="modal-body venue-details-body">
           {loading ? (
-            <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--color-text-muted)' }}>
-              Loading facility gallery &amp; specifications...
+            <div className="venue-details-loading">
+              <div className="loading-spinner-institution" aria-hidden="true"></div>
+              <p>Loading facility gallery &amp; specifications...</p>
             </div>
           ) : (
             <VenueImageGallery
@@ -204,19 +205,19 @@ export default function VenueMediaPreviewModal({ isOpen, venue, onClose, onBook 
         </div>
 
         <div className="modal-footer venue-details-footer">
-          <button type="button" className="btn btn-secondary btn-sm" onClick={onClose}>
+          <button type="button" className="btn btn-secondary" onClick={onClose}>
             Close
           </button>
           {onBook && (
             <button
               type="button"
-              className="ksit-btn ksit-btn-navy ksit-btn-sm"
+              className="ksit-btn ksit-btn-navy ksit-btn-md"
               onClick={() => {
                 onClose();
                 onBook(detail);
               }}
             >
-              <CalendarCheck size={14} />
+              <CalendarCheck size={16} />
               <span>Book This Venue</span>
             </button>
           )}

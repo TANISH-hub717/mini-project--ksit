@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../services/api';
 import { auth, firebaseAuthService } from '../config/firebase';
 import PasswordField from '../components/PasswordField';
 import PasswordInfoButton from '../components/PasswordInfoButton';
 import PasswordRequirementsChecklist from '../components/PasswordRequirementsChecklist';
+import AdminRoleTransferCard from '../components/AdminRoleTransferCard';
 import { evaluatePasswordPolicy, getPasswordValidationError } from '../utils/passwordPolicy';
 import InlineDepartmentModal from '../components/InlineDepartmentModal';
 import InlineDesignationModal from '../components/InlineDesignationModal';
@@ -32,6 +33,16 @@ import {
 export default function ProfilePage() {
   const { user, updateProfile, changePassword, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location.hash === '#transfer-admin') {
+      const target = document.getElementById('transfer-admin');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  }, [location.hash]);
 
   const [fullName, setFullName] = useState(user?.fullName || '');
   const [phone, setPhone] = useState(user?.phone || '');
@@ -372,18 +383,20 @@ export default function ProfilePage() {
               </div>
             </div>
 
-            {/* Department with Add New */}
+            {/* Department (Populated dynamically from active database catalog) */}
             <div className="form-group" style={{ marginBottom: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                 <label className="form-label" style={{ marginBottom: 0 }}>Department</label>
-                <button
-                  type="button"
-                  onClick={() => setShowDeptModal(true)}
-                  style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem' }}
-                >
-                  <Plus size={12} />
-                  <span>Add New</span>
-                </button>
+                {user?.role === 'ROLE_ADMIN' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDeptModal(true)}
+                    style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem' }}
+                  >
+                    <Plus size={12} />
+                    <span>Add New</span>
+                  </button>
+                )}
               </div>
               <select
                 className="form-control"
@@ -391,6 +404,9 @@ export default function ProfilePage() {
                 onChange={(e) => setDepartment(e.target.value)}
               >
                 <option value="">Select Department...</option>
+                {department && !departments.some(d => d.name === department) && (
+                  <option value={department}>{department} (Inactive / Custom)</option>
+                )}
                 {departments.map(d => (
                   <option key={d.id} value={d.name}>
                     {d.name} {d.code ? `(${d.code})` : ''}
@@ -399,18 +415,20 @@ export default function ProfilePage() {
               </select>
             </div>
 
-            {/* Designation with Add New */}
+            {/* Designation (Populated dynamically from active database catalog) */}
             <div className="form-group" style={{ marginBottom: '1rem' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                 <label className="form-label" style={{ marginBottom: 0 }}>Designation</label>
-                <button
-                  type="button"
-                  onClick={() => setShowDesigModal(true)}
-                  style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem' }}
-                >
-                  <Plus size={12} />
-                  <span>Add New</span>
-                </button>
+                {user?.role === 'ROLE_ADMIN' && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDesigModal(true)}
+                    style={{ background: 'none', border: 'none', color: 'var(--color-primary)', fontSize: '0.75rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.2rem' }}
+                  >
+                    <Plus size={12} />
+                    <span>Add New</span>
+                  </button>
+                )}
               </div>
               <select
                 className="form-control"
@@ -418,6 +436,9 @@ export default function ProfilePage() {
                 onChange={(e) => setDesignation(e.target.value)}
               >
                 <option value="">Select Designation...</option>
+                {designation && !designations.some(d => d.title === designation) && (
+                  <option value={designation}>{designation} (Inactive / Custom)</option>
+                )}
                 {designations.map(d => (
                   <option key={d.id} value={d.title}>
                     {d.title}
@@ -704,6 +725,9 @@ export default function ProfilePage() {
               )}
             </form>
           </div>
+
+          {/* Admin Role Transfer (Visible to Admins Only) */}
+          {user?.role === 'ROLE_ADMIN' && <AdminRoleTransferCard />}
 
           {/* Delete Account Card */}
           <div className="form-card" style={{ borderColor: 'rgba(239, 68, 68, 0.3)' }}>

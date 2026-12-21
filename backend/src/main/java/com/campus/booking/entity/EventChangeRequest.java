@@ -29,9 +29,12 @@ public class EventChangeRequest {
     @Column(nullable = false, length = 30)
     private ChangeRequestStatus status = ChangeRequestStatus.PENDING;
 
-    @ManyToOne(fetch = FetchType.EAGER, optional = false)
-    @JoinColumn(name = "current_venue_id", nullable = false)
+    @ManyToOne(fetch = FetchType.EAGER, optional = true)
+    @JoinColumn(name = "current_venue_id", nullable = true)
     private Venue currentVenue;
+
+    @Column(name = "current_venue_name_snapshot", length = 150)
+    private String currentVenueNameSnapshot;
 
     @Column(name = "current_event_date", nullable = false)
     private LocalDate currentEventDate;
@@ -51,6 +54,12 @@ public class EventChangeRequest {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "proposed_venue_id")
     private Venue proposedVenue;
+
+    @Column(name = "proposed_venue_name_snapshot", length = 150)
+    private String proposedVenueNameSnapshot;
+
+    @Column(name = "proposed_venue_capacity_snapshot")
+    private Integer proposedVenueCapacitySnapshot;
 
     @Column(name = "proposed_event_date")
     private LocalDate proposedEventDate;
@@ -94,6 +103,22 @@ public class EventChangeRequest {
         if (status == null) {
             status = ChangeRequestStatus.PENDING;
         }
+        syncVenueSnapshots();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        syncVenueSnapshots();
+    }
+
+    private void syncVenueSnapshots() {
+        if (currentVenue != null) {
+            this.currentVenueNameSnapshot = currentVenue.getName();
+        }
+        if (proposedVenue != null) {
+            this.proposedVenueNameSnapshot = proposedVenue.getName();
+            this.proposedVenueCapacitySnapshot = proposedVenue.getCapacity();
+        }
     }
 
     public Long getId() { return id; }
@@ -112,7 +137,18 @@ public class EventChangeRequest {
     public void setStatus(ChangeRequestStatus status) { this.status = status; }
 
     public Venue getCurrentVenue() { return currentVenue; }
-    public void setCurrentVenue(Venue currentVenue) { this.currentVenue = currentVenue; }
+    public void setCurrentVenue(Venue currentVenue) {
+        this.currentVenue = currentVenue;
+        if (currentVenue != null) {
+            this.currentVenueNameSnapshot = currentVenue.getName();
+        }
+    }
+
+    public String getCurrentVenueNameSnapshot() { return currentVenueNameSnapshot; }
+    public void setCurrentVenueNameSnapshot(String currentVenueNameSnapshot) { this.currentVenueNameSnapshot = currentVenueNameSnapshot; }
+    public String getEffectiveCurrentVenueName() {
+        return currentVenue != null ? currentVenue.getName() : currentVenueNameSnapshot;
+    }
 
     public LocalDate getCurrentEventDate() { return currentEventDate; }
     public void setCurrentEventDate(LocalDate currentEventDate) { this.currentEventDate = currentEventDate; }
@@ -130,7 +166,24 @@ public class EventChangeRequest {
     public void setCurrentWholeDay(Boolean currentWholeDay) { this.currentWholeDay = Boolean.TRUE.equals(currentWholeDay); }
 
     public Venue getProposedVenue() { return proposedVenue; }
-    public void setProposedVenue(Venue proposedVenue) { this.proposedVenue = proposedVenue; }
+    public void setProposedVenue(Venue proposedVenue) {
+        this.proposedVenue = proposedVenue;
+        if (proposedVenue != null) {
+            this.proposedVenueNameSnapshot = proposedVenue.getName();
+            this.proposedVenueCapacitySnapshot = proposedVenue.getCapacity();
+        }
+    }
+
+    public String getProposedVenueNameSnapshot() { return proposedVenueNameSnapshot; }
+    public void setProposedVenueNameSnapshot(String proposedVenueNameSnapshot) { this.proposedVenueNameSnapshot = proposedVenueNameSnapshot; }
+    public Integer getProposedVenueCapacitySnapshot() { return proposedVenueCapacitySnapshot; }
+    public void setProposedVenueCapacitySnapshot(Integer proposedVenueCapacitySnapshot) { this.proposedVenueCapacitySnapshot = proposedVenueCapacitySnapshot; }
+    public String getEffectiveProposedVenueName() {
+        return proposedVenue != null ? proposedVenue.getName() : proposedVenueNameSnapshot;
+    }
+    public Integer getEffectiveProposedVenueCapacity() {
+        return proposedVenue != null ? proposedVenue.getCapacity() : proposedVenueCapacitySnapshot;
+    }
 
     public LocalDate getProposedEventDate() { return proposedEventDate; }
     public void setProposedEventDate(LocalDate proposedEventDate) { this.proposedEventDate = proposedEventDate; }

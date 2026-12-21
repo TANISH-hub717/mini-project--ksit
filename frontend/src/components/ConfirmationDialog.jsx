@@ -27,19 +27,32 @@ export default function ConfirmationDialog({
 
   return (
     <div className="modal-overlay" onClick={onCancel}>
-      <div className="modal-dialog" style={{ maxWidth: '440px' }} onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        style={{ maxWidth: '460px' }}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="modal-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            {isDanger && <AlertTriangle size={20} style={{ color: 'var(--color-accent-terracotta)' }} />}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+            {isDanger && <AlertTriangle size={20} style={{ color: 'var(--color-danger)' }} />}
             <h3 className="modal-title">{title}</h3>
           </div>
-          <button className="btn-close" onClick={onCancel} disabled={loading}>
+          <button
+            type="button"
+            className="btn-close"
+            onClick={onCancel}
+            disabled={loading}
+            aria-label="Close dialog"
+          >
             <X size={18} />
           </button>
         </div>
 
         <div className="modal-body">
-          <p style={{ color: 'var(--color-text-secondary)', fontSize: '0.925rem' }}>
+          <p className="confirm-dialog-message">
             {message}
           </p>
         </div>
